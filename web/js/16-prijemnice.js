@@ -30,7 +30,7 @@ function openPrij(p){
 }
 function prLine(l,i){
   const a=magArt.find(x=>x.id===l.art),amt=prAmt(l);
-  return `<tr data-i="${i}"><td><select data-f="art"><option value="">— artikal —</option>${magSorted().map(x=>`<option value="${esc(x.id)}"${x.id===l.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</select></td>
+  return `<tr data-i="${i}"><td><select data-f="art"><option value="">— artikal —</option>${magGroupsAll().map(g=>{const L=magSorted().filter(x=>x.grupa===g.k);return L.length?`<optgroup label="${esc(g.t)}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===l.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</optgroup>`:""}).join("")}</select></td>
   <td><select data-f="boja"${a&&a.poBoji?"":" disabled"}>${a&&a.poBoji?`<option value="">— boja —</option>`+magBoje([l.boja]).map(b=>`<option${b===l.boja?" selected":""}>${esc(b)}</option>`).join(""):`<option value="">—</option>`}</select></td>
   <td>${a?esc(a.jm):""}</td>
   <td><input data-f="kol" inputmode="decimal" value="${esc(l.kol??"")}" style="width:100px"></td>

@@ -102,13 +102,13 @@
  </div>
 
 <div id="mag" class="hide">
-  <div class="ktabs" id="magTabs"><button data-mt="s" class="on">Stanje</button><button data-mt="u">Prijemnice</button><button data-mt="i">Izlaz i popis</button><button data-mt="a">Artikli</button><button data-mt="d">Dobavljači</button><span id="magStatus" style="margin-left:auto;align-self:center;font-size:13px;color:var(--mu)"></span></div>
+  <div class="ktabs" id="magTabs"><button data-mt="s" class="on">Stanje</button><button data-mt="u">Prijemnice</button><button data-mt="i">Izlaz i popis</button><button data-mt="a">Artikli</button><button data-mt="b">Sastavnice</button><button data-mt="d">Dobavljači</button><span id="magStatus" style="margin-left:auto;align-self:center;font-size:13px;color:var(--mu)"></span></div>
   <div id="magT_s">
    <div class="card">
     <div class="grid" id="magKpi"></div>
     <div id="magWarn"></div>
-    <div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="magQ" placeholder="naziv ili boja…"></div><div style="width:240px"><label>Grupa</label><select id="magG"></select></div></div>
-    <div class="sc"><table><thead><tr><th>Artikal</th><th>Boja</th><th>Grupa</th><th class="n">Stanje</th><th class="n">Prosečna cena</th><th class="n">Vrednost (RSD)</th><th class="n">Minimum</th></tr></thead><tbody id="magTb"></tbody></table></div>
+    <div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="magQ" placeholder="naziv ili boja…"></div><div style="width:240px"><label>Grupa</label><select id="magG"></select></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="magVal" style="width:auto"> Prikaži vrednost</label></div>
+    <div class="sc"><table><thead id="magTh"></thead><tbody id="magTb"></tbody></table></div>
     <div class="msg" id="magEmpty"></div>
     <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Klikni na red da vidiš karticu (sva kretanja). Vrednost izlaza računa se po prosečnoj ponderisanoj nabavnoj ceni, bez PDV. Artikli koji se vode po bojama imaju zaseban red za svaku boju.</p>
    </div>
@@ -136,6 +136,19 @@
    <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><button class="p" id="maAdd">+ Novi artikal</button></div>
    <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala (pored grupa iz cenovnika)</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
    <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Grupa</th><th>Jed.</th><th>Po bojama</th><th>Minimum</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
+  </div></div>
+  <div id="magT_b" class="hide"><div class="card">
+   <div class="stl" style="margin:0 0 6px">Sastavnice</div>
+   <p style="font-size:12px;color:var(--mu);margin:0 0 10px">Za svaku stavku iz cenovnika odredi koji se materijal troši po jedinici proizvoda (jedinica iz cenovnika). Boja materijala se uzima sa naloga. Materijal biraš iz artikala u magacinu.</p>
+   <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="saQ" placeholder="naziv stavke…"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="saOnly" style="width:auto"> Samo sa sastavnicom</label></div>
+   <div class="sc"><table><thead><tr><th>Stavka iz cenovnika</th><th>Jed.</th><th>Sastavnica</th></tr></thead><tbody id="saTb"></tbody></table></div>
+   <div class="msg" id="saEmpty"></div>
+  </div>
+  <div class="card hide" id="saEd">
+   <div class="row" style="justify-content:space-between;margin-bottom:6px"><b id="saT"></b><button id="saClose">Zatvori</button></div>
+   <div id="saJm" style="font-size:13px;color:var(--mu);margin-bottom:8px"></div>
+   <div class="sc"><table><thead><tr><th>Materijal (artikal iz magacina)</th><th class="n">Količina po jedinici</th><th>Jed.</th><th></th></tr></thead><tbody id="saLines"></tbody></table></div>
+   <div class="row bar" style="margin-top:10px"><button id="saAdd">+ Materijal</button><button class="p" id="saSave">Sačuvaj sastavnicu</button><button class="d hide" id="saDel">Obriši sastavnicu</button><span id="saStatus" style="font-size:13px;color:var(--mu)"></span></div>
   </div></div>
   <div id="magT_d" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Dobavljači</div>
@@ -314,6 +327,7 @@
 <script src="js/14-nalozi-kupca.js"></script>
 <script src="js/15-magacin.js"></script>
 <script src="js/16-prijemnice.js"></script>
+<script src="js/17-sastavnice.js"></script>
 <script src="js/11-pocetna-baza.js"></script>
 </body>
 </html>
