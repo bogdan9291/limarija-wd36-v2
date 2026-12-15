@@ -8,7 +8,8 @@ const BK_COLL=[
   {n:"customers",get:()=>customers.map(({id,...d})=>[id,d])},
   {n:"zaliha",get:()=>zaliha.map(({id,...d})=>[id,d])},
   {n:"artikli",get:()=>magArt.map(({id,...d})=>[id,d])},
-  {n:"kretanja",get:()=>magKret.map(({id,...d})=>[id,d])}
+  {n:"kretanja",get:()=>magKret.map(({id,...d})=>[id,d])},
+  {n:"dobavljaci",get:()=>magDob.map(({id,...d})=>[id,d])}
 ];
 const fdate=()=>new Date().toISOString().slice(0,10);
 async function saveFile(name,text){const dl=await claude.use("downloads");if(!dl)throw new Error("Preuzimanje nije dostupno u ovom prikazu.");await dl.save({filename:name,data:new TextEncoder().encode(text).buffer})}
@@ -138,7 +139,7 @@ $("bkCsv").onclick=async()=>{
   catch(e){S.textContent=(e&&e.code==="declined")?"":"Greška: "+(e.message||e.code||"nepoznata")}
 };
 
-const BK_PARTS=[["orders","Radni nalozi"],["proformas","Predračuni"],["otpremnice","Otpremnice"],["prices","Cenovnik (sa grupama)"],["nabavne","Nabavne cene"],["customers","Kupci"],["zaliha","Zaliha"],["artikli","Magacin – artikli"],["kretanja","Magacin – kretanja"],["settings","Podešavanja (boje, mašine, PDV…)"]];
+const BK_PARTS=[["orders","Radni nalozi"],["proformas","Predračuni"],["otpremnice","Otpremnice"],["prices","Cenovnik (sa grupama)"],["nabavne","Nabavne cene"],["customers","Kupci"],["zaliha","Zaliha"],["artikli","Magacin – artikli"],["kretanja","Magacin – kretanja"],["dobavljaci","Dobavljači"],["settings","Podešavanja (boje, mašine, PDV…)"]];
 function renderBkParts(){
   const box=$("bkParts");if(!box)return;
   box.innerHTML=BK_PARTS.map(([k,t])=>{const c=BK_COLL.find(z=>z.n===k);return `<button data-part="${k}">${t}${c?" ("+c.get().length+")":""}</button>`}).join("");
