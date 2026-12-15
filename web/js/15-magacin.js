@@ -3,7 +3,7 @@
    Stanje se vodi po artiklu i (ako artikal ima „Vodi po bojama“) po boji. Boje su iste kao u Podešavanjima.
    Grupe artikala su grupe iz cenovnika (TIPOVI) plus grupe dodate u magacinu (SET.mgCustom).
    Vrednost izlaza = prosečna ponderisana cena u trenutku izlaza. */
-let magArt=[],magKret=[],magDob=[],magSel="",magQ="",magG="",magTab="s",dcur=null;
+let magArt=[],magKret=[],magDob=[],magPrij=[],magSel="",magQ="",magG="",magTab="s",dcur=null;
 const MAG_JM=["kg","m","m²","kom","pak"];
 const MAG_T={ulaz:"Ulaz",izlaz:"Izlaz",popis:"Popis",skart:"Škart",korekcija:"Korekcija"};
 const magNum=v=>{const n=num(v);return isFinite(n)?n:0};
@@ -57,8 +57,7 @@ function renderMag(){
   $("maNGL").textContent=((SET&&SET.mgCustom)||[]).length?"Dodate grupe: "+SET.mgCustom.join(", "):"";
   const pv=$("mpArt").value;$("mpArt").innerHTML=`<option value="">— izaberi artikal —</option>`+magSorted().map(a=>`<option value="${esc(a.id)}">${esc(a.naziv)} (${esc(a.jm)})</option>`).join("");if(magArt.some(a=>a.id===pv))$("mpArt").value=pv;
   fillMpBoja();
-  const dv=$("muDob").value;$("muDob").innerHTML=`<option value="">${magDob.length?"— izaberi dobavljača —":"— nema dobavljača: dodaj ga u tabu Dobavljači —"}</option>`+magDob.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"sr-Latn")).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");if(magDob.some(d=>d.id===dv))$("muDob").value=dv;
-  renderMagRows();renderMagCard();renderMagArt();renderDob();
+  renderMagCard();renderMagArt();renderDob();renderPrij();
 }
 function fillMpBoja(){
   const a=magArt.find(x=>x.id===$("mpArt").value),e=$("mpBoja"),v=e.value;
@@ -66,16 +65,6 @@ function fillMpBoja(){
   e.disabled=false;const have=Object.values(magBy).filter(s=>s.a.id===a.id&&s.boja).map(s=>s.boja);
   e.innerHTML=`<option value="">— boja —</option>`+magBoje(have).map(b=>`<option>${esc(b)}</option>`).join("");if(v)e.value=v;
 }
-
-/* ---- prijem robe: više stavki sa jednog dokumenta dobavljača ---- */
-let magUl=[];
-const ulCell=(r,i)=>{const a=magArt.find(x=>x.id===r.art),q=magNum(r.kol),v=magNum(r.vred);
-  return `<tr data-i="${i}"><td><select data-f="art"><option value="">— artikal —</option>${magSorted().map(x=>`<option value="${esc(x.id)}"${x.id===r.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</select></td>
-  <td><select data-f="boja"${a&&a.poBoji?"":" disabled"}>${a&&a.poBoji?`<option value="">— boja —</option>`+magBoje([r.boja]).map(b=>`<option${b===r.boja?" selected":""}>${esc(b)}</option>`).join(""):`<option value="">—</option>`}</select></td>
-  <td><input data-f="kol" inputmode="decimal" value="${esc(r.kol)}" style="width:110px" placeholder="količina"></td><td>${a?esc(a.jm):""}</td>
-  <td><input data-f="vred" inputmode="decimal" value="${esc(r.vred)}" style="width:130px" placeholder="vrednost (RSD)"></td>
-  <td class="n" data-up>${q>0&&v>0?mR(v/q)+" /"+(a?esc(a.jm):""):""}</td><td><button data-del="${i}" title="Ukloni red">✕</button></td></tr>`};
-function renderMagRows(){if(!magUl.length)magUl=[{art:"",boja:"",kol:"",vred:""}];$("muRows").innerHTML=magUl.map(ulCell).join("")}
 
 /* ---- artikli ---- */
 function renderMagArt(){
@@ -93,34 +82,11 @@ function renderMagCard(){
   if(!s){box.classList.add("hide");return}box.classList.remove("hide");
   const a=s.a;$("magCardT").textContent="Kartica artikla: "+a.naziv+(s.boja?" · "+s.boja:"");
   $("magCardS").innerHTML=`Stanje: <b>${magQty(s.kol)} ${esc(a.jm)}</b> · Prosečna cena: <b>${s.kol>0.0005?mR(s.avg):"—"}</b> · Vrednost: <b>${mR(s.vred)} RSD</b>`;
-  $("magCardTb").innerHTML=s.rows.slice().reverse().map(r=>{const k=r.k;return `<tr><td>${fmtDate(k.datum)}</td><td>${MAG_T[k.tip]||esc(k.tip)}</td><td>${esc([k.dobavljac,k.dok,k.nap].filter(Boolean).join(" · "))}</td><td class="n" style="color:${r.q<0?"var(--rd,#c0392b)":"inherit"}">${r.q>0?"+":""}${magQty(r.q)}</td><td class="n">${mR(r.v)}</td><td class="n">${magQty(r.kol)}</td><td class="n">${mR(r.vred)}</td><td><button data-kdel="${esc(k.id)}" title="Obriši unos">✕</button></td></tr>`}).join("");
+  $("magCardTb").innerHTML=s.rows.slice().reverse().map(r=>{const k=r.k;return `<tr><td>${fmtDate(k.datum)}</td><td>${MAG_T[k.tip]||esc(k.tip)}</td><td>${k.prijemnicaId?`<a href="#" data-prij="${esc(k.prijemnicaId)}" style="color:inherit;font-weight:600">Prijemnica ${esc(k.dok||"")}</a> · `:""}${esc((k.prijemnicaId?[k.dobavljac,k.nap]:[k.dobavljac,k.dok,k.nap]).filter(Boolean).join(" · "))}</td><td class="n" style="color:${r.q<0?"var(--rd,#c0392b)":"inherit"}">${r.q>0?"+":""}${magQty(r.q)}</td><td class="n">${mR(r.v)}</td><td class="n">${magQty(r.kol)}</td><td class="n">${mR(r.vred)}</td><td>${k.prijemnicaId?"":`<button data-kdel="${esc(k.id)}" title="Obriši unos">✕</button>`}</td></tr>`}).join("");
 }
 
 function magInit(){
   $("magTabs").addEventListener("click",e=>{const b=e.target.closest("button[data-mt]");if(b){magTabSet(b.dataset.mt);magStatus("")}});
-  /* prijem */
-  $("muRows").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr||(f!=="kol"&&f!=="vred"))return;const r=magUl[+tr.dataset.i];r[f]=e.target.value;
-    const a=magArt.find(x=>x.id===r.art),q=magNum(r.kol),v=magNum(r.vred);tr.querySelector("[data-up]").textContent=q>0&&v>0?mR(v/q)+" /"+(a?a.jm:""):""});
-  $("muRows").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const r=magUl[+tr.dataset.i];
-    if(f==="art"){r.art=e.target.value;r.boja="";renderMagRows()}else if(f==="boja")r.boja=e.target.value});
-  $("muRows").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;magUl.splice(+b.dataset.del,1);renderMagRows()});
-  $("muAdd").onclick=()=>{magUl.push({art:"",boja:"",kol:"",vred:""});renderMagRows()};
-  $("muSave").onclick=async()=>{
-    const dat=$("muDat").value||today(),dobId=$("muDob").value,dob=magDob.find(d=>d.id===dobId),dok=$("muDok").value.trim();
-    const rows=magUl.filter(r=>r.art||r.kol||r.vred);
-    if(!dob){magStatus("Izaberi dobavljača iz liste (nove dodaj u tabu Dobavljači).",1);return}
-    if(!rows.length){magStatus("Dodaj bar jednu stavku.",1);return}
-    for(const r of rows){const a=magArt.find(x=>x.id===r.art);
-      if(!a){magStatus("Izaberi artikal u svakom redu.",1);return}
-      if(a.poBoji&&!r.boja){magStatus("Izaberi boju za „"+a.naziv+"“.",1);return}
-      if(!(magNum(r.kol)>0)){magStatus("Količina mora biti veća od nule.",1);return}
-      if(r.vred===""||magNum(r.vred)<0){magStatus("Upiši vrednost sa otpremnice/fakture (RSD, bez PDV) – može 0 ako je roba bez naplate.",1);return}}
-    try{
-      const ts=Date.now();let i=0;
-      for(const r of rows){const a=magArt.find(x=>x.id===r.art);await db.collection("kretanja").doc().set({artikal:r.art,boja:a.poBoji?r.boja:"",datum:dat,tip:"ulaz",kol:r3(magNum(r.kol)),vred:Math.round(magNum(r.vred)*100)/100,dobavljacId:dob.id,dobavljac:dob.name,dok,nap:"",ts:ts+(i++)})}
-      magUl=[];$("muDok").value="";renderMagRows();magStatus("Primljeno na stanje ✓ ("+rows.length+" "+(rows.length===1?"stavka":"stavki")+")");
-    }catch(e){magStatus("Greška pri čuvanju: "+(e.message||e.code||"nepoznata"),1)}
-  };
   /* izlaz / škart / popis / korekcija */
   $("mpArt").onchange=()=>fillMpBoja();
   $("mpSave").onclick=async()=>{
@@ -142,6 +108,7 @@ function magInit(){
   $("magG").onchange=()=>{magG=$("magG").value;renderMag()};
   $("magTb").addEventListener("click",e=>{const tr=e.target.closest("tr[data-mid]");if(!tr)return;magSel=tr.dataset.mid;renderMagCard();$("magCard").scrollIntoView({behavior:"smooth",block:"start"})});
   $("magCard").addEventListener("click",async e=>{
+    const pa=e.target.closest("[data-prij]");if(pa){e.preventDefault();const p=magPrij.find(x=>x.id===pa.dataset.prij);if(p)openPrij(p);return}
     const b=e.target.closest("[data-kdel]");if(!b)return;
     if(!(await ask("Obrisati ovaj unos iz knjige kretanja? Stanje i vrednost se preračunavaju.")))return;
     try{await db.collection("kretanja").doc(b.dataset.kdel).delete();magStatus("Unos obrisan.")}catch(x){magStatus("Brisanje nije uspelo.",1)}
@@ -190,7 +157,7 @@ function magInit(){
     try{await db.collection("dobavljaci").doc(dcur.id).delete();dFill({})}catch(e){$("dbStatus").textContent="Brisanje nije uspelo."}
   };
   /* početne vrednosti */
-  $("muDat").value=$("mpDat").value=today();
+  $("mpDat").value=today();
   $("maJm").innerHTML=MAG_JM.map(j=>`<option>${j}</option>`).join("");
   $("mpTip").innerHTML=`<option value="izlaz">Izlaz (utrošak)</option><option value="skart">Škart / lom</option><option value="popis">Popis (stvarno stanje)</option><option value="korekcija">Korekcija (+/−)</option>`;
   dFill({});
