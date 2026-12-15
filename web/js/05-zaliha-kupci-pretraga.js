@@ -58,12 +58,12 @@ async function initRole(){
     const cw=await u.can("data.write");ROLE=cw===false?"pregled":(cw===true?"radnik":"vlasnik");
     if(ROLE==="vlasnik")return;
     document.body.classList.add("role-"+ROLE);
-    (ROLE==="radnik"?["tabP","tabR","tabK","tabC","tabS"]:["tabS"]).forEach(id=>$(id).classList.add("hide"));
+    (ROLE==="radnik"?["tabP","tabR","tabK","tabC","tabS","tabM"]:["tabS"]).forEach(id=>$(id).classList.add("hide"));
     const b=document.createElement("div");b.className="role-badge";b.innerHTML="Prijavljen kao:<br><b>"+ROLE_TXT[ROLE]+"</b>";document.querySelector(".side").insertBefore(b,document.querySelector(".side nav").nextSibling);
     show(curView||"h");
   }catch(e){}
 }
-const ROLE_DENY={radnik:["pl","pv","r","k","c","s"],pregled:["s"]};
+const ROLE_DENY={radnik:["pl","pv","r","k","c","s","m"],pregled:["s"]};
 /* ---------- kupci ---------- */
 let customers=[],kcur=null;
 const nrm=v=>String(v||"").trim().toLowerCase();

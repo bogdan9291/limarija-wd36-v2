@@ -6,7 +6,11 @@ const BK_COLL=[
   {n:"prices",get:()=>prices.map(({id,...d})=>[id,d])},
   {n:"nabavne",get:()=>nabavne.map(({id,...d})=>[id,d])},
   {n:"customers",get:()=>customers.map(({id,...d})=>[id,d])},
-  {n:"zaliha",get:()=>zaliha.map(({id,...d})=>[id,d])}
+  {n:"zaliha",get:()=>zaliha.map(({id,...d})=>[id,d])},
+  {n:"artikli",get:()=>magArt.map(({id,...d})=>[id,d])},
+  {n:"kretanja",get:()=>magKret.map(({id,...d})=>[id,d])},
+  {n:"dobavljaci",get:()=>magDob.map(({id,...d})=>[id,d])},
+  {n:"prijemnice",get:()=>magPrij.map(({id,...d})=>[id,d])}
 ];
 const fdate=()=>new Date().toISOString().slice(0,10);
 async function saveFile(name,text){const dl=await claude.use("downloads");if(!dl)throw new Error("Preuzimanje nije dostupno u ovom prikazu.");await dl.save({filename:name,data:new TextEncoder().encode(text).buffer})}
@@ -98,6 +102,7 @@ const RST={
   otpremnice:{t:"Reset otpremnica",d:"Biće trajno obrisane sve otpremnice. Nalozi i predračuni se time otključavaju.",c:["otpremnice"]},
   nabavne:{t:"Reset nabavnih cena",d:"Biće trajno obrisane sve nabavne cene materijala.",c:["nabavne"]},
   zaliha:{t:"Reset zalihe",d:"Biće trajno obrisani svi ulazi materijala u zalihu.",c:["zaliha"]},
+  magacin:{t:"Reset magacina",d:"Biće trajno obrisani svi artikli i sva kretanja magacina (stanje i vrednost zalihe).",c:["artikli","kretanja","prijemnice"]},
   prices:{t:"Reset cenovnika",d:"Biće trajno obrisane sve stavke cenovnika.",c:["prices"]},
   customers:{t:"Reset kupaca",d:"Biće trajno obrisani svi kupci iz imenika.",c:["customers"]},
   settings:{t:"Reset podešavanja",d:"Podešavanja (PDV, zaključavanje, boje, minimumi zalihe, škart, podsetnik) vraćaju se na početne vrednosti.",c:[],settings:true}
@@ -135,7 +140,7 @@ $("bkCsv").onclick=async()=>{
   catch(e){S.textContent=(e&&e.code==="declined")?"":"Greška: "+(e.message||e.code||"nepoznata")}
 };
 
-const BK_PARTS=[["orders","Radni nalozi"],["proformas","Predračuni"],["otpremnice","Otpremnice"],["prices","Cenovnik (sa grupama)"],["nabavne","Nabavne cene"],["customers","Kupci"],["zaliha","Zaliha"],["settings","Podešavanja (boje, mašine, PDV…)"]];
+const BK_PARTS=[["orders","Radni nalozi"],["proformas","Predračuni"],["otpremnice","Otpremnice"],["prices","Cenovnik (sa grupama)"],["nabavne","Nabavne cene"],["customers","Kupci"],["zaliha","Zaliha"],["artikli","Magacin – artikli"],["kretanja","Magacin – kretanja"],["dobavljaci","Dobavljači"],["prijemnice","Magacin – prijemnice"],["settings","Podešavanja (boje, mašine, PDV…)"]];
 function renderBkParts(){
   const box=$("bkParts");if(!box)return;
   box.innerHTML=BK_PARTS.map(([k,t])=>{const c=BK_COLL.find(z=>z.n===k);return `<button data-part="${k}">${t}${c?" ("+c.get().length+")":""}</button>`}).join("");
