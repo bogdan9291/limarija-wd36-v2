@@ -1,0 +1,53 @@
+{
+  "name": "limarija-wd36-v2",
+  "productName": "Limarija WD-36 2.0",
+  "version": "2.0.0",
+  "description": "Menadžer proizvodnje i prodaje – Limarija WD-36 2.0",
+  "main": "src/main.js",
+  "author": "Limarija WD-36",
+  "private": true,
+  "scripts": {
+    "prepare-app": "node tools/prepare.js",
+    "start": "node tools/prepare.js && electron .",
+    "test": "node tools/test-core.js",
+    "dist": "node tools/prepare.js && electron-builder --win --x64 --publish never",
+    "release": "node tools/prepare.js && electron-builder --win --x64 --publish always"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "rs.limarija.wd36.v2",
+    "productName": "Limarija WD-36 2.0",
+    "files": [
+      "src/**/*",
+      "app/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Limarija WD-36 2.0"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "bogdan9291",
+        "repo": "limarija-wd36-v2",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  }
+}
