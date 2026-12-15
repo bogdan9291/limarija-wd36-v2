@@ -2,7 +2,7 @@
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 
 const SCHEMA = 1;
-const ADMIN_ONLY = new Set(["prices", "proformas", "nabavne", "customers"]); // samo vlasnik
+const ADMIN_ONLY = new Set(["prices", "proformas", "nabavne", "customers", "artikli", "kretanja"]); // samo vlasnik
 const ROLES = ["vlasnik", "radnik", "pregled"];
 const MAX_BACKUPS = 60; // 2 fajla dnevno (početak dana + poslednje stanje) = oko 30 dana
 

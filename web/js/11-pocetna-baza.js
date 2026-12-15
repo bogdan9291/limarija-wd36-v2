@@ -100,6 +100,8 @@ initRole();
   db.collection("prices").onSnapshot(s=>{setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0)}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
   db.collection("customers").onSnapshot(s=>{customers=s.docs.map(d=>({...d.data(),id:d.id}));fillCustList();if(!$("kup").classList.contains("hide")&&!kcur)renderKupci()},()=>{});
   db.collection("zaliha").onSnapshot(s=>{zaliha=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0)},()=>{});
+  db.collection("artikli").onSnapshot(s=>{magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("kretanja").onSnapshot(s=>{magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("nabavne").onSnapshot(s=>{setTimeout(homeUp,0);nabavne=s.docs.map(d=>({id:d.id,od:"",lim:0,filc:0,...d.data()}));if(!$("prod").classList.contains("hide")){renderNab();renderProd()}},()=>{});
   db.collection("otpremnice").onSnapshot(s=>{setTimeout(homeUp,0);otpr=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);refreshLocks();if(!$("olist").classList.contains("hide"))renderOL()},()=>{});
   db.collection("proformas").onSnapshot(s=>{setTimeout(homeUp,0);proformas=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);if(!$("plist").classList.contains("hide"))renderPL()},()=>{});
