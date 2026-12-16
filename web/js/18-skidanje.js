@@ -1,0 +1,78 @@
+/* ---------- Automatsko skidanje materijala sa naloga (po sastavnicama) ----------
+   Za svaku grupu naloga u statusu „Završena“ (nalog od datuma SET.mgAutoOd) računa se potrošnja materijala
+   iz sastavnice stavke cenovnika. Rezultat su redovi izlaza u knjizi kretanja (auto:"nalog", deterministički id),
+   pa se usklađivanje može ponavljati: izmena naloga, vraćanje u rad ili brisanje samo ispravlja stanje.
+   Boja = boja stavke naloga. Debljina lima = 0,4 mm za drvo dekor, inače 0,5 mm. */
+const magLoad={};let magRecT=null,magRecBusy=false,magRecAgain=false,magRecInfo=null;
+const MAG_NEED=["orders","prices","artikli","sastavnice","kretanja","settings"];
+function magRecSoon(){clearTimeout(magRecT);magRecT=setTimeout(magReconcile,1500)}
+const magHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+function magWanted(){
+  const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[],noBom=new Set();let used=0;
+  if(!from)return{want,prob,noBom,used};
+  for(const o of orders){
+    if(String(o.date||"")<from)continue;
+    const segs=(o.segments&&o.segments.length)?o.segments:[{tip:"trapez",items:o.items||[]}];
+    for(const sg of segs){
+      const st=sg.status||(o.status==="u_radu"?"u_radu":"zavrsen");if(st!=="zavrsen")continue;
+      for(const it of (sg.items||[])){
+        if(!it||!String(it.vrsta||"").trim())continue;
+        const tip=it.tip||sg.tip||"trapez",p=prices.find(x=>nrm(x.naziv)===nrm(it.vrsta)&&(x.grupa||"trapez")===(sg.tip||tip))||prices.find(x=>nrm(x.naziv)===nrm(it.vrsta));
+        const bom=p&&magSast.find(x=>x.id===p.id);
+        if(!bom||!(bom.lines||[]).length){noBom.add(String(it.vrsta).trim());continue}
+        let q=Number.isFinite(Number(it.m2))&&it.m2!==""&&it.m2!=null?num(it.m2):rowM2({...it,tip});
+        if(!(q>0))continue;
+        for(const l of bom.lines){
+          const a=magArt.find(x=>x.id===l.artikal);if(!a){prob.push("Sastavnica „"+bom.naziv+"“ koristi obrisan artikal.");continue}
+          const boja=a.poBoji?String(it.boja||"").trim():"";
+          if(a.poBoji&&!boja){prob.push("Nalog "+o.no+"/"+o.year+": stavka „"+it.vrsta+"“ nema boju.");continue}
+          const deb=a.poDeb?(l.mod==="deb"?magDefDeb(it.boja):magDeb(l.deb)):"";
+          if(a.poDeb&&!deb){prob.push("Sastavnica „"+bom.naziv+"“: za materijal „"+a.naziv+"“ nije izabrana "+magVar(a).naz.toLowerCase()+".");continue}
+          const per=l.mod==="deb"?(STEEL*magNum(deb)*magNum(l.razv)/(magNum(l.kor)||magNum(l.razv))):magNum(l.kol);
+          const kol=q*per;if(!(kol>0))continue;
+          const id="nl_"+oid(o)+"_"+a.id+"_"+magHash(boja+"|"+deb);
+          const w=want[id]||(want[id]={id,artikal:a.id,boja,deb,kol:0,nalogId:oid(o),nap:"Nalog "+o.no+"/"+o.year+" – automatski ("+(o.customer||"")+")"});
+          w.kol+=kol;used++;
+        }
+      }
+    }
+  }
+  Object.values(want).forEach(w=>w.kol=r3(w.kol));
+  return{want,prob:[...new Set(prob)],noBom,used};
+}
+async function magReconcile(){
+  if(!db||ROLE!=="vlasnik"||!MAG_NEED.every(k=>magLoad[k]))return;
+  if(magRecBusy){magRecAgain=true;return}
+  magRecBusy=true;
+  try{
+    const W=magWanted(),ex=magKret.filter(k=>k.auto==="nalog");let n=0;
+    if(!orders.length&&ex.length){magRecInfo={...W,msg:"Nalozi nisu učitani – preskačem usklađivanje."};return}
+    for(const w of Object.values(W.want)){
+      const e=ex.find(k=>k.id===w.id);
+      if(!e){await db.collection("kretanja").doc(w.id).set({artikal:w.artikal,boja:w.boja,deb:w.deb,datum:today(),tip:"izlaz",kol:-w.kol,nap:w.nap,auto:"nalog",nalogId:w.nalogId,ts:Date.now()});n++}
+      else if(Math.abs(magNum(e.kol)+w.kol)>0.0005||e.nap!==w.nap){await db.collection("kretanja").doc(w.id).set({...stripId(e),kol:-w.kol,nap:w.nap});n++}
+    }
+    for(const e of ex){if(!W.want[e.id]){await db.collection("kretanja").doc(e.id).delete();n++}}
+    magRecInfo={...W,changed:n};
+  }catch(x){magRecInfo={want:{},prob:[],noBom:new Set(),used:0,msg:"Usklađivanje nije uspelo: "+(x.message||x.code||"greška")}}
+  finally{magRecBusy=false;magRecShow();if(magRecAgain){magRecAgain=false;magRecSoon()}}
+}
+const stripId=({id,...d})=>d;
+function magRecShow(){
+  const e=$("saInfo");if(!e)return;const from=String((SET&&SET.mgAutoOd)||"");
+  if(document.activeElement!==$("saAutoOd"))$("saAutoOd").value=from;
+  if(!from){e.innerHTML='<span style="color:var(--mu)">Automatsko skidanje je isključeno.</span>';return}
+  const I=magRecInfo;if(!I){e.textContent="Usklađivanje…";return}
+  const cnt=magKret.filter(k=>k.auto==="nalog").length;
+  e.innerHTML=`Automatsko skidanje je uključeno od ${fmtDate(from)} Skinuto: <b>${cnt}</b> redova izlaza.`+(I.msg?` <span style="color:var(--rd,#c0392b)">${esc(I.msg)}</span>`:"")
+   +(I.noBom&&I.noBom.size?`<div style="color:#b9770e">⚠ Završene stavke bez sastavnice (ništa se ne skida): ${[...I.noBom].map(esc).join(", ")}.</div>`:"")
+   +(I.prob&&I.prob.length?`<div style="color:var(--rd,#c0392b)">⚠ ${I.prob.map(esc).join("<br>⚠ ")}</div>`:"");
+}
+(function(){
+  if(!$("saAutoSave"))return;
+  $("saAutoSave").onclick=async()=>{
+    const v=$("saAutoOd").value;
+    if(v&&!(await ask("Od datuma "+fmtDate(v)+" program će automatski skidati materijal sa završenih grupa naloga. Nastaviti?")))return;
+    try{await saveSet({mgAutoOd:v});magRecInfo=null;magRecShow();magRecSoon()}catch(x){$("saInfo").textContent="Čuvanje nije uspelo."}
+  };
+})();
