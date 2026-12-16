@@ -103,6 +103,7 @@ initRole();
   db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("cen").classList.contains("hide"))renderPrices();if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("dobavljaci").onSnapshot(s=>{magDob=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("sastavnice").onSnapshot(s=>{magLoad.sastavnice=1;magRecSoon();magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("popisi").onSnapshot(s=>{magPopisi=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("prijemnice").onSnapshot(s=>{magPrij=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("nabavne").onSnapshot(s=>{setTimeout(homeUp,0);nabavne=s.docs.map(d=>({id:d.id,od:"",lim:0,filc:0,...d.data()}));if(!$("prod").classList.contains("hide")){renderNab();renderProd()}},()=>{});

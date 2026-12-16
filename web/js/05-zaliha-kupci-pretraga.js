@@ -63,7 +63,7 @@ async function initRole(){
     show(curView||"h");
   }catch(e){}
 }
-const ROLE_DENY={radnik:["pl","pv","r","k","c","s","m"],pregled:["s"]};
+const ROLE_DENY={radnik:["pl","pv","r","k","c","s","m","pp"],pregled:["s"]};
 /* ---------- kupci ---------- */
 let customers=[],kcur=null;
 const nrm=v=>String(v||"").trim().toLowerCase();

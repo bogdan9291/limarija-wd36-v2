@@ -132,9 +132,9 @@ $("btnPro").onclick=async()=>{
 function fillYM(sy,sm,list){
   const years=[...new Set(list.map(x=>x.year))].sort((a,b)=>b-a),ky=sy.value;
   sy.innerHTML='<option value="">Sve godine</option>'+years.map(y=>`<option>${y}</option>`).join("");sy.value=years.map(String).includes(ky)?ky:"";
-  const ms=[...new Set(list.filter(x=>!sy.value||String(x.year)===sy.value).map(x=>String(x.date||"").slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort().reverse(),km=sm.value;
+  const ms=[...new Set(list.filter(x=>!sy.value||String(x.year)===sy.value).map(x=>String(x.date||x.datum||"").slice(0,7)).filter(x=>/^\d{4}-\d{2}$/.test(x)))].sort().reverse(),km=sm.value;
   sm.innerHTML='<option value="">Svi meseci</option>'+ms.map(k=>`<option value="${k}">${MES[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join("");sm.value=ms.includes(km)?km:"";
-  return x=>(!sy.value||String(x.year)===sy.value)&&(!sm.value||String(x.date||"").slice(0,7)===sm.value);
+  return x=>(!sy.value||String(x.year)===sy.value)&&(!sm.value||String(x.date||x.datum||"").slice(0,7)===sm.value);
 }
 function renderPL(){
   const q=fold($("pq").value),fil=fillYM($("pfy"),$("pfm"),proformas);
