@@ -28,3 +28,10 @@ function newOrder(){
 }
 const oid=o=>o.year+"_"+o.no;
 
+
+/* kratka animacija na svaki klik dugmeta – da se vidi da je pritisnuto */
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("button");if(!b||b.disabled)return;
+  b.classList.remove("klik");void b.offsetWidth;b.classList.add("klik");
+  setTimeout(()=>b.classList.remove("klik"),420);
+},true);

@@ -174,6 +174,13 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--ac);background:var(
 .ktabs button{background:none;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;border-radius:0;padding:9px 16px;font-weight:600;color:var(--mu);cursor:pointer}
 .ktabs button.on{color:var(--tx,inherit);border-bottom-color:var(--ac)}
 .ktabs button.kb{margin-right:auto;font-weight:500}
+
+/* povratna informacija na klik dugmeta */
+button{transition:background .12s,border-color .12s,filter .12s,transform .08s}
+button:not(:disabled):active{transform:scale(.94)}
+@keyframes klikBtn{0%{transform:scale(.92);box-shadow:0 0 0 0 rgba(120,120,120,.55)}60%{box-shadow:0 0 0 8px rgba(120,120,120,0)}100%{transform:scale(1);box-shadow:0 0 0 8px rgba(120,120,120,0)}}
+button.klik{animation:klikBtn .38s ease-out}
+@media (prefers-reduced-motion:reduce){button.klik{animation:none}button:not(:disabled):active{transform:none}}
 </style>
 </head>
 <body>
@@ -523,6 +530,13 @@ function newOrder(){
 }
 const oid=o=>o.year+"_"+o.no;
 
+
+/* kratka animacija na svaki klik dugmeta – da se vidi da je pritisnuto */
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("button");if(!b||b.disabled)return;
+  b.classList.remove("klik");void b.offsetWidth;b.classList.add("klik");
+  setTimeout(()=>b.classList.remove("klik"),420);
+},true);
 /* ---------- lista ---------- */
 let sortKey="broj",sortDir=-1;
 const STR={u_radu:0,zavrsen:1,isporucen:2};
