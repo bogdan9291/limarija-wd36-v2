@@ -13,16 +13,16 @@ function popRows(){
 function popSheet(){
   const R=popRows(),blank=$("popBlank").checked,gs=magGroupsAll().map(g=>g.k);
   [...new Set(R.map(r=>r.g))].forEach(k=>{if(!gs.includes(k))gs.push(k)});
-  const nc=blank?7:6;
+  const nc=blank?5:4;
   let n=0;
   const rows=gs.map(k=>{const L=R.filter(r=>r.g===k);if(!L.length)return"";
-    return `<tr class="pgh"><td colspan="${nc}">${esc(magGName(k))}</td></tr>`+L.map(r=>`<tr style="height:${blank?"26px":"auto"}"><td>${++n}.</td><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.boja)}</td><td>${esc(r.deb)}</td><td>${esc(r.jm)}</td><td>${esc(r.st)}</td>${blank?"<td></td>":""}</tr>`).join("")}).join("");
-  const CG=blank?'<colgroup><col style="width:40px"><col style="width:30%"><col style="width:15%"><col style="width:13%"><col style="width:8%"><col style="width:12%"><col></colgroup>':'<colgroup><col style="width:40px"><col style="width:36%"><col style="width:17%"><col style="width:15%"><col style="width:9%"><col></colgroup>';
+    return `<tr class="pgh"><td colspan="${nc}">${esc(magGName(k))}</td></tr>`+L.map(r=>`<tr style="height:${blank?"26px":"auto"}"><td>${++n}.</td><td style="text-align:left">${esc([r.naziv,r.boja,r.deb].filter(Boolean).join(" · "))}</td><td>${esc(r.jm)}</td><td>${esc(r.st)}</td>${blank?"<td></td>":""}</tr>`).join("")}).join("");
+  const CG=blank?'<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:18%"></colgroup>':'<colgroup><col style="width:40px"><col><col style="width:10%"><col style="width:16%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
   const gl=magG?magGName(magG):"Sve grupe";
   $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${fmtDate(today())}</b></div><div style="flex:3"><span>Grupa</span><b>${esc(gl)}</b>${magQ?`<span style="margin-top:6px">Pretraga: ${esc(magQ)}</span>`:""}</div></div>
-  <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Boja</th><th>Deb./gram.</th><th>Jed.</th><th>Stanje</th>${blank?"<th>Prebrojano</th>":""}</tr></thead><tbody>${rows||`<tr><td colspan="${nc}">Nema artikala.</td></tr>`}</tbody></table></div>
+  <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Stanje</th>${blank?"<th>Prebrojano</th>":""}</tr></thead><tbody>${rows||`<tr><td colspan="${nc}">Nema artikala.</td></tr>`}</tbody></table></div>
   <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
 }
 (function(){
