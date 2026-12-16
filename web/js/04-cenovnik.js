@@ -23,20 +23,20 @@ function applyProLock(){
 let prices=[],proformas=[],otpr=[],nabavne=[],ocur=null,odirty=false,pdvRate=20,pcur=null,pdirty=false,lastDoc=null;
 const money=n=>(+n||0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2});
 const r2=n=>Math.round(n*100)/100,cn=l=>num(l.cena);
-const VIEWS={h:"home",n:"list",o:"view",pl:"plist",pv:"pview",c:"cen",ol:"olist",ov:"oview",r:"prod",s:"sett",k:"kup",m:"mag",mv:"mview"};
+const VIEWS={h:"home",n:"list",o:"view",pl:"plist",pv:"pview",c:"cen",ol:"olist",ov:"oview",r:"prod",s:"sett",k:"kup",m:"mag",mv:"mview",pp:"ppview"};
 let curView="h";
 function show(t){
   curView=t;const pm=!!(cur&&cur._pro&&t==="o");$("view").classList.toggle("promode",pm);$("fStl").textContent=pm?"Predračun":"Radni nalog";$("fNoL").textContent=pm?"Broj predračuna":"Broj naloga";$("btnSave").textContent=pm?"Sačuvaj i nastavi na cene →":"Sačuvaj";
   Object.values(VIEWS).forEach(id=>$(id).classList.add("hide"));$(VIEWS[t]).classList.remove("hide");
   $("btnNew").classList.toggle("hide",t!=="n");
-  $("ptitle").textContent=pm?"Predračuni":{h:"Početna",n:"Nalozi",o:"Nalozi",pl:"Predračuni",pv:"Predračuni",c:"Cenovnik",ol:"Otpremnice",ov:"Otpremnice",r:"Proizvodnja",s:"Podešavanja",k:"Kupci",m:"Magacin",mv:"Magacin"}[t]||"";
-  const tab=pm?"tabP":{h:"tabH",n:"tabN",o:"tabN",pl:"tabP",pv:"tabP",c:"tabC",ol:"tabO",ov:"tabO",r:"tabR",s:"tabS",k:"tabK",m:"tabM",mv:"tabM"}[t];["tabH","tabN","tabP","tabC","tabO","tabR","tabS","tabK","tabM"].forEach(id=>$(id).classList.toggle("on",id===tab));
+  $("ptitle").textContent=pm?"Predračuni":{h:"Početna",n:"Nalozi",o:"Nalozi",pl:"Predračuni",pv:"Predračuni",c:"Cenovnik",ol:"Otpremnice",ov:"Otpremnice",r:"Proizvodnja",s:"Podešavanja",k:"Kupci",m:"Magacin",mv:"Magacin",pp:"Magacin"}[t]||"";
+  const tab=pm?"tabP":{h:"tabH",n:"tabN",o:"tabN",pl:"tabP",pv:"tabP",c:"tabC",ol:"tabO",ov:"tabO",r:"tabR",s:"tabS",k:"tabK",m:"tabM",mv:"tabM",pp:"tabM"}[t];["tabH","tabN","tabP","tabC","tabO","tabR","tabS","tabK","tabM"].forEach(id=>$(id).classList.toggle("on",id===tab));
   if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderNab();renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
 }
 async function goTab(t){
   if((ROLE_DENY[ROLE]||[]).includes(t))return;
-  if(((cur&&dirty)||(pcur&&pdirty)||(ocur&&odirty)||(typeof mIsDirty==="function"&&mIsDirty()))&&!(await ask("Ima nesačuvanih izmena. Napustiti?")))return;
-  cur=null;dirty=false;pcur=null;pdirty=false;ocur=null;odirty=false;if(typeof mcur!=="undefined"){mcur=null;mdirty=false}$("view").appendChild($("sheetbox"));show(t);
+  if(((cur&&dirty)||(pcur&&pdirty)||(ocur&&odirty)||(typeof mIsDirty==="function"&&mIsDirty())||(typeof qIsDirty==="function"&&qIsDirty()))&&!(await ask("Ima nesačuvanih izmena. Napustiti?")))return;
+  cur=null;dirty=false;pcur=null;pdirty=false;ocur=null;odirty=false;if(typeof mcur!=="undefined"){mcur=null;mdirty=false}if(typeof qcur!=="undefined"){qcur=null;qdirty=false}$("view").appendChild($("sheetbox"));show(t);
 }
 $("tabH").onclick=()=>goTab("h");$("tabN").onclick=()=>goTab("n");$("tabP").onclick=()=>goTab("pl");$("tabC").onclick=()=>goTab("c");$("tabO").onclick=()=>goTab("ol");$("tabR").onclick=()=>goTab("r");$("tabS").onclick=()=>goTab("s");$("tabK").onclick=()=>goTab("k");$("tabM").onclick=()=>goTab("m");
 
@@ -58,10 +58,11 @@ function priceRow(p){
 function renderPrices(){
   $("cen").appendChild($("sheetbox"));priceSheet();
   const a=document.activeElement;if(a&&$("ptb").contains(a)&&a.tagName!=="BUTTON")return;
-  $("ptb").innerHTML=Object.keys(TIPOVI).map(g=>{
+  const gv=Object.keys(TIPOVI).filter(g=>prices.some(p=>(p.grupa||"trapez")===g&&String(p.naziv||"").trim()));
+  $("ptb").innerHTML=gv.map(g=>{
     const rows=prices.filter(p=>(p.grupa||"trapez")===g).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
-    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><input data-gn="${g}" value="${esc(TIPOVI[g])}" style="font-weight:700;min-width:200px;max-width:320px" title="Klikni da preimenuješ grupu" aria-label="Naziv grupe">${(!BASE_T[g]&&!rows.length)?`<button class="d" data-gdel="${g}" title="Ukloni praznu grupu">✕</button>`:""}</div></div>${rows.length?`<div class="sc"><table><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
-  $("pempty").textContent="";
+    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><b style="font-size:16px;padding:6px 4px">${esc(TIPOVI[g])}</b></div></div>${rows.length?`<div class="sc"><table><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
+  $("pempty").textContent=gv.length?"":"Nema artikala za prodaju. U Magacinu › Artikli označi artikal kvačicom „Prodaje se“ i pojaviće se ovde.";
 }
 $("ptb").addEventListener("change",async e=>{
   const tr=e.target.closest("tr"),k=e.target.dataset.k;if(!tr||!k)return;const p=prices.find(x=>x.id===tr.dataset.id);if(!p)return;
@@ -73,14 +74,6 @@ $("ptb").addEventListener("click",async e=>{
   const d=e.target.dataset;
   if(d.x===undefined||!(await ask("Obrisati ovu cenu?")))return;
   try{await db.collection("prices").doc(e.target.closest("tr").dataset.id).delete()}catch(x){$("cstatus").textContent="Brisanje nije uspelo"}
-});
-
-$("ptb").addEventListener("change",async e=>{
-  const g=e.target.dataset.gn;if(!g)return;const S=$("cstatus");
-  const name=e.target.value.trim();
-  if(!name){e.target.value=TIPOVI[g];S.textContent="Naziv grupe ne sme biti prazan.";return}
-  if(Object.keys(TIPOVI).some(k=>k!==g&&TIPOVI[k].toLowerCase()===name.toLowerCase())){e.target.value=TIPOVI[g];S.textContent="Grupa sa tim nazivom već postoji.";return}
-  try{await saveSet({gNames:{...(SET.gNames||{}),[g]:name}});applyGrupe();S.textContent="Grupa preimenovana ✓";renderPrices()}catch(x){S.textContent="Greška pri čuvanju"}
 });
 
 let gdrag=null;
@@ -99,13 +92,6 @@ $("ptb").addEventListener("pointerup",async()=>{
   try{await saveSet({gOrder:keys});applyGrupe();renderPrices();$("cstatus").textContent="Redosled grupa sačuvan ✓"}catch(x){$("cstatus").textContent="Greška pri čuvanju"}
 });
 $("ptb").addEventListener("pointercancel",()=>{gdrag=null;gdClear()});
-$("ptb").addEventListener("click",async e=>{
-  const g=e.target.dataset.gdel;if(!g)return;const S=$("cstatus");
-  if(prices.some(p=>(p.grupa||"trapez")===g)){S.textContent="Grupa nije prazna.";return}
-  if(orders.some(o=>(o.segments||[]).some(sg=>sg.tip===g))||proformas.some(q=>(q.segments||[]).some(sg=>sg.tip===g))){S.textContent="Grupa se koristi u nalozima – ne može da se ukloni.";return}
-  if(!(await ask("Ukloniti praznu grupu „"+TIPOVI[g]+"“?")))return;
-  try{const n={...(SET.gNames||{})},kd={...(SET.gKind||{})};delete n[g];delete kd[g];await saveSet({gCustom:(SET.gCustom||[]).filter(x=>x!==g),gNames:n,gKind:kd});applyGrupe();renderPrices()}catch(x){S.textContent="Greška pri čuvanju"}
-});
 $("ptb").addEventListener("input",e=>{
   const k=e.target.dataset.k,tr=e.target.closest("tr");if(k!=="vele"&&k!=="mp")return;
   const rt=1+pdvRate/100,v=num(e.target.value);

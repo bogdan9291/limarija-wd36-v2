@@ -103,7 +103,7 @@
  </div>
 
 <div id="mag" class="hide">
-  <div class="ktabs" id="magTabs"><button data-mt="s" class="on">Stanje</button><button data-mt="u">Prijemnice</button><button data-mt="i">Izlaz i popis</button><button data-mt="a">Artikli</button><button data-mt="b">Sastavnice</button><button data-mt="d">Dobavljači</button><span id="magStatus" style="margin-left:auto;align-self:center;font-size:13px;color:var(--mu)"></span></div>
+  <div class="ktabs" id="magTabs"><button data-mt="s" class="on">Stanje</button><button data-mt="u">Prijemnice</button><button data-mt="p">Popisi</button><button data-mt="i">Izlaz i korekcija</button><button data-mt="a">Artikli</button><button data-mt="b">Sastavnice</button><button data-mt="d">Dobavljači</button><span id="magStatus" style="margin-left:auto;align-self:center;font-size:13px;color:var(--mu)"></span></div>
   <div id="magT_s">
    <div class="card">
     <div class="grid" id="magKpi"></div>
@@ -130,6 +130,12 @@
    <div class="row" style="margin-bottom:10px"><div style="flex:1;min-width:180px"><input id="prq" placeholder="Pretraga (broj dokumenta, dobavljač, artikal, boja)…"></div><div style="width:120px"><select id="prfy"></select></div><div style="width:170px"><select id="prfm"></select></div></div>
    <div class="sc"><table><thead><tr><th>Broj dokumenta</th><th>Datum</th><th>Dobavljač</th><th class="n">Stavki</th><th class="n">Vrednost (RSD)</th><th></th></tr></thead><tbody id="prtb"></tbody></table></div>
    <div class="msg" id="prempty"></div><div class="row" style="margin-top:8px;font-size:13px;color:var(--mu)"><span id="prcnt"></span></div>
+  </div></div>
+  <div id="magT_p" class="hide"><div class="card">
+   <div class="row" style="margin-bottom:10px"><button class="p" id="ppNew">+ Novi popis</button></div>
+   <div class="row" style="margin-bottom:10px"><div style="flex:1;min-width:180px"><input id="ppq" placeholder="Pretraga (broj popisa, datum, artikal, boja, napomena)…"></div><div style="width:120px"><select id="ppfy"></select></div><div style="width:170px"><select id="ppfm"></select></div></div>
+   <div class="sc"><table><thead><tr><th>Broj popisa</th><th>Datum</th><th class="n">Stavki</th><th class="n">Prebrojano</th><th>Napomena</th><th></th></tr></thead><tbody id="pptb"></tbody></table></div>
+   <div class="msg" id="ppempty"></div><div class="row" style="margin-top:8px;font-size:13px;color:var(--mu)"><span id="ppcnt"></span></div>
   </div></div>
   <div id="magT_i" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Izlaz, škart, popis i korekcije</div>
@@ -282,6 +288,19 @@
   <div class="row bar"><button class="p" id="mrSave">Sačuvaj</button><button id="mrPdf">Preuzmi PDF za štampu</button><button id="mrPrint">Štampaj</button><button id="mrBack">Lista prijemnica</button><button class="d" id="mrDel">Obriši</button><span id="mrStatus" style="color:var(--mu);font-size:13px"></span></div>
  </div>
 
+<div id="ppview" class="hide">
+  <div class="card"><div class="cols">
+    <div><div class="stl">Popis</div>
+     <div><label>Broj popisa *</label><input id="ppNo"></div>
+     <div><label>Datum popisa *</label><input id="ppDate" type="date"></div></div>
+    <div><div class="stl">&nbsp;</div><div><label>Napomena (opciono)</label><input id="ppNote"></div>
+     <div class="row" style="align-items:flex-end;margin-top:8px"><div style="flex:1"><label>Dodaj artikle iz grupe</label><select id="ppGrp"></select></div><button id="ppAddAll">+ Dodaj sve artikle</button></div></div></div>
+   <div class="sc" style="margin-top:12px"><table><thead><tr><th>Artikal</th><th>Boja</th><th>Debljina / gramaža</th><th>Jed.</th><th class="n">Knjižno stanje</th><th>Prebrojano</th><th class="n">Razlika</th><th></th></tr></thead><tbody id="ppLines"></tbody></table></div>
+   <div class="row" style="margin-top:8px"><button id="ppAdd">+ Dodaj stavku</button></div>
+   <div style="font-size:12px;color:var(--mu);margin-top:8px">Knjižno stanje je stanje na dan popisa. Kad sačuvaš popis, razlika između prebrojanog i knjižnog stanja se upisuje u magacin. Stavke bez upisane količine ostaju na listi (za štampu i kasniji unos), a stanje im se ne menja.</div></div>
+  <div class="row bar"><button class="p" id="ppSave">Sačuvaj</button><button id="ppPdf">Preuzmi PDF</button><button id="ppXls">Preuzmi Excel</button><button id="ppPrint">Štampaj</button><button id="ppBack">Lista popisa</button><button class="d" id="ppDel">Obriši</button><span id="ppStatus" style="color:var(--mu);font-size:13px"></span></div>
+ </div>
+
  <div id="view" class="hide">
   <div class="lockmsg hide" id="lockMsg"></div>
   <div class="card">
@@ -341,6 +360,7 @@
 <script src="js/17-sastavnice.js"></script>
 <script src="js/18-skidanje.js"></script>
 <script src="js/19-popis.js"></script>
+<script src="js/20-popisi.js"></script>
 <script src="js/11-pocetna-baza.js"></script>
 </body>
 </html>
