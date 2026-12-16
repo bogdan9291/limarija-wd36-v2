@@ -49,20 +49,25 @@ function priceForC(v,cust){
   return priceFor(v);
 }
 function priceFor(v){const k=String(v).trim().toLowerCase();const a=prices.find(p=>String(p.naziv).trim().toLowerCase()===k&&p.vele>0);return a?a.vele:null}
-function priceRow(p){return `<tr data-id="${esc(p.id)}"><td><input data-k="naziv" value="${esc(p.naziv)}" placeholder="Naziv" style="min-width:200px"></td><td><select data-k="jm">${opts(UNITS.includes(p.jm)?UNITS:[...UNITS,p.jm],p.jm)}</select></td><td><input data-k="vele" inputmode="decimal" value="${esc(r2(p.vele))}" style="width:140px"></td><td><input data-k="mp" inputmode="decimal" value="${esc(r2(p.vele*(1+pdvRate/100)))}" style="width:140px"></td><td style="white-space:nowrap"><button data-cp title="Kopiraj stavku">⧉</button> <button class="d" data-x title="Obriši">✕</button></td></tr>`}
+function priceRow(p){
+  const lk=typeof magArtOfPrice==="function"&&magArtOfPrice(p);
+  const nz=lk?`<td>${esc(p.naziv)}</td>`:`<td><input data-k="naziv" value="${esc(p.naziv)}" placeholder="Naziv" style="min-width:200px"></td>`;
+  const jm=lk?`<td>${esc(p.jm)}</td>`:`<td><select data-k="jm">${opts(UNITS.includes(p.jm)?UNITS:[...UNITS,p.jm],p.jm)}</select></td>`;
+  const act=lk?`<td style="white-space:nowrap;color:var(--mu);font-size:12px">iz magacina</td>`:`<td style="white-space:nowrap"><button data-cp title="Kopiraj stavku">⧉</button> <button class="d" data-x title="Obriši">✕</button></td>`;
+  return `<tr data-id="${esc(p.id)}">${nz}${jm}<td><input data-k="vele" inputmode="decimal" value="${esc(r2(p.vele))}" style="width:140px"></td><td><input data-k="mp" inputmode="decimal" value="${esc(r2(p.vele*(1+pdvRate/100)))}" style="width:140px"></td>${act}</tr>`}
 function renderPrices(){
   $("cen").appendChild($("sheetbox"));priceSheet();
   const a=document.activeElement;if(a&&$("ptb").contains(a)&&a.tagName!=="BUTTON")return;
   $("ptb").innerHTML=Object.keys(TIPOVI).map(g=>{
     const rows=prices.filter(p=>(p.grupa||"trapez")===g).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
-    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><input data-gn="${g}" value="${esc(TIPOVI[g])}" style="font-weight:700;min-width:200px;max-width:320px" title="Klikni da preimenuješ grupu" aria-label="Naziv grupe">${(!BASE_T[g]&&!rows.length)?`<button class="d" data-gdel="${g}" title="Ukloni praznu grupu">✕</button>`:""}</div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="p" data-gdup="${g}" title="Napravi kopiju cele grupe sa svim cenama" style="white-space:nowrap">⧉ Dupliraj grupu</button><button class="p" data-addp="${g}" style="white-space:nowrap">+ Dodaj cenu</button></div></div>${rows.length?`<div class="sc"><table><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
+    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><input data-gn="${g}" value="${esc(TIPOVI[g])}" style="font-weight:700;min-width:200px;max-width:320px" title="Klikni da preimenuješ grupu" aria-label="Naziv grupe">${(!BASE_T[g]&&!rows.length)?`<button class="d" data-gdel="${g}" title="Ukloni praznu grupu">✕</button>`:""}</div><div class="row" style="gap:8px;flex-wrap:nowrap"><button class="p" data-gdup="${g}" title="Napravi kopiju cele grupe sa svim cenama" style="white-space:nowrap">⧉ Dupliraj grupu</button></div></div>${rows.length?`<div class="sc"><table><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
   $("pempty").textContent="";
 }
 $("ptb").addEventListener("change",async e=>{
   const tr=e.target.closest("tr"),k=e.target.dataset.k;if(!tr||!k)return;const p=prices.find(x=>x.id===tr.dataset.id);if(!p)return;
   if(k==="mp"){p.vele=Math.round(num(e.target.value)/(1+pdvRate/100)*10000)/10000;tr.querySelector('[data-k="vele"]').value=r2(p.vele)}
   else p[k]=k==="vele"?num(e.target.value):e.target.value;
-  try{await db.collection("prices").doc(p.id).set({grupa:p.grupa||"trapez",naziv:p.naziv,jm:p.jm,vele:p.vele});$("cstatus").textContent="Sačuvano ✓"}catch(x){$("cstatus").textContent="Greška pri čuvanju"}
+  try{await db.collection("prices").doc(p.id).set({grupa:p.grupa||"trapez",naziv:p.naziv,jm:p.jm,vele:p.vele,...(p.artikal?{artikal:p.artikal}:{})});$("cstatus").textContent="Sačuvano ✓"}catch(x){$("cstatus").textContent="Greška pri čuvanju"}
 });
 $("ptb").addEventListener("click",async e=>{
   const d=e.target.dataset;

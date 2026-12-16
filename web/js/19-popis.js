@@ -3,7 +3,7 @@
    i opciono artiklima iz cenovnika koji još nisu u magacinu (za početno stanje). */
 function popRows(){
   const toks=fold(magQ).split(/\s+/).filter(Boolean);
-  const st=Object.values(magBy).filter(s=>(!magG||s.a.grupa===magG)&&(!toks.length||toks.every(t=>fold(s.a.naziv+" "+s.boja+" "+debTxt(s.deb)).includes(t))))
+  const st=Object.values(magBy).filter(s=>magTracked(s.a)&&(!magG||s.a.grupa===magG)&&(!toks.length||toks.every(t=>fold(s.a.naziv+" "+s.boja+" "+debTxt(s.deb)).includes(t))))
     .sort((x,y)=>String(x.a.naziv).localeCompare(String(y.a.naziv),"sr-Latn")||String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0))
     .map(s=>({g:s.a.grupa,naziv:s.a.naziv,boja:s.boja,deb:s.deb?magVTxt(s.a,s.deb):"",jm:s.a.jm,st:magQty(s.kol)}));
   const extra=$("popPrice").checked?magPriceMissing().filter(p=>(!magG||magG==="t:"+(p.grupa||"trapez"))&&(!toks.length||toks.every(t=>fold(p.naziv).includes(t))))
