@@ -102,8 +102,9 @@ function fillMpBoja(){
 function renderMagArt(){
   const ROWX_FN=a=>`<tr data-id="${esc(a.id)}"><td><input data-f="naziv" value="${esc(a.naziv)}" style="min-width:200px"></td><td>${esc(a.jm)}</td><td><input type="checkbox" data-f="poBoji" style="width:auto"${a.poBoji?" checked":""}></td><td><select data-f="var"><option value="">—</option><option value="mm"${a.poDeb&&a.varJed!=="g/m²"?" selected":""}>Debljina (mm)</option><option value="g/m²"${a.poDeb&&a.varJed==="g/m²"?" selected":""}>Gramaža (g/m²)</option></select></td><td><input data-f="min" inputmode="decimal" value="${a.min?esc(String(a.min).replace(".",",")):""}" style="width:90px" placeholder="—"></td><td><input type="checkbox" data-f="prodaje" style="width:auto"${a.prodaje?" checked":""}></td><td><input type="checkbox" data-f="zaliha" style="width:auto"${magTracked(a)?" checked":""}></td><td style="white-space:nowrap"><button data-adup="${esc(a.id)}" title="Napravi kopiju artikla">⧉</button> <button data-adel="${esc(a.id)}" title="Obriši artikal">✕</button></td></tr>`;
   const NC=8,html=[];
-  magGroupsAll().forEach(g=>{const L=magSorted().filter(a=>a.grupa===g.k);if(!L.length)return;
-    html.push(`<tr class="gh"><td colspan="${NC-1}" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(g.t)}</td><td style="background:var(--bg2,#f1f3f6);text-align:right;white-space:nowrap"><button data-gdup="${esc(g.k)}" title="Napravi kopiju cele grupe sa svim artiklima">⧉ Dupliraj grupu</button></td></tr>`);
+  magGroupsAll().forEach(g=>{const L=magSorted().filter(a=>a.grupa===g.k);
+    html.push(`<tr class="gh"><td colspan="${NC-1}" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(g.t)}</td><td style="background:var(--bg2,#f1f3f6);text-align:right;white-space:nowrap">${(L.length||(g.k.startsWith("t:")&&BASE_T[g.k.slice(2)]))?"":`<button class="d" data-gdel="${esc(g.k)}" title="Ukloni praznu grupu">✕ Ukloni grupu</button> `}<button data-gdup="${esc(g.k)}" title="Napravi kopiju cele grupe sa svim artiklima">⧉ Dupliraj grupu</button></td></tr>`);
+    if(!L.length)html.push(`<tr><td colspan="${NC}" style="color:var(--mu);font-size:13px;padding:8px">Nema artikala u ovoj grupi – dodaj ih formom iznad.</td></tr>`);
     L.forEach(a=>html.push(ROWX_FN(a)))});
   $("maTb").innerHTML=html.join("")
 }
@@ -195,7 +196,7 @@ function magInit(){
     const n=$("maNG").value.trim();if(!n){magStatus("Upiši naziv nove grupe.",1);return}
     if(magGroupsAll().some(g=>nrm(g.t)===nrm(n))){magStatus("Grupa sa tim imenom već postoji.",1);return}
     const id="g"+Date.now().toString(36);
-    try{await saveSet({gCustom:[...(Array.isArray(SET.gCustom)?SET.gCustom:[]),id],gNames:{...(SET.gNames||{}),[id]:n}});applyGrupe();$("maNG").value="";renderMag();magStatus("Grupa „"+n+"“ dodata – sada je biraš pri dodavanju artikla.")}catch(e){magStatus("Greška pri čuvanju grupe.",1)}
+    try{await saveSet({gCustom:[...(Array.isArray(SET.gCustom)?SET.gCustom:[]),id],gNames:{...(SET.gNames||{}),[id]:n}});applyGrupe();$("maNG").value="";renderMag();magStatus("Grupa „"+n+"“ dodata ✓ – vidi se u tabeli ispod, a biraš je i u formi za novi artikal.");const hr=[...$("maTb").querySelectorAll("tr.gh")].find(r=>r.children[0].textContent===n);if(hr){hr.scrollIntoView({block:"center",behavior:"smooth"});hr.style.outline="2px solid var(--ac)";setTimeout(()=>{hr.style.outline=""},2500)}}catch(e){magStatus("Greška pri čuvanju grupe.",1)}
   };
   $("maTb").addEventListener("change",async e=>{
     const tr=e.target.closest("tr[data-id]"),f=e.target.dataset.f;if(!tr||!f)return;const a=magArt.find(x=>x.id===tr.dataset.id);if(!a)return;
@@ -224,6 +225,20 @@ function magInit(){
     if(du){const a=magArt.find(x=>x.id===du.dataset.adup);if(!a)return;
       let n=a.naziv+" (kopija)",i=2;while(magArt.some(x=>x.grupa===a.grupa&&nrm(x.naziv)===nrm(n)))n=a.naziv+" (kopija "+(i++)+")";
       try{const {id:_i,...d}=a;await db.collection("artikli").doc().set({...d,naziv:n,prodaje:false});magStatus("Artikal kopiran – promeni naziv kopije.")}catch(x){magStatus("Greška pri kopiranju.",1)}return}
+    const gx=e.target.closest("[data-gdel]");
+    if(gx){const g=gx.dataset.gdel;
+      if(magArt.some(x=>x.grupa===g)){magStatus("Grupa nije prazna.",1);return}
+      if(g.startsWith("t:")){const k=g.slice(2);
+        if(prices.some(p=>(p.grupa||"trapez")===k)){magStatus("Grupa ima stavke u cenovniku.",1);return}
+        if(orders.some(o=>(o.segments||[]).some(sg=>sg.tip===k))||proformas.some(q=>(q.segments||[]).some(sg=>sg.tip===k))){magStatus("Grupa se koristi u nalozima – ne može da se ukloni.",1);return}
+        if(BASE_T[k]){magStatus("Osnovne grupe se ne mogu ukloniti.",1);return}}
+      if(!(await ask("Ukloniti praznu grupu „"+magGName(g)+"“?","Ukloni")))return;
+      try{
+        if(g.startsWith("t:")){const k=g.slice(2),gn={...(SET.gNames||{})};delete gn[k];const gk={...(SET.gKind||{})};delete gk[k];
+          await saveSet({gCustom:(SET.gCustom||[]).filter(x=>x!==k),gNames:gn,gKind:gk,gOrder:(SET.gOrder||[]).filter(x=>x!==k)});applyGrupe()}
+        else await saveSet({mgCustom:(SET.mgCustom||[]).filter(x=>"m:"+x!==g)});
+        renderMag();magStatus("Grupa uklonjena.")
+      }catch(x){magStatus("Uklanjanje nije uspelo.",1)}return}
     const gd=e.target.closest("[data-gdup]");
     if(gd){const g=gd.dataset.gdup,src=magArt.filter(x=>x.grupa===g),base=magGName(g);gd.disabled=true;
       try{
