@@ -4,6 +4,8 @@
    Grupe artikala su grupe iz cenovnika (TIPOVI) plus grupe dodate u magacinu (SET.mgCustom).
    Vrednost izlaza = prosečna ponderisana cena u trenutku izlaza. */
 let magArt=[],magKret=[],magDob=[],magPrij=[],magPopisi=[],magSast=[],magVal=false,magSel="",magQ="",magG="",magTab="s",dcur=null;
+let magClosed=(()=>{try{return new Set(JSON.parse(localStorage.getItem("magClosed")||"[]"))}catch(e){return new Set()}})();
+const magSaveClosed=()=>{try{localStorage.setItem("magClosed",JSON.stringify([...magClosed]))}catch(e){}};
 const MAG_JM=["kg","m","m²","kom","pak","set","sat","km"];
 const MAG_T={ulaz:"Ulaz",izlaz:"Izlaz",popis:"Popis",skart:"Škart",korekcija:"Korekcija"};
 const magNum=v=>{const n=num(v);return isFinite(n)?n:0};
@@ -76,7 +78,8 @@ function renderMag(){
   $("magTh").innerHTML="<tr><th>Artikal</th><th>Jed.</th><th class=\"n\">Količina</th><th class=\"n\">Minimum</th>"+(magVal?"<th class=\"n\">Prosečna cena</th><th class=\"n\">Vrednost (RSD)</th>":"")+"</tr>";
   const NC=magVal?6:4,gl=[...magGroups().map(g=>g.k),...new Set(L.map(s=>s.a.grupa).filter(k=>!magGroups().some(g=>g.k===k)))];
   $("magTb").innerHTML=gl.map(gk=>{const rows=L.filter(s=>s.a.grupa===gk);if(!rows.length)return"";
-    return `<tr class="gh"><td colspan="${NC}" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(magGName(gk))}</td></tr>`+rows.map(s=>{const a=s.a,m=magNum(a.min),bad=s.kol<-0.0005,lw=m>0&&s.kol<m&&!bad,key=magKey(a.id,s.boja,s.deb);
+    const open=toks.length>0||!magClosed.has(gk);
+    return `<tr class="gh acc" data-acc="${esc(gk)}" style="cursor:pointer" aria-expanded="${open}"><td colspan="${NC}" style="font-weight:700;background:var(--bg2,#f1f3f6);user-select:none"><span style="display:inline-block;width:18px;transition:transform .15s;transform:rotate(${open?90:0}deg)">▸</span>${esc(magGName(gk))} <span style="font-weight:400;color:var(--mu);font-size:12px">(${rows.length})</span></td></tr>`+(open?rows:[]).map(s=>{const a=s.a,m=magNum(a.min),bad=s.kol<-0.0005,lw=m>0&&s.kol<m&&!bad,key=magKey(a.id,s.boja,s.deb);
     return `<tr class="cl" data-mid="${esc(key)}"><td>${nm(s)}</td><td>${esc(a.jm)}</td><td class="n"${bad?' style="color:var(--rd,#c0392b);font-weight:700"':lw?' style="color:#b9770e;font-weight:700"':""}>${magQty(s.kol)}</td><td class="n">${m?magQty(m):""}</td>`+(magVal?`<td class="n">${s.kol>0.0005?mR(s.avg):"—"}</td><td class="n">${mR(s.vred)}</td>`:"")+`</tr>`}).join("")}).join("");
   $("magEmpty").textContent=magArt.length?(L.length?"":"Nema stavki za izabrani filter."):"Nema artikala. Dodaj prvi artikal u tabu „Artikli“.";
   const gs=magGroups(),gv=$("magG").value;
@@ -148,9 +151,11 @@ function magInit(){
   $("mpTip").onchange=()=>{const t=$("mpTip").value;$("mpKolL").textContent=t==="popis"?"Prebrojano stanje":t==="korekcija"?"Količina (+ dodaje, − oduzima)":"Količina"};
   /* stanje */
   $("magVal").onchange=()=>{magVal=$("magVal").checked;renderMag()};
+  $("magOpenAll").onclick=()=>{magClosed.clear();magSaveClosed();renderMag()};
+  $("magCloseAll").onclick=()=>{magGroups().forEach(g=>magClosed.add(g.k));Object.values(magBy).forEach(s=>magClosed.add(s.a.grupa));magSaveClosed();renderMag()};
   $("magQ").oninput=()=>{magQ=$("magQ").value;renderMag()};
   $("magG").onchange=()=>{magG=$("magG").value;renderMag()};
-  $("magTb").addEventListener("click",e=>{const tr=e.target.closest("tr[data-mid]");if(!tr)return;magSel=tr.dataset.mid;renderMagCard();$("magCard").scrollIntoView({behavior:"smooth",block:"start"})});
+  $("magTb").addEventListener("click",e=>{const ac=e.target.closest("tr[data-acc]");if(ac){const k=ac.dataset.acc;magClosed.has(k)?magClosed.delete(k):magClosed.add(k);magSaveClosed();renderMag();return}const tr=e.target.closest("tr[data-mid]");if(!tr)return;magSel=tr.dataset.mid;renderMagCard();$("magCard").scrollIntoView({behavior:"smooth",block:"start"})});
   $("magCard").addEventListener("click",async e=>{
     const pq=e.target.closest("[data-pop]");if(pq){e.preventDefault();const p=magPopisi.find(x=>x.id===pq.dataset.pop);if(p)openPopis(p);return}
     const pa=e.target.closest("[data-prij]");if(pa){e.preventDefault();const p=magPrij.find(x=>x.id===pa.dataset.prij);if(p)openPrij(p);return}
