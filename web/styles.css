@@ -173,3 +173,9 @@ button:not(:disabled):active{transform:scale(.94)}
 @keyframes klikBtn{0%{transform:scale(.92);box-shadow:0 0 0 0 rgba(120,120,120,.55)}60%{box-shadow:0 0 0 8px rgba(120,120,120,0)}100%{transform:scale(1);box-shadow:0 0 0 8px rgba(120,120,120,0)}}
 button.klik{animation:klikBtn .38s ease-out}
 @media (prefers-reduced-motion:reduce){button.klik{animation:none}button:not(:disabled):active{transform:none}}
+
+/* popisne liste: zaglavlje tabele sa donjom linijom, grupe vizuelno odvojene od zaglavlja */
+#sheet .pl thead th{background:#e9ebee;border-bottom:1.5px solid #6f757d;font-weight:700;padding:8px 6px;font-size:12.5px;line-height:1.25}
+#sheet .pl tbody td{padding:8px 6px}
+#sheet .pl tr.pgh td{background:#fff;font-weight:700;text-align:left!important;border-left:0;border-top:1px solid #9aa0a8;border-bottom:1px solid #c9ccd1;padding:7px 10px;font-size:13px;letter-spacing:.3px}
+#sheet .pl tbody tr:first-child.pgh td{border-top:0}
