@@ -303,6 +303,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--ac);background:var(
    <div class="stl" style="margin:0 0 10px">Artikli</div>
    <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:200px"><label>Naziv</label><input id="maNaz" placeholder="npr. Lim 0,45 mm – rolna"></div><div style="width:220px"><label>Grupa</label><select id="maGr"></select></div><div style="width:90px"><label>Jedinica</label><select id="maJm"></select></div><div style="width:100px"><label>Minimum</label><input id="maMin" inputmode="decimal"></div></div>
    <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maDeb" style="width:auto"> Vodi po debljini (lim)</label><button class="p" id="maAdd">+ Novi artikal</button></div>
+   <p style="font-size:12px;color:var(--mu);margin:6px 0 0">Ne pravi poseban artikal za svaku boju ili debljinu. Napravi jedan artikal (npr. „Rolna 1250 mm“) sa kvačicama „Vodi po bojama“ i „Vodi po debljini“: boja i debljina se biraju na prijemnici, a stanje se vodi zasebno za svaku boju i debljinu. U sastavnici biraš taj isti artikal, a boja se uzima tek sa naloga.</p>
    <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala (pored grupa iz cenovnika)</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
    <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Grupa</th><th>Jed.</th><th>Po bojama</th><th>Po debljini</th><th>Minimum</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
   </div></div>
@@ -2299,6 +2300,8 @@ function magInit(){
     const naziv=$("maNaz").value.trim();if(!naziv){magStatus("Upiši naziv artikla.",1);return}
     const grupa=$("maGr").value,jm=$("maJm").value;if(!grupa){magStatus("Izaberi grupu.",1);return}
     if(magArt.some(a=>nrm(a.naziv)===nrm(naziv)&&a.grupa===grupa&&a.jm===jm)){magStatus("Artikal sa tim nazivom, grupom i jedinicom već postoji.",1);return}
+    const hasCol=/\bral\s*\d{3,4}\b/i.test(naziv)||BOJE.some(b=>b&&fold(naziv).split(/[^a-z0-9]+/).includes(fold(b))),hasDeb=/\b0[.,]\d{1,2}\s*(mm|x)/i.test(naziv);
+    if((hasCol&&$("maBoj").checked)||(hasDeb&&$("maDeb").checked)){if(!(await ask("Naziv artikla sadrži "+(hasCol&&$("maBoj").checked?"boju":"debljinu")+", a artikal se već vodi po "+(hasCol&&$("maBoj").checked?"bojama":"debljini")+". Boja i debljina se ne upisuju u naziv – biraju se na prijemnici, pa jedan artikal (npr. „Rolna 1250 mm“) važi za sve boje i debljine. Ipak dodati ovaj artikal?","Dodaj")))return}
     try{await db.collection("artikli").doc().set({naziv,grupa,jm,poBoji:$("maBoj").checked,poDeb:$("maDeb").checked,min:magNum($("maMin").value)});$("maNaz").value="";$("maMin").value="";magStatus("Artikal dodat ✓")}
     catch(e){magStatus("Greška pri čuvanju: "+(e.message||e.code||"nepoznata"),1)}
   };
