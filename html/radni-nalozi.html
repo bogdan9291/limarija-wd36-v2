@@ -318,7 +318,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--ac);background:var(
   <div class="card hide" id="saEd">
    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b id="saT"></b><button id="saClose">Zatvori</button></div>
    <div id="saJm" style="font-size:13px;color:var(--mu);margin-bottom:8px"></div>
-   <div class="sc"><table><thead><tr><th>Materijal (artikal iz magacina)</th><th class="n">Količina po jedinici</th><th>Jed.</th><th></th></tr></thead><tbody id="saLines"></tbody></table></div>
+   <div class="sc"><table><thead><tr><th>Materijal (artikal iz magacina)</th><th>Količina po jedinici</th><th>Jed.</th><th></th></tr></thead><tbody id="saLines"></tbody></table></div>
    <div class="row bar" style="margin-top:10px"><button id="saAdd">+ Materijal</button><button class="p" id="saSave">Sačuvaj sastavnicu</button><button class="d hide" id="saDel">Obriši sastavnicu</button><span id="saStatus" style="font-size:13px;color:var(--mu)"></span></div>
   </div></div>
   <div id="magT_d" class="hide"><div class="card">
@@ -2494,9 +2494,10 @@ function saLineRow(l){
   const g=magGroupsAll().map(x=>x.k),as=magSorted();
   const o=`<option value="">— izaberi materijal —</option>`+g.map(k=>{const L=as.filter(a=>a.grupa===k);return L.length?`<optgroup label="${esc(magGName(k))}">${L.map(a=>`<option value="${esc(a.id)}"${a.id===l.artikal?" selected":""}>${esc(a.naziv)}</option>`).join("")}</optgroup>`:""}).join("");
   const a=magArt.find(x=>x.id===l.artikal),dm=a&&a.poDeb&&a.jm==="kg"&&l.mod==="deb";
-  const modSel=a&&a.poDeb&&a.jm==="kg"?`<select data-sf="mod" style="width:130px"><option value="fix"${dm?"":" selected"}>Fiksna količina</option><option value="deb"${dm?" selected":""}>Po debljini lima</option></select>`:"";
-  const qty=dm?`<div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap"><label style="margin:0">Razvijena (mm)<input data-sf="razv" inputmode="decimal" value="${esc(l.razv||"")}" style="width:90px"></label><label style="margin:0">Korisna (mm)<input data-sf="kor" inputmode="decimal" value="${esc(l.kor||"")}" style="width:90px"></label></div><div style="font-size:12px;color:var(--mu);margin-top:4px">${saKg(l,0.5)?`0,5 mm → ${magQty(saKg(l,0.5))} kg/jed. · 0,4 mm → ${magQty(saKg(l,0.4))} kg/jed.`:"Upiši razvijenu širinu trake."}</div>`:`<input data-sf="kol" inputmode="decimal" value="${l.kol!=null&&l.kol!==""?esc(String(l.kol).replace(".",",")):""}" style="width:110px">`;
-  return `<tr><td><select data-sf="artikal" style="min-width:260px">${o}</select>${a&&a.poBoji?' <span style="font-size:12px;color:var(--mu)">boja sa naloga</span>':""}${a&&a.poDeb?' <span style="font-size:12px;color:var(--mu)">debljina sa naloga (0,4 drvo dekor, inače 0,5)</span>':""}<div style="margin-top:4px">${modSel}</div></td><td class="n">${qty}</td><td>${a?esc(a.jm):""}</td><td><button data-sx title="Ukloni">✕</button></td></tr>`;
+  const modSel=a&&a.poDeb&&a.jm==="kg"?`<select data-sf="mod" style="width:190px;margin-top:6px"><option value="fix"${dm?"":" selected"}>Fiksna količina</option><option value="deb"${dm?" selected":""}>Po debljini lima</option></select>`:"";
+  const qty=dm?`<div style="display:flex;gap:14px;flex-wrap:wrap"><div><label>Razvijena širina (mm)</label><input data-sf="razv" inputmode="decimal" value="${esc(l.razv||"")}" style="width:110px"></div><div><label>Korisna širina (mm)</label><input data-sf="kor" inputmode="decimal" value="${esc(l.kor||"")}" style="width:110px"></div></div><div style="font-size:12px;color:var(--mu);margin-top:6px">${saKg(l,0.5)?`0,5 mm → ${magQty(saKg(l,0.5))} kg po jedinici<br>0,4 mm → ${magQty(saKg(l,0.4))} kg po jedinici`:"Upiši razvijenu širinu trake."}</div>`:`<input data-sf="kol" inputmode="decimal" value="${l.kol!=null&&l.kol!==""?esc(String(l.kol).replace(".",",")):""}" style="width:110px">`;
+  const note=[a&&a.poBoji?"boja sa naloga":"",a&&a.poDeb?"debljina sa naloga (0,4 drvo dekor, inače 0,5)":""].filter(Boolean).join(" · ");
+  return `<tr><td style="vertical-align:top;min-width:280px"><select data-sf="artikal" style="width:100%;max-width:380px">${o}</select>${note?`<div style="font-size:12px;color:var(--mu);margin-top:4px">${note}</div>`:""}<div>${modSel}</div></td><td style="vertical-align:top;text-align:left;min-width:250px">${qty}</td><td style="vertical-align:top;padding-top:14px">${a?esc(a.jm):""}</td><td style="vertical-align:top"><button data-sx title="Ukloni">✕</button></td></tr>`;
 }
 function saOpen(pid){
   const p=prices.find(x=>x.id===pid);if(!p)return;const s=saOf(pid);
