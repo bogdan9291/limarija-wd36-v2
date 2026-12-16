@@ -11,15 +11,18 @@ const saKg=(l,deb)=>{const r=magNum(l.razv),k=magNum(l.kor)||r;return r>0?STEEL*
 function renderSast(){
   if(!$("saTb"))return;
   if(typeof magRecShow==="function")magRecShow();
-  const toks=fold($("saQ").value).split(/\s+/).filter(Boolean),only=$("saOnly").checked;
+  const toks=fold($("saQ").value).split(/\s+/).filter(Boolean);
   const gk=[...Object.keys(TIPOVI),...new Set(prices.map(p=>p.grupa||"trapez").filter(g=>!TIPOVI[g]))];
   let n=0;
   $("saTb").innerHTML=gk.map(g=>{
-    const rows=prices.filter(p=>(p.grupa||"trapez")===g&&(!toks.length||toks.every(t=>fold(p.naziv).includes(t)))&&(!only||saOf(p.id))).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
+    const rows=prices.filter(p=>(p.grupa||"trapez")===g&&saOf(p.id)&&(!toks.length||toks.every(t=>fold(p.naziv).includes(t)))).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
     if(!rows.length)return"";n+=rows.length;
-    return `<tr class="gh"><td colspan="3" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(TIPOVI[g]||g)}</td></tr>`+rows.map(p=>{const s=saOf(p.id),c=s&&(s.lines||[]).length;
-      return `<tr class="cl" data-sp="${esc(p.id)}"><td>${esc(p.naziv)}</td><td>${esc(saUnit(p))}</td><td>${c?c+" materijal"+(c===1?"":"a"):'<span style="color:var(--mu)">—</span>'}</td></tr>`}).join("")}).join("");
-  $("saEmpty").textContent=prices.length?(n?"":"Nema stavki za izabrani filter."):"Cenovnik je prazan – prvo dodaj stavke u Cenovniku.";
+    return `<tr class="gh"><td colspan="3" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(TIPOVI[g]||g)}</td></tr>`+rows.map(p=>{const s=saOf(p.id),c=(s.lines||[]).length;
+      return `<tr class="cl" data-sp="${esc(p.id)}"><td>${esc(p.naziv)}</td><td>${esc(saUnit(p))}</td><td>${c?c+" materijal"+(c===1?"":"a"):'<span style="color:var(--mu)">prazna</span>'}</td></tr>`}).join("")}).join("");
+  const have=new Set(magSast.map(x=>x.id)),v=$("saNew").value;
+  $("saNew").innerHTML=`<option value="">— izaberi proizvod —</option>`+gk.map(g=>{const L=prices.filter(p=>(p.grupa||"trapez")===g&&!have.has(p.id)).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));return L.length?`<optgroup label="${esc(TIPOVI[g]||g)}">${L.map(p=>`<option value="${esc(p.id)}">${esc(p.naziv)} (${esc(saUnit(p))})</option>`).join("")}</optgroup>`:""}).join("");
+  if(v&&!have.has(v))$("saNew").value=v;
+  $("saEmpty").textContent=prices.length?(n?"":(magSast.length?"Nema proizvoda za izabranu pretragu.":"Još nema proizvoda sa sastavnicom. Izaberi proizvod iznad i klikni „+ Dodaj proizvod“.")):"Cenovnik je prazan – prvo dodaj stavke u Cenovniku.";
 }
 function saLineRow(l){
   const g=magGroupsAll().map(x=>x.k),as=magSorted();
@@ -35,7 +38,7 @@ function saOpen(pid){
   const p=prices.find(x=>x.id===pid);if(!p)return;const s=saOf(pid);
   sacur={pid,lines:((s&&s.lines)||[]).map(l=>({...l,mod:l.mod||"fix"}))};sadirty=false;
   $("saEd").classList.remove("hide");$("saT").textContent=p.naziv+" – "+(TIPOVI[p.grupa||"trapez"]||"");
-  $("saJm").textContent="Količine su po 1 "+saUnit(p)+" proizvoda.";$("saDel").classList.toggle("hide",!s);$("saStatus").textContent="";
+  $("saJm").textContent="Količine su po 1 "+saUnit(p)+" proizvoda.";$("saDel").classList.toggle("hide",!s);$("saDel").textContent="Ukloni proizvod iz liste";$("saStatus").textContent="";
   saRenderLines();$("saEd").scrollIntoView({block:"nearest"});
 }
 const saRenderLines=()=>{$("saLines").innerHTML=sacur.lines.map(saLineRow).join("")||`<tr><td colspan="4" style="color:var(--mu)">Nema materijala. Klikni „+ Materijal“.</td></tr>`};
@@ -43,7 +46,11 @@ function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forE
   ["kol","razv","kor","mod","deb"].forEach(f=>{const e=tr.querySelector('[data-sf="'+f+'"]');if(e)l[f]=e.value})})}
 (function saInit(){
   if(!$("saTb"))return;
-  $("saQ").oninput=renderSast;$("saOnly").onchange=renderSast;
+  $("saQ").oninput=renderSast;
+  $("saNewBtn").onclick=async()=>{const id=$("saNew").value,p=prices.find(x=>x.id===id);if(!p||!db)return;
+    try{await db.collection("sastavnice").doc(p.id).set({priceId:p.id,naziv:p.naziv,grupa:p.grupa||"trapez",jm:saUnit(p),lines:[],updatedAt:Date.now()});
+      if(!magSast.some(x=>x.id===id))magSast.push({id,priceId:p.id,naziv:p.naziv,grupa:p.grupa||"trapez",jm:saUnit(p),lines:[]});
+      renderSast();saOpen(id)}catch(x){$("saStatus").textContent="Dodavanje nije uspelo."}};
   $("saTb").addEventListener("click",e=>{const r=e.target.closest("tr[data-sp]");if(r)saOpen(r.dataset.sp)});
   $("saClose").onclick=()=>{sacur=null;$("saEd").classList.add("hide")};
   $("saAdd").onclick=()=>{if(!sacur)return;saSync();sacur.lines.push({artikal:"",kol:""});saRenderLines()};
@@ -68,13 +75,12 @@ function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forE
       seen.add(l.artikal);L.push(dv?{artikal:l.artikal,kol:r3(q),deb:dv}:{artikal:l.artikal,kol:r3(q)});
     }
     try{
-      if(!L.length){if(saOf(p.id))await db.collection("sastavnice").doc(p.id).delete();S.textContent="Sastavnica je prazna – uklonjena.";$("saDel").classList.add("hide");return}
       await db.collection("sastavnice").doc(p.id).set({priceId:p.id,naziv:p.naziv,grupa:p.grupa||"trapez",jm:saUnit(p),lines:L,updatedAt:Date.now()});
       S.textContent="Sačuvano ✓";$("saDel").classList.remove("hide");
     }catch(x){S.textContent="Greška pri čuvanju."}
   };
   $("saDel").onclick=async()=>{
-    if(!sacur||!db||!saOf(sacur.pid))return;if(!(await ask("Obrisati sastavnicu za ovu stavku?","Obriši")))return;
-    try{await db.collection("sastavnice").doc(sacur.pid).delete();sacur.lines=[];saRenderLines();$("saDel").classList.add("hide");$("saStatus").textContent="Sastavnica obrisana."}catch(x){$("saStatus").textContent="Brisanje nije uspelo."}
+    if(!sacur||!db||!saOf(sacur.pid))return;if(!(await ask("Ukloniti proizvod i njegovu sastavnicu iz liste?","Ukloni")))return;
+    try{await db.collection("sastavnice").doc(sacur.pid).delete();sacur=null;$("saEd").classList.add("hide");renderSast()}catch(x){$("saStatus").textContent="Brisanje nije uspelo."}
   };
 })();
