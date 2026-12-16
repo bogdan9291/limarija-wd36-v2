@@ -68,13 +68,13 @@ function popisSheetHtml(d,R){
   const gs=magGroupsAll().map(g=>g.k);[...new Set(R.map(r=>r.g))].forEach(k=>{if(!gs.includes(k))gs.push(k)});
   let n=0;
   const rows=gs.map(k=>{const L=R.filter(r=>r.g===k);if(!L.length)return"";
-    return `<tr><td colspan="8" style="text-align:left;font-weight:700;background:#eef0f3">${esc(magGName(k))}</td></tr>`+L.map(r=>{const raz=r.pre!=null&&r.bro!=null?r3(r.bro-r.pre):null;
-      return `<tr style="height:24px"><td>${++n}.</td><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.boja)}</td><td>${esc(r.dtxt)}</td><td>${esc(r.jm)}</td><td>${r.pre==null?"":magQty(r.pre)}</td><td>${r.bro==null?"":magQty(r.bro)}</td><td>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td></tr>`}).join("")}).join("");
-  const CG='<colgroup><col style="width:44px"><col style="width:30%"><col style="width:13%"><col style="width:11%"><col style="width:7%"><col style="width:13%"><col style="width:13%"><col></colgroup>';
+    return `<tr class="pgh"><td colspan="6">${esc(magGName(k))}</td></tr>`+L.map(r=>{const raz=r.pre!=null&&r.bro!=null?r3(r.bro-r.pre):null;
+      return `<tr style="height:24px"><td>${++n}.</td><td style="text-align:left">${esc([r.naziv,r.boja,r.dtxt].filter(Boolean).join(" · "))}</td><td>${esc(r.jm)}</td><td>${r.pre==null?"":magQty(r.pre)}</td><td>${r.bro==null?"":magQty(r.bro)}</td><td>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td></tr>`}).join("")}).join("");
+  const CG='<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:12%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
   return wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${esc(d.broj||"")}</b></div><div style="flex:3"><span>Datum popisa</span><b>${fmtDate(d.datum)}</b></div></div>
-  <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Boja</th><th>Deb./gram.</th><th>Jed.</th><th>Knjižno stanje</th><th>Prebrojano</th><th>Razlika</th></tr></thead><tbody>${rows||`<tr><td colspan="8">Nema stavki.</td></tr>`}</tbody></table></div>
+  <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Knjižno stanje</th><th>Prebrojano</th><th>Razlika</th></tr></thead><tbody>${rows||`<tr><td colspan="8">Nema stavki.</td></tr>`}</tbody></table></div>
   ${d.note?`<div class="nt">${esc(d.note)}</div>`:""}
   <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
 }
@@ -170,7 +170,7 @@ async function popisSave(){
   }catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata")}
 }
 function popisInit(){
-  new MutationObserver(()=>{const e=$("ppStatus"),t=e.textContent,bad=t&&!/^(Sačuvano|Čuvam|Excel sačuvan|PDF sačuvan|Pravim)/.test(t);e.style.color=bad?"var(--rd,#c0392b)":"var(--mu)";e.style.fontWeight=bad?"700":"";if(bad)e.scrollIntoView({block:"nearest"})}).observe($("ppStatus"),{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>{const e=$("ppStatus"),t=e.textContent,bad=t&&!/^(Sačuvano|Čuvam|Excel sačuvan|PDF sačuvan|Pravim|Dodato|Nema novih)/.test(t);e.style.color=bad?"var(--rd,#c0392b)":"var(--mu)";e.style.fontWeight=bad?"700":"";if(bad)e.scrollIntoView({block:"nearest"})}).observe($("ppStatus"),{childList:true,characterData:true,subtree:true});
   $("ppq").oninput=$("ppfy").onchange=$("ppfm").onchange=renderPopisi;
   $("ppNew").onclick=()=>openPopis({_new:true,broj:qNextNo(today()),datum:today(),lines:[]});
   $("pptb").addEventListener("click",async e=>{

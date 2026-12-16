@@ -31,7 +31,7 @@ function show(t){
   $("btnNew").classList.toggle("hide",t!=="n");
   $("ptitle").textContent=pm?"Predračuni":{h:"Početna",n:"Nalozi",o:"Nalozi",pl:"Predračuni",pv:"Predračuni",c:"Cenovnik",ol:"Otpremnice",ov:"Otpremnice",r:"Proizvodnja",s:"Podešavanja",k:"Kupci",m:"Magacin",mv:"Magacin",pp:"Magacin"}[t]||"";
   const tab=pm?"tabP":{h:"tabH",n:"tabN",o:"tabN",pl:"tabP",pv:"tabP",c:"tabC",ol:"tabO",ov:"tabO",r:"tabR",s:"tabS",k:"tabK",m:"tabM",mv:"tabM",pp:"tabM"}[t];["tabH","tabN","tabP","tabC","tabO","tabR","tabS","tabK","tabM"].forEach(id=>$(id).classList.toggle("on",id===tab));
-  if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderNab();renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
+  if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
 }
 async function goTab(t){
   if((ROLE_DENY[ROLE]||[]).includes(t))return;
@@ -51,17 +51,17 @@ function priceForC(v,cust){
 function priceFor(v){const k=String(v).trim().toLowerCase();const a=prices.find(p=>String(p.naziv).trim().toLowerCase()===k&&p.vele>0);return a?a.vele:null}
 function priceRow(p){
   const lk=typeof magArtOfPrice==="function"&&magArtOfPrice(p);
-  const nz=lk?`<td>${esc(p.naziv)}</td>`:`<td><input data-k="naziv" value="${esc(p.naziv)}" placeholder="Naziv" style="min-width:200px"></td>`;
+  const nz=lk?`<td style="overflow-wrap:anywhere;white-space:normal;padding-right:12px">${esc(p.naziv)}</td>`:`<td><input data-k="naziv" value="${esc(p.naziv)}" placeholder="Naziv" style="min-width:200px"></td>`;
   const jm=lk?`<td>${esc(p.jm)}</td>`:`<td><select data-k="jm">${opts(UNITS.includes(p.jm)?UNITS:[...UNITS,p.jm],p.jm)}</select></td>`;
-  const act=lk?`<td style="white-space:nowrap;color:var(--mu);font-size:12px">iz magacina</td>`:`<td style="white-space:nowrap"><button class="d" data-x title="Obriši">✕</button></td>`;
-  return `<tr data-id="${esc(p.id)}">${nz}${jm}<td><input data-k="vele" inputmode="decimal" value="${esc(r2(p.vele))}" style="width:140px"></td><td><input data-k="mp" inputmode="decimal" value="${esc(r2(p.vele*(1+pdvRate/100)))}" style="width:140px"></td>${act}</tr>`}
+  const act=lk?`<td></td>`:`<td style="white-space:nowrap"><button class="d" data-x title="Obriši">✕</button></td>`;
+  return `<tr data-id="${esc(p.id)}">${nz}${jm}<td><input data-k="vele" inputmode="decimal" value="${esc(r2(p.vele))}" style="width:100%;text-align:right"></td><td><input data-k="mp" inputmode="decimal" value="${esc(r2(p.vele*(1+pdvRate/100)))}" style="width:100%;text-align:right"></td>${act}</tr>`}
 function renderPrices(){
   $("cen").appendChild($("sheetbox"));priceSheet();
   const a=document.activeElement;if(a&&$("ptb").contains(a)&&a.tagName!=="BUTTON")return;
   const gv=Object.keys(TIPOVI).filter(g=>prices.some(p=>(p.grupa||"trapez")===g&&String(p.naziv||"").trim()));
   $("ptb").innerHTML=gv.map(g=>{
     const rows=prices.filter(p=>(p.grupa||"trapez")===g).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
-    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><b style="font-size:16px;padding:6px 4px">${esc(TIPOVI[g])}</b></div></div>${rows.length?`<div class="sc"><table><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
+    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><b style="font-size:16px;padding:6px 4px">${esc(TIPOVI[g])}</b></div></div>${rows.length?`<div class="sc"><table style="table-layout:fixed;width:100%;min-width:640px"><colgroup><col><col style="width:130px"><col style="width:190px"><col style="width:210px"><col style="width:52px"></colgroup><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
   $("pempty").textContent=gv.length?"":"Nema artikala za prodaju. U Magacinu › Artikli označi artikal kvačicom „Prodaje se“ i pojaviće se ovde.";
 }
 $("ptb").addEventListener("change",async e=>{

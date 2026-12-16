@@ -16,38 +16,17 @@ $("btnCopy").onclick=()=>{syncHead();copyOrder(cur)};
 $("pCopy").onclick=()=>copyPro(pcur);
 /* ---------- zaliha ---------- */
 let zaliha=[];
-function stockOf(tip){
-  const e=zaliha.filter(z=>z.tip===tip&&z.datum);if(!e.length)return null;
-  const start=e.map(z=>z.datum).sort()[0],ulaz=r2(e.reduce((t,z)=>t+num(z.kolicina),0));let use=0;
-  orders.forEach(o=>{if(String(o.date||"")<start)return;
-    (o.items||[]).forEach(i=>{if(kindOf(i.tip||"trapez")!=="trapez"||(i.jm||"m²")!=="m²")return;const m=num(i.m2);if(tip==="lim")use+=m;else if(/filc/i.test(i.vrsta))use+=m*filcK(i.vrsta)});
-    });
-  use=r2(use*(1+(tip==="lim"?skPct():skPctF())/100));return{start,ulaz,use,left:r2(ulaz-use)};
-}
 function renderStock(){
-  if(document.activeElement!==$("skPct"))$("skPct").value=String(skPct()).replace(".",",");
-  if(document.activeElement!==$("skPctF"))$("skPctF").value=String(skPctF()).replace(".",",");
-  const min={lim:num(SET.minLim),filc:num(SET.minFilc)},T={lim:"Lim",filc:"Filc"};
-  $("zKpi").innerHTML=["lim","filc"].map(t=>{const st=stockOf(t);if(!st)return `<div class="kpi"><span>${T[t]} – na zalihi</span><b>–</b><small>Nema unosa</small></div>`;
-    const low=min[t]>0&&st.left<min[t];return `<div class="kpi"><span>${T[t]} – na zalihi</span><b${low||st.left<0?' style="color:#c0392b"':""}>${fmt(st.left)} m²</b><small>Uneto ${fmt(st.ulaz)} · utrošeno ${fmt(st.use)}${low?" · ISPOD MINIMUMA":""}</small></div>`}).join("");
-  if(document.activeElement!==$("zMinL"))$("zMinL").value=SET.minLim??"";if(document.activeElement!==$("zMinF"))$("zMinF").value=SET.minFilc??"";
-  const a=document.activeElement;if(a&&$("ztb").contains(a)&&a.tagName!=="BUTTON")return;
-  $("ztb").innerHTML=zaliha.slice().sort((x,y)=>String(y.datum).localeCompare(String(x.datum))).map(z=>`<tr data-id="${esc(z.id)}"><td><input type="date" data-k="datum" value="${esc(z.datum)}"></td><td><select data-k="tip"><option value="lim"${z.tip==="lim"?" selected":""}>Lim</option><option value="filc"${z.tip==="filc"?" selected":""}>Filc</option></select></td><td class="n"><input data-k="kolicina" inputmode="decimal" value="${esc(z.kolicina)}" style="width:120px"></td><td><input data-k="nap" value="${esc(z.nap||"")}" placeholder="npr. popis, isporuka…"></td><td><button class="d" data-x title="Obriši">✕</button></td></tr>`).join("");
-  $("zempty").textContent=zaliha.length?"":"Nema unosa. Dodaj početno stanje ili prvu isporuku materijala.";
+  const T={lim:"Lim",filc:"Filc"},M=["lim","filc"].map(t=>({t,m:magMat(t)}));
+  $("zKpi").innerHTML=M.map(({t,m})=>{
+    if(!m.arts.length)return `<div class="kpi"><span>${T[t]} – na stanju</span><b>–</b><small>Nema artikla „${T[t]}“ u Magacinu</small></div>`;
+    const low=m.min>0&&m.kol<m.min,neg=m.kol<-0.0005;
+    return `<div class="kpi"><span>${T[t]} – na stanju</span><b${low||neg?' style="color:#c0392b"':""}>${fmt(m.kol)} ${esc(m.jed)}</b><small>${m.rows.length} ${m.rows.length===1?"stavka":"stavki"}${m.min>0?" · minimum "+fmt(m.min)+" "+esc(m.jed):""}${low?" · ISPOD MINIMUMA":""}</small></div>`}).join("");
+  const rows=M.flatMap(({t,m})=>m.rows.map(s=>`<tr><td>${esc(s.a.naziv)}${s.boja?" · "+esc(s.boja):""}${s.deb?" · "+esc(magVTxt(s.a,s.deb)):""}</td><td class="n"${s.kol<-0.0005?' style="color:#c0392b;font-weight:700"':""}>${fmt(s.kol)}</td><td>${esc(s.a.jm)}</td></tr>`));
+  $("ztb").innerHTML=rows.join("");
+  $("zempty").textContent=rows.length?"":"Nema stanja za lim i filc u Magacinu.";
+  $("zNote").textContent=(SET&&SET.mgAutoOd)?"Stanje se vodi u Magacinu: ulaz preko prijemnica i popisa, a utrošak se skida automatski sa završenih naloga (od "+fmtDate(SET.mgAutoOd)+").":"Stanje se vodi u Magacinu. Automatsko skidanje sa naloga je isključeno – uključi ga u Magacin › Sastavnice.";
 }
-$("btnZal").onclick=async()=>{try{await db.collection("zaliha").doc().set({datum:today(),tip:"lim",kolicina:0,nap:""})}catch(e){$("zstatus").textContent="Greška pri čuvanju"}};
-$("ztb").addEventListener("change",async e=>{
-  const tr=e.target.closest("tr"),k=e.target.dataset.k;if(!tr||!k)return;const z=zaliha.find(x=>x.id===tr.dataset.id);if(!z)return;
-  z[k]=k==="kolicina"?num(e.target.value):e.target.value;
-  try{await db.collection("zaliha").doc(z.id).set({datum:z.datum,tip:z.tip,kolicina:z.kolicina,nap:z.nap||""});$("zstatus").textContent="Sačuvano ✓"}catch(x){$("zstatus").textContent="Greška pri čuvanju"}
-});
-$("ztb").addEventListener("click",async e=>{
-  if(e.target.dataset.x===undefined)return;if(!(await ask("Obrisati ovaj ulaz materijala?")))return;
-  try{await db.collection("zaliha").doc(e.target.closest("tr").dataset.id).delete()}catch(x){$("zstatus").textContent="Brisanje nije uspelo"}
-});
-$("skPctF").onchange=async()=>{try{await saveSet({skartPctF:Math.max(0,num($("skPctF").value))});$("skStatus").textContent="Sačuvano ✓";renderProd()}catch(e){$("skStatus").textContent="Greška pri čuvanju"}};
-$("skPct").onchange=async()=>{try{await saveSet({skartPct:Math.max(0,num($("skPct").value))});$("skStatus").textContent="Sačuvano ✓";renderProd()}catch(e){$("skStatus").textContent="Greška pri čuvanju"}};
-[["zMinL","minLim"],["zMinF","minFilc"]].forEach(([id,k])=>$(id).onchange=async()=>{try{await saveSet({[k]:num($(id).value)});$("zstatus").textContent="Sačuvano ✓"}catch(e){$("zstatus").textContent="Greška pri čuvanju"}});
 /* ---------- uloge ---------- */
 let ROLE="vlasnik";
 const ROLE_TXT={radnik:"Radnik – bez cena i finansija",pregled:"Samo pregled"};

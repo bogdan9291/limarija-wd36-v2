@@ -181,6 +181,12 @@ button:not(:disabled):active{transform:scale(.94)}
 @keyframes klikBtn{0%{transform:scale(.92);box-shadow:0 0 0 0 rgba(120,120,120,.55)}60%{box-shadow:0 0 0 8px rgba(120,120,120,0)}100%{transform:scale(1);box-shadow:0 0 0 8px rgba(120,120,120,0)}}
 button.klik{animation:klikBtn .38s ease-out}
 @media (prefers-reduced-motion:reduce){button.klik{animation:none}button:not(:disabled):active{transform:none}}
+
+/* popisne liste: zaglavlje tabele sa donjom linijom, grupe vizuelno odvojene od zaglavlja */
+#sheet .pl thead th{background:#e9ebee;border-bottom:1.5px solid #6f757d;font-weight:700;padding:8px 6px;font-size:12.5px;line-height:1.25}
+#sheet .pl tbody td{padding:8px 6px}
+#sheet .pl tr.pgh td{background:#fff;font-weight:700;text-align:left!important;border-left:0;border-top:1px solid #9aa0a8;border-bottom:1px solid #c9ccd1;padding:7px 10px;font-size:13px;letter-spacing:.3px}
+#sheet .pl tbody tr:first-child.pgh td{border-top:0}
 </style>
 </head>
 <body>
@@ -285,6 +291,7 @@ button.klik{animation:klikBtn .38s ease-out}
     <div class="grid" id="magKpi"></div>
     <div id="magWarn"></div>
     <div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="magQ" placeholder="naziv ili boja…"></div><div style="width:240px"><label>Grupa</label><select id="magG"></select></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="magVal" style="width:auto"> Prikaži vrednost</label><button id="magPopBtn">Popisna lista (PDF / štampa)</button></div>
+    <div class="row" style="margin:8px 0 2px;gap:6px"><button id="magOpenAll" style="padding:4px 10px;font-size:12px">▾ Otvori sve grupe</button><button id="magCloseAll" style="padding:4px 10px;font-size:12px">▸ Zatvori sve grupe</button></div>
     <div class="sc"><table><thead id="magTh"></thead><tbody id="magTb"></tbody></table></div>
     <div class="msg" id="magEmpty"></div>
     <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Klikni na red da vidiš karticu (sva kretanja). Vrednost izlaza računa se po prosečnoj ponderisanoj nabavnoj ceni, bez PDV. Artikli koji se vode po bojama imaju zaseban red za svaku boju.</p>
@@ -325,7 +332,8 @@ button.klik{animation:klikBtn .38s ease-out}
    <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px">Varijanta: <select id="maVar" style="width:170px"><option value="">bez varijante</option><option value="mm">Debljina (mm) – lim</option><option value="g/m²">Gramaža (g/m²) – filc</option></select></label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maProd" style="width:auto"> Prodaje se (ide u cenovnik)</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maZal" checked style="width:auto"> Vodi stanje (popis)</label><button class="p" id="maAdd">+ Novi artikal</button></div>
    <p style="font-size:12px;color:var(--mu);margin:6px 0 0">Ne pravi poseban artikal za svaku boju ili debljinu. Napravi jedan artikal (npr. „Rolna 1250 mm“) sa kvačicom „Vodi po bojama“ i izabranom varijantom (debljina za lim, gramaža za filc): boja, debljina i gramaža se biraju na prijemnici, a stanje se vodi zasebno za svaku boju i debljinu. U sastavnici biraš taj isti artikal, a boja se uzima tek sa naloga.</p>
    <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maImport" title="Pravi artikle u magacinu od stavki koje već postoje u cenovniku">Uvezi stavke iz cenovnika</button><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
-   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Jed.</th><th>Po bojama</th><th>Debljina / gramaža</th><th>Minimum</th><th>Prodaje se</th><th>Vodi stanje</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
+   <div class="row" style="margin:10px 0 0;gap:6px"><button id="maOpenAll" style="padding:4px 10px;font-size:12px">▾ Otvori sve grupe</button><button id="maCloseAll" style="padding:4px 10px;font-size:12px">▸ Zatvori sve grupe</button></div>
+   <div class="sc" style="margin-top:6px"><table><thead><tr><th>Naziv</th><th>Jed.</th><th>Po bojama</th><th>Debljina / gramaža</th><th>Minimum</th><th>Prodaje se</th><th>Vodi stanje</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
   </div></div>
   <div id="magT_b" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
@@ -352,26 +360,12 @@ button.klik{animation:klikBtn .38s ease-out}
   </div></div>
  </div>
 <div id="prod" class="hide">
-  <div class="card">
-   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Nabavne cene materijala (RSD po m², bez PDV)</b><span id="nstatus" style="color:var(--mu);font-size:13px"></span></div>
-   <div class="sc"><table><thead><tr><th>Važi od</th><th>Lim (RSD/m²)</th><th>Filc (RSD/m²)</th><th></th></tr></thead><tbody id="ntb"></tbody></table></div>
-   <div class="msg" id="nempty"></div>
-   <div class="row"><button class="p" id="btnNab">+ Dodaj nabavnu cenu</button></div>
-   <p style="font-size:12px;color:var(--mu);margin:10px 0 0">Cena važi od izabranog datuma do sledeće unete, pa možeš da uneseš novu cenu kad se promeni. Utrošak lima jednak je kvadraturi proizvedenih profila. Filc se troši samo za profile čiji naziv sadrži „FILC“: TR 35 – 1,19 m² filca na 1 m² lima, TR 18 – 1,19 m² filca na 1,1 m² lima. Prodaja = kvadratura × veleprodajna cena iz cenovnika (trenutna cena, bez PDV-a). Bruto zarada = prodaja − nabavna vrednost lima i filca. Računaju se samo trapezni limovi, po datumu radnog naloga.</p>
-  </div>
-  <div class="card" id="skartBox">
-   <div class="row" style="align-items:flex-end"><div style="width:200px"><label>Škart lima (% od utrošenog)</label><input id="skPct" inputmode="decimal"></div><div style="width:200px"><label>Škart filca (% od utrošenog)</label><input id="skPctF" inputmode="decimal"></div><span id="skStatus" style="color:var(--mu);font-size:13px"></span></div>
-   <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Škart se obračunava procentualno na utrošen lim i filc i prikazuje se kao poseban red u rekapitulaciji (umanjuje bruto zaradu), a smanjuje i zalihu materijala.</p>
-  </div>
   <div class="card" id="stockCard">
-   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Zaliha materijala</b><span id="zstatus" style="color:var(--mu);font-size:13px"></span></div>
+   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Zaliha materijala <span style="font-weight:400;color:var(--mu);font-size:13px">(iz Magacina)</span></b><button id="zOpenMag">Otvori Magacin</button></div>
    <div class="grid" id="zKpi"></div>
-   <div class="row" style="margin-top:12px;align-items:flex-end"><div style="width:170px"><label>Minimum lima (m²)</label><input id="zMinL" inputmode="decimal"></div><div style="width:170px"><label>Minimum filca (m²)</label><input id="zMinF" inputmode="decimal"></div></div>
-   <div class="stl" style="margin-top:16px">Ulazi materijala</div>
-   <div class="sc"><table><thead><tr><th>Datum</th><th>Materijal</th><th class="n">Količina (m²)</th><th>Napomena</th><th></th></tr></thead><tbody id="ztb"></tbody></table></div>
+   <div class="sc" style="margin-top:12px"><table><thead><tr><th>Materijal</th><th class="n">Količina</th><th>Jed.</th></tr></thead><tbody id="ztb"></tbody></table></div>
    <div class="msg" id="zempty"></div>
-   <div class="row"><button class="p" id="btnZal">+ Dodaj ulaz</button></div>
-   <p style="font-size:12px;color:var(--mu);margin:10px 0 0">Prvi unos može da bude početno stanje (npr. „popis“). Potrošnja se računa iz radnih naloga (lim = proizvedena kvadratura, filc po formuli, plus škart) počev od datuma prvog unosa za taj materijal.</p>
+   <p id="zNote" style="font-size:12px;color:var(--mu);margin:10px 0 0"></p>
   </div>
   <div class="card"><div class="row"><div style="width:150px"><label>Godina</label><select id="rYear"></select></div><div style="width:260px"><label>Nalozi</label><select id="rSt"><option value="all">Svi nalozi</option><option value="done">Samo završeni i isporučeni</option></select></div></div></div>
   <div id="rbody"></div>
@@ -934,7 +928,7 @@ function show(t){
   $("btnNew").classList.toggle("hide",t!=="n");
   $("ptitle").textContent=pm?"Predračuni":{h:"Početna",n:"Nalozi",o:"Nalozi",pl:"Predračuni",pv:"Predračuni",c:"Cenovnik",ol:"Otpremnice",ov:"Otpremnice",r:"Proizvodnja",s:"Podešavanja",k:"Kupci",m:"Magacin",mv:"Magacin",pp:"Magacin"}[t]||"";
   const tab=pm?"tabP":{h:"tabH",n:"tabN",o:"tabN",pl:"tabP",pv:"tabP",c:"tabC",ol:"tabO",ov:"tabO",r:"tabR",s:"tabS",k:"tabK",m:"tabM",mv:"tabM",pp:"tabM"}[t];["tabH","tabN","tabP","tabC","tabO","tabR","tabS","tabK","tabM"].forEach(id=>$(id).classList.toggle("on",id===tab));
-  if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderNab();renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
+  if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
 }
 async function goTab(t){
   if((ROLE_DENY[ROLE]||[]).includes(t))return;
@@ -954,17 +948,17 @@ function priceForC(v,cust){
 function priceFor(v){const k=String(v).trim().toLowerCase();const a=prices.find(p=>String(p.naziv).trim().toLowerCase()===k&&p.vele>0);return a?a.vele:null}
 function priceRow(p){
   const lk=typeof magArtOfPrice==="function"&&magArtOfPrice(p);
-  const nz=lk?`<td>${esc(p.naziv)}</td>`:`<td><input data-k="naziv" value="${esc(p.naziv)}" placeholder="Naziv" style="min-width:200px"></td>`;
+  const nz=lk?`<td style="overflow-wrap:anywhere;white-space:normal;padding-right:12px">${esc(p.naziv)}</td>`:`<td><input data-k="naziv" value="${esc(p.naziv)}" placeholder="Naziv" style="min-width:200px"></td>`;
   const jm=lk?`<td>${esc(p.jm)}</td>`:`<td><select data-k="jm">${opts(UNITS.includes(p.jm)?UNITS:[...UNITS,p.jm],p.jm)}</select></td>`;
-  const act=lk?`<td style="white-space:nowrap;color:var(--mu);font-size:12px">iz magacina</td>`:`<td style="white-space:nowrap"><button class="d" data-x title="Obriši">✕</button></td>`;
-  return `<tr data-id="${esc(p.id)}">${nz}${jm}<td><input data-k="vele" inputmode="decimal" value="${esc(r2(p.vele))}" style="width:140px"></td><td><input data-k="mp" inputmode="decimal" value="${esc(r2(p.vele*(1+pdvRate/100)))}" style="width:140px"></td>${act}</tr>`}
+  const act=lk?`<td></td>`:`<td style="white-space:nowrap"><button class="d" data-x title="Obriši">✕</button></td>`;
+  return `<tr data-id="${esc(p.id)}">${nz}${jm}<td><input data-k="vele" inputmode="decimal" value="${esc(r2(p.vele))}" style="width:100%;text-align:right"></td><td><input data-k="mp" inputmode="decimal" value="${esc(r2(p.vele*(1+pdvRate/100)))}" style="width:100%;text-align:right"></td>${act}</tr>`}
 function renderPrices(){
   $("cen").appendChild($("sheetbox"));priceSheet();
   const a=document.activeElement;if(a&&$("ptb").contains(a)&&a.tagName!=="BUTTON")return;
   const gv=Object.keys(TIPOVI).filter(g=>prices.some(p=>(p.grupa||"trapez")===g&&String(p.naziv||"").trim()));
   $("ptb").innerHTML=gv.map(g=>{
     const rows=prices.filter(p=>(p.grupa||"trapez")===g).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
-    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><b style="font-size:16px;padding:6px 4px">${esc(TIPOVI[g])}</b></div></div>${rows.length?`<div class="sc"><table><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
+    return `<div class="seg" data-g="${g}"><div class="row" style="justify-content:space-between;margin-bottom:6px"><div class="row" style="gap:6px;flex-wrap:nowrap"><span data-gh="${g}" title="Prevuci da promeniš redosled grupa" aria-label="Prevuci grupu" style="cursor:grab;touch-action:none;user-select:none;padding:6px 8px;font-size:20px;line-height:1;color:var(--mu)">⠿</span><b style="font-size:16px;padding:6px 4px">${esc(TIPOVI[g])}</b></div></div>${rows.length?`<div class="sc"><table style="table-layout:fixed;width:100%;min-width:640px"><colgroup><col><col style="width:130px"><col style="width:190px"><col style="width:210px"><col style="width:52px"></colgroup><thead><tr><th>Naziv</th><th>Jedinica mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD, +${esc(pdvRate)}% PDV)</th><th></th></tr></thead><tbody>${rows.map(priceRow).join("")}</tbody></table></div>`:`<div class="msg" style="padding:8px">Nema stavki.</div>`}</div>`}).join("");
   $("pempty").textContent=gv.length?"":"Nema artikala za prodaju. U Magacinu › Artikli označi artikal kvačicom „Prodaje se“ i pojaviće se ovde.";
 }
 $("ptb").addEventListener("change",async e=>{
@@ -1033,38 +1027,17 @@ $("btnCopy").onclick=()=>{syncHead();copyOrder(cur)};
 $("pCopy").onclick=()=>copyPro(pcur);
 /* ---------- zaliha ---------- */
 let zaliha=[];
-function stockOf(tip){
-  const e=zaliha.filter(z=>z.tip===tip&&z.datum);if(!e.length)return null;
-  const start=e.map(z=>z.datum).sort()[0],ulaz=r2(e.reduce((t,z)=>t+num(z.kolicina),0));let use=0;
-  orders.forEach(o=>{if(String(o.date||"")<start)return;
-    (o.items||[]).forEach(i=>{if(kindOf(i.tip||"trapez")!=="trapez"||(i.jm||"m²")!=="m²")return;const m=num(i.m2);if(tip==="lim")use+=m;else if(/filc/i.test(i.vrsta))use+=m*filcK(i.vrsta)});
-    });
-  use=r2(use*(1+(tip==="lim"?skPct():skPctF())/100));return{start,ulaz,use,left:r2(ulaz-use)};
-}
 function renderStock(){
-  if(document.activeElement!==$("skPct"))$("skPct").value=String(skPct()).replace(".",",");
-  if(document.activeElement!==$("skPctF"))$("skPctF").value=String(skPctF()).replace(".",",");
-  const min={lim:num(SET.minLim),filc:num(SET.minFilc)},T={lim:"Lim",filc:"Filc"};
-  $("zKpi").innerHTML=["lim","filc"].map(t=>{const st=stockOf(t);if(!st)return `<div class="kpi"><span>${T[t]} – na zalihi</span><b>–</b><small>Nema unosa</small></div>`;
-    const low=min[t]>0&&st.left<min[t];return `<div class="kpi"><span>${T[t]} – na zalihi</span><b${low||st.left<0?' style="color:#c0392b"':""}>${fmt(st.left)} m²</b><small>Uneto ${fmt(st.ulaz)} · utrošeno ${fmt(st.use)}${low?" · ISPOD MINIMUMA":""}</small></div>`}).join("");
-  if(document.activeElement!==$("zMinL"))$("zMinL").value=SET.minLim??"";if(document.activeElement!==$("zMinF"))$("zMinF").value=SET.minFilc??"";
-  const a=document.activeElement;if(a&&$("ztb").contains(a)&&a.tagName!=="BUTTON")return;
-  $("ztb").innerHTML=zaliha.slice().sort((x,y)=>String(y.datum).localeCompare(String(x.datum))).map(z=>`<tr data-id="${esc(z.id)}"><td><input type="date" data-k="datum" value="${esc(z.datum)}"></td><td><select data-k="tip"><option value="lim"${z.tip==="lim"?" selected":""}>Lim</option><option value="filc"${z.tip==="filc"?" selected":""}>Filc</option></select></td><td class="n"><input data-k="kolicina" inputmode="decimal" value="${esc(z.kolicina)}" style="width:120px"></td><td><input data-k="nap" value="${esc(z.nap||"")}" placeholder="npr. popis, isporuka…"></td><td><button class="d" data-x title="Obriši">✕</button></td></tr>`).join("");
-  $("zempty").textContent=zaliha.length?"":"Nema unosa. Dodaj početno stanje ili prvu isporuku materijala.";
+  const T={lim:"Lim",filc:"Filc"},M=["lim","filc"].map(t=>({t,m:magMat(t)}));
+  $("zKpi").innerHTML=M.map(({t,m})=>{
+    if(!m.arts.length)return `<div class="kpi"><span>${T[t]} – na stanju</span><b>–</b><small>Nema artikla „${T[t]}“ u Magacinu</small></div>`;
+    const low=m.min>0&&m.kol<m.min,neg=m.kol<-0.0005;
+    return `<div class="kpi"><span>${T[t]} – na stanju</span><b${low||neg?' style="color:#c0392b"':""}>${fmt(m.kol)} ${esc(m.jed)}</b><small>${m.rows.length} ${m.rows.length===1?"stavka":"stavki"}${m.min>0?" · minimum "+fmt(m.min)+" "+esc(m.jed):""}${low?" · ISPOD MINIMUMA":""}</small></div>`}).join("");
+  const rows=M.flatMap(({t,m})=>m.rows.map(s=>`<tr><td>${esc(s.a.naziv)}${s.boja?" · "+esc(s.boja):""}${s.deb?" · "+esc(magVTxt(s.a,s.deb)):""}</td><td class="n"${s.kol<-0.0005?' style="color:#c0392b;font-weight:700"':""}>${fmt(s.kol)}</td><td>${esc(s.a.jm)}</td></tr>`));
+  $("ztb").innerHTML=rows.join("");
+  $("zempty").textContent=rows.length?"":"Nema stanja za lim i filc u Magacinu.";
+  $("zNote").textContent=(SET&&SET.mgAutoOd)?"Stanje se vodi u Magacinu: ulaz preko prijemnica i popisa, a utrošak se skida automatski sa završenih naloga (od "+fmtDate(SET.mgAutoOd)+").":"Stanje se vodi u Magacinu. Automatsko skidanje sa naloga je isključeno – uključi ga u Magacin › Sastavnice.";
 }
-$("btnZal").onclick=async()=>{try{await db.collection("zaliha").doc().set({datum:today(),tip:"lim",kolicina:0,nap:""})}catch(e){$("zstatus").textContent="Greška pri čuvanju"}};
-$("ztb").addEventListener("change",async e=>{
-  const tr=e.target.closest("tr"),k=e.target.dataset.k;if(!tr||!k)return;const z=zaliha.find(x=>x.id===tr.dataset.id);if(!z)return;
-  z[k]=k==="kolicina"?num(e.target.value):e.target.value;
-  try{await db.collection("zaliha").doc(z.id).set({datum:z.datum,tip:z.tip,kolicina:z.kolicina,nap:z.nap||""});$("zstatus").textContent="Sačuvano ✓"}catch(x){$("zstatus").textContent="Greška pri čuvanju"}
-});
-$("ztb").addEventListener("click",async e=>{
-  if(e.target.dataset.x===undefined)return;if(!(await ask("Obrisati ovaj ulaz materijala?")))return;
-  try{await db.collection("zaliha").doc(e.target.closest("tr").dataset.id).delete()}catch(x){$("zstatus").textContent="Brisanje nije uspelo"}
-});
-$("skPctF").onchange=async()=>{try{await saveSet({skartPctF:Math.max(0,num($("skPctF").value))});$("skStatus").textContent="Sačuvano ✓";renderProd()}catch(e){$("skStatus").textContent="Greška pri čuvanju"}};
-$("skPct").onchange=async()=>{try{await saveSet({skartPct:Math.max(0,num($("skPct").value))});$("skStatus").textContent="Sačuvano ✓";renderProd()}catch(e){$("skStatus").textContent="Greška pri čuvanju"}};
-[["zMinL","minLim"],["zMinF","minFilc"]].forEach(([id,k])=>$(id).onchange=async()=>{try{await saveSet({[k]:num($(id).value)});$("zstatus").textContent="Sačuvano ✓"}catch(e){$("zstatus").textContent="Greška pri čuvanju"}});
 /* ---------- uloge ---------- */
 let ROLE="vlasnik";
 const ROLE_TXT={radnik:"Radnik – bez cena i finansija",pregled:"Samo pregled"};
@@ -1925,27 +1898,6 @@ $("oltb").onclick=async e=>{
 
 /* ---------- proizvodnja ---------- */
 const MES=["Januar","Februar","Mart","April","Maj","Jun","Jul","Avgust","Septembar","Oktobar","Novembar","Decembar"];
-function nabFor(ym){
-  const last=ym+"-31",c=nabavne.filter(n=>n.od&&n.od<=last).sort((a,b)=>String(a.od).localeCompare(String(b.od)));
-  return c.length?c[c.length-1]:null;
-}
-function renderNab(){
-  const a=document.activeElement;if(a&&$("ntb").contains(a)&&a.tagName!=="BUTTON")return;
-  $("ntb").innerHTML=nabavne.slice().sort((x,y)=>String(x.od).localeCompare(String(y.od))).map(n=>`<tr data-id="${esc(n.id)}"><td><input type="date" data-k="od" value="${esc(n.od)}"></td><td><input data-k="lim" inputmode="decimal" value="${esc(n.lim)}" style="width:130px"></td><td><input data-k="filc" inputmode="decimal" value="${esc(n.filc)}" style="width:130px"></td><td><button class="d" data-x title="Obriši">✕</button></td></tr>`).join("");
-  $("nempty").textContent=nabavne.length?"":"Nema unetih nabavnih cena. Dodaj prvu dugmetom „Dodaj nabavnu cenu“.";
-}
-$("btnNab").onclick=async()=>{try{await db.collection("nabavne").doc().set({od:today(),lim:0,filc:0})}catch(e){$("nstatus").textContent="Greška pri čuvanju"}};
-$("ntb").addEventListener("change",async e=>{
-  const tr=e.target.closest("tr"),k=e.target.dataset.k;if(!tr||!k)return;const n=nabavne.find(x=>x.id===tr.dataset.id);if(!n)return;
-  n[k]=k==="od"?e.target.value:num(e.target.value);
-  try{await db.collection("nabavne").doc(n.id).set({od:n.od,lim:n.lim,filc:n.filc});$("nstatus").textContent="Sačuvano ✓"}catch(x){$("nstatus").textContent="Greška pri čuvanju"}
-});
-$("ntb").addEventListener("click",async e=>{
-  if(e.target.dataset.x===undefined)return;
-  if(!(await ask("Obrisati ovu nabavnu cenu?")))return;
-  try{await db.collection("nabavne").doc(e.target.closest("tr").dataset.id).delete()}catch(x){$("nstatus").textContent="Brisanje nije uspelo"}
-});
-const SKART="Škart";
 function prodData(doneOpt){
   const done=doneOpt!==undefined?doneOpt:$("rSt").value==="done",data={};
   orders.forEach(o=>{
@@ -1960,37 +1912,28 @@ function prodData(doneOpt){
   return data;
 }
 const filcK=v=>/tr\s*-?\s*18/i.test(v)?1.19/1.1:1.19; // m² filca po m² obračunate kvadrature: TR 18 = 1,19 / 1,1; TR 35 = 1,19
-const skPct=()=>SET.skartPct==null?0.1:Math.max(0,num(SET.skartPct));
-const skPctF=()=>SET.skartPctF==null?0.05:Math.max(0,num(SET.skartPctF));
 function calcMonth(ym,m){
-  const nb=nabFor(ym);
-  const rows=Object.keys(m).sort((a,b)=>a.localeCompare(b,"sr-Latn")).map(v=>{
+  return Object.keys(m).sort((a,b)=>a.localeCompare(b,"sr-Latn")).map(v=>{
     const r=m[v],filc=/filc/i.test(v),fl=filc?r2(r.m2*filcK(v)):0;
-    const prodaja=r2(r.sales||0),nabavka=nb?r2(r.m2*num(nb.lim)+fl*num(nb.filc)):0;
-    return{vrsta:v,kom:r.kom,m2:r.m2,lim:r.m2,filc:fl,prodaja,nabavka,bruto:r2(prodaja-nabavka),noPrice:!!r.np,noNab:!nb};
+    return{vrsta:v,kom:r.kom,m2:r.m2,lim:r.m2,filc:fl,prodaja:r2(r.sales||0),noPrice:!!r.np};
   });
-  const pc=skPct(),pf=skPctF(),fm=x=>String(x).replace(".",",");
-  if((pc>0||pf>0)&&rows.length){const sl=r2(rows.reduce((t,r)=>t+r.lim,0)*pc/100),sf=r2(rows.reduce((t,r)=>t+r.filc,0)*pf/100),nbk=nb?r2(sl*num(nb.lim)+sf*num(nb.filc)):0;
-    rows.push({vrsta:SKART+" (lim "+fm(pc)+"%, filc "+fm(pf)+"%)",kom:0,m2:0,lim:sl,filc:sf,prodaja:0,nabavka:nbk,bruto:-nbk,noPrice:false,noNab:!nb})}
-  return rows;
 }
 function mergeRows(list){
   const m={};
   list.flat().forEach(r=>{
-    const t=m[r.vrsta]=m[r.vrsta]||{vrsta:r.vrsta,kom:0,m2:0,lim:0,filc:0,prodaja:0,nabavka:0,bruto:0,noPrice:false,noNab:false};
-    ["kom","m2","lim","filc","prodaja","nabavka","bruto"].forEach(k=>t[k]+=r[k]);t.noPrice=t.noPrice||r.noPrice;t.noNab=t.noNab||r.noNab;
+    const t=m[r.vrsta]=m[r.vrsta]||{vrsta:r.vrsta,kom:0,m2:0,lim:0,filc:0,prodaja:0,noPrice:false};
+    ["kom","m2","lim","filc","prodaja"].forEach(k=>t[k]+=r[k]);t.noPrice=t.noPrice||r.noPrice;
   });
-  return Object.values(m).sort((a,b)=>(a.vrsta.startsWith(SKART)-b.vrsta.startsWith(SKART))||a.vrsta.localeCompare(b.vrsta,"sr-Latn"));
+  return Object.values(m).sort((a,b)=>a.vrsta.localeCompare(b.vrsta,"sr-Latn"));
 }
 function recapCard(title,rows,pref){
-  const T={kom:0,m2:0,lim:0,filc:0,prodaja:0,nabavka:0,bruto:0};rows.forEach(r=>Object.keys(T).forEach(k=>T[k]+=r[k]));
-  const red=v=>v<0?' style="color:#c0392b"':"";
-  const body=rows.map(r=>`<tr><td>${esc(r.vrsta)}</td><td class="n">${fmt(r.kom).replace(",00","")}</td><td class="n">${fmt(r.m2)}</td><td class="n">${fmt(r.lim)}</td><td class="n">${fmt(r.filc)}</td><td class="n">${money(r.prodaja)}</td><td class="n">${money(r.nabavka)}</td><td class="n"${red(r.bruto)}>${money(r.bruto)}</td></tr>`).join("");
-  const np=rows.filter(r=>r.noPrice).map(r=>r.vrsta),nn=rows.some(r=>r.noNab);
-  const warn=(np.length?`<div style="color:#c0392b;font-size:12px;margin-top:6px">Nema prodajne cene u cenovniku za: ${np.map(esc).join(", ")}.</div>`:"")+(nn?`<div style="color:#c0392b;font-size:12px;margin-top:6px">Za deo perioda nema nabavne cene – nabavka je prikazana kao 0. Unesi je gore.</div>`:"");
+  const T={kom:0,m2:0,lim:0,filc:0,prodaja:0};rows.forEach(r=>Object.keys(T).forEach(k=>T[k]+=r[k]));
+  const body=rows.map(r=>`<tr><td>${esc(r.vrsta)}</td><td class="n">${fmt(r.kom).replace(",00","")}</td><td class="n">${fmt(r.m2)}</td><td class="n">${fmt(r.lim)}</td><td class="n">${fmt(r.filc)}</td><td class="n">${money(r.prodaja)}</td></tr>`).join("");
+  const np=rows.filter(r=>r.noPrice).map(r=>r.vrsta);
+  const warn=(np.length?`<div style="color:#c0392b;font-size:12px;margin-top:6px">Nema prodajne cene u cenovniku za: ${np.map(esc).join(", ")}.</div>`:"");
   const nOrd=orders.filter(o=>String(o.date||"").startsWith(pref||"@")).length;
-  const kp=`<div class="grid" style="margin-top:10px"><div class="kpi"><span>Proizvedeno</span><b>${fmt(T.m2)} m²</b></div><div class="kpi"><span>Radnih naloga</span><b>${nOrd}</b></div><div class="kpi"><span>Prodaja (bez PDV)</span><b>${money(T.prodaja)}</b></div><div class="kpi"><span>Bruto zarada</span><b${red(T.bruto)}>${money(T.bruto)}</b></div></div>`;
-  return `<div class="card"><b>${esc(title)}</b>${kp}<div class="sc" style="margin-top:12px"><table><thead><tr><th>Profil</th><th class="n">Kom.</th><th class="n">Proizvedeno (m²)</th><th class="n">Utrošen lim (m²)</th><th class="n">Utrošen filc (m²)</th><th class="n">Prodaja (RSD)</th><th class="n">Nabavka (RSD)</th><th class="n">Bruto zarada (RSD)</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td><b>UKUPNO</b></td><td class="n"><b>${fmt(T.kom).replace(",00","")}</b></td><td class="n"><b>${fmt(T.m2)}</b></td><td class="n"><b>${fmt(T.lim)}</b></td><td class="n"><b>${fmt(T.filc)}</b></td><td class="n"><b>${money(T.prodaja)}</b></td><td class="n"><b>${money(T.nabavka)}</b></td><td class="n"${red(T.bruto)}><b>${money(T.bruto)}</b></td></tr></tfoot></table></div>${warn}</div>`;
+  const kp=`<div class="grid" style="margin-top:10px"><div class="kpi"><span>Proizvedeno</span><b>${fmt(T.m2)} m²</b></div><div class="kpi"><span>Radnih naloga</span><b>${nOrd}</b></div><div class="kpi"><span>Prodaja (bez PDV)</span><b>${money(T.prodaja)}</b></div></div>`;
+  return `<div class="card"><b>${esc(title)}</b>${kp}<div class="sc" style="margin-top:12px"><table><thead><tr><th>Profil</th><th class="n">Kom.</th><th class="n">Proizvedeno (m²)</th><th class="n">Utrošen lim (m²)</th><th class="n">Utrošen filc (m²)</th><th class="n">Prodaja (RSD)</th></tr></thead><tbody>${body}</tbody><tfoot><tr><td><b>UKUPNO</b></td><td class="n"><b>${fmt(T.kom).replace(",00","")}</b></td><td class="n"><b>${fmt(T.m2)}</b></td><td class="n"><b>${fmt(T.lim)}</b></td><td class="n"><b>${fmt(T.filc)}</b></td><td class="n"><b>${money(T.prodaja)}</b></td></tr></tfoot></table></div>${warn}</div>`;
 }
 function renderProd(){
   renderStock();
@@ -2179,6 +2122,10 @@ $("kOrd").addEventListener("click",e=>{const mh=e.target.closest("tr[data-km]");
    Grupe artikala su grupe iz cenovnika (TIPOVI) plus grupe dodate u magacinu (SET.mgCustom).
    Vrednost izlaza = prosečna ponderisana cena u trenutku izlaza. */
 let magArt=[],magKret=[],magDob=[],magPrij=[],magPopisi=[],magSast=[],magVal=false,magSel="",magQ="",magG="",magTab="s",dcur=null;
+let magClosed=(()=>{try{return new Set(JSON.parse(localStorage.getItem("magClosed")||"[]"))}catch(e){return new Set()}})();
+let magClosedA=(()=>{try{return new Set(JSON.parse(localStorage.getItem("magClosedA")||"[]"))}catch(e){return new Set()}})();
+const magSaveClosedA=()=>{try{localStorage.setItem("magClosedA",JSON.stringify([...magClosedA]))}catch(e){}};
+const magSaveClosed=()=>{try{localStorage.setItem("magClosed",JSON.stringify([...magClosed]))}catch(e){}};
 const MAG_JM=["kg","m","m²","kom","pak","set","sat","km"];
 const MAG_T={ulaz:"Ulaz",izlaz:"Izlaz",popis:"Popis",skart:"Škart",korekcija:"Korekcija"};
 const magNum=v=>{const n=num(v);return isFinite(n)?n:0};
@@ -2233,6 +2180,12 @@ function magCalc(){
   return by;
 }
 let magBy={};
+/* zaliha lima (kg) i filca (m²) iz magacina za Proizvodnju / početnu */
+function magMat(t){
+  const arts=magArt.filter(a=>magTracked(a)&&(t==="filc"?/filc/i.test(a.naziv):(a.jm==="kg"&&/lim|rolna/i.test(a.naziv))));
+  const by=magCalc(),rows=Object.values(by).filter(s=>arts.some(a=>a.id===s.a.id)).sort((x,y)=>String(x.a.naziv).localeCompare(String(y.a.naziv),"sr-Latn")||String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0));
+  return{arts,rows,kol:r3(rows.reduce((t,s)=>t+s.kol,0)),min:r3(arts.reduce((t,a)=>t+magNum(a.min),0)),jed:arts[0]?arts[0].jm:(t==="filc"?"m²":"kg")};
+}
 function magStatus(t,bad){const e=$("magStatus");if(e){e.textContent=t||"";e.style.color=bad?"var(--rd,#c0392b)":"var(--mu)"}}
 function magTabSet(t){magTab=t;["s","u","p","i","a","d","b"].forEach(k=>{$("magT_"+k).classList.toggle("hide",k!==t);const b=document.querySelector('#magTabs [data-mt="'+k+'"]');if(b)b.classList.toggle("on",k===t)})}
 const magSorted=()=>magArt.slice().sort((a,b)=>String(a.naziv).localeCompare(String(b.naziv),"sr-Latn"));
@@ -2248,11 +2201,12 @@ function renderMag(){
   const nm=s=>esc(s.a.naziv)+(s.boja?" · "+esc(s.boja):"")+(s.deb?" · "+magVTxt(s.a,s.deb):"");
   const autoOff=magSast.length&&!(SET&&SET.mgAutoOd);
   $("magWarn").innerHTML=(autoOff?`<div class="msg" style="color:#b9770e">ℹ Automatsko skidanje materijala sa naloga je isključeno. Uključi ga u tabu Sastavnice (izaberi datum početka).</div>`:"")+(neg.length?`<div class="msg" style="color:var(--rd,#c0392b)">⚠ Negativno stanje: ${neg.map(nm).join(", ")}. Proveri unose ili uradi popis.</div>`:"");
-  $("magTh").innerHTML="<tr><th>Artikal</th><th>Jed.</th><th>Boja</th><th>Debljina / gramaža</th><th class=\"n\">Količina</th><th class=\"n\">Minimum</th>"+(magVal?"<th class=\"n\">Prosečna cena</th><th class=\"n\">Vrednost (RSD)</th>":"")+"</tr>";
-  const NC=magVal?8:6,gl=[...magGroups().map(g=>g.k),...new Set(L.map(s=>s.a.grupa).filter(k=>!magGroups().some(g=>g.k===k)))];
+  $("magTh").innerHTML="<tr><th>Artikal</th><th>Jed.</th><th class=\"n\">Količina</th><th class=\"n\">Minimum</th>"+(magVal?"<th class=\"n\">Prosečna cena</th><th class=\"n\">Vrednost (RSD)</th>":"")+"</tr>";
+  const NC=magVal?6:4,gl=[...magGroups().map(g=>g.k),...new Set(L.map(s=>s.a.grupa).filter(k=>!magGroups().some(g=>g.k===k)))];
   $("magTb").innerHTML=gl.map(gk=>{const rows=L.filter(s=>s.a.grupa===gk);if(!rows.length)return"";
-    return `<tr class="gh"><td colspan="${NC}" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(magGName(gk))}</td></tr>`+rows.map(s=>{const a=s.a,m=magNum(a.min),bad=s.kol<-0.0005,lw=m>0&&s.kol<m&&!bad,key=magKey(a.id,s.boja,s.deb);
-    return `<tr class="cl" data-mid="${esc(key)}"><td>${esc(a.naziv)}</td><td>${esc(a.jm)}</td><td>${esc(s.boja)||(a.poBoji?'<span style="color:var(--mu)">—</span>':"")}</td><td>${s.deb?magVTxt(a,s.deb):(a.poDeb?'<span style="color:var(--mu)">—</span>':"")}</td><td class="n"${bad?' style="color:var(--rd,#c0392b);font-weight:700"':lw?' style="color:#b9770e;font-weight:700"':""}>${magQty(s.kol)}</td><td class="n">${m?magQty(m):""}</td>`+(magVal?`<td class="n">${s.kol>0.0005?mR(s.avg):"—"}</td><td class="n">${mR(s.vred)}</td>`:"")+`</tr>`}).join("")}).join("");
+    const open=toks.length>0||!magClosed.has(gk);
+    return `<tr class="gh acc" data-acc="${esc(gk)}" style="cursor:pointer" aria-expanded="${open}"><td colspan="${NC}" style="font-weight:700;background:var(--bg2,#f1f3f6);user-select:none"><span style="display:inline-block;width:18px;transition:transform .15s;transform:rotate(${open?90:0}deg)">▸</span>${esc(magGName(gk))} <span style="font-weight:400;color:var(--mu);font-size:12px">(${rows.length})</span></td></tr>`+(open?rows:[]).map(s=>{const a=s.a,m=magNum(a.min),bad=s.kol<-0.0005,lw=m>0&&s.kol<m&&!bad,key=magKey(a.id,s.boja,s.deb);
+    return `<tr class="cl" data-mid="${esc(key)}"><td>${nm(s)}</td><td>${esc(a.jm)}</td><td class="n"${bad?' style="color:var(--rd,#c0392b);font-weight:700"':lw?' style="color:#b9770e;font-weight:700"':""}>${magQty(s.kol)}</td><td class="n">${m?magQty(m):""}</td>`+(magVal?`<td class="n">${s.kol>0.0005?mR(s.avg):"—"}</td><td class="n">${mR(s.vred)}</td>`:"")+`</tr>`}).join("")}).join("");
   $("magEmpty").textContent=magArt.length?(L.length?"":"Nema stavki za izabrani filter."):"Nema artikala. Dodaj prvi artikal u tabu „Artikli“.";
   const gs=magGroups(),gv=$("magG").value;
   $("magG").innerHTML=`<option value="">Sve grupe</option>`+gs.map(g=>`<option value="${esc(g.k)}">${esc(g.t)}</option>`).join("");$("magG").value=gs.some(g=>g.k===gv)?gv:"";
@@ -2278,7 +2232,9 @@ function renderMagArt(){
   const ROWX_FN=a=>`<tr data-id="${esc(a.id)}"><td><input data-f="naziv" value="${esc(a.naziv)}" style="min-width:200px"></td><td>${esc(a.jm)}</td><td><input type="checkbox" data-f="poBoji" style="width:auto"${a.poBoji?" checked":""}></td><td><select data-f="var"><option value="">—</option><option value="mm"${a.poDeb&&a.varJed!=="g/m²"?" selected":""}>Debljina (mm)</option><option value="g/m²"${a.poDeb&&a.varJed==="g/m²"?" selected":""}>Gramaža (g/m²)</option></select></td><td><input data-f="min" inputmode="decimal" value="${a.min?esc(String(a.min).replace(".",",")):""}" style="width:90px" placeholder="—"></td><td><input type="checkbox" data-f="prodaje" style="width:auto"${a.prodaje?" checked":""}></td><td><input type="checkbox" data-f="zaliha" style="width:auto"${magTracked(a)?" checked":""}></td><td style="white-space:nowrap"><button data-adup="${esc(a.id)}" title="Napravi kopiju artikla">⧉</button> <button data-adel="${esc(a.id)}" title="Obriši artikal">✕</button></td></tr>`;
   const NC=8,html=[];
   magGroupsAll().forEach(g=>{const L=magSorted().filter(a=>a.grupa===g.k);
-    html.push(`<tr class="gh"><td colspan="5" style="background:var(--bg2,#f1f3f6)"><input data-gn="${esc(g.k)}" value="${esc(g.t)}" style="font-weight:700;min-width:220px;max-width:340px" title="Klikni da preimenuješ grupu" aria-label="Naziv grupe"></td><td style="background:var(--bg2,#f1f3f6);text-align:left;line-height:1.2">${L.length?`<label style="font-size:11px;font-weight:600;color:var(--mu);display:block;margin:0 0 2px">Cela grupa<br>se prodaje</label><input type="checkbox" data-gp="${esc(g.k)}" style="width:auto" title="Uključi/isključi „Prodaje se“ za sve artikle u grupi"${L.every(x=>x.prodaje)?" checked":""}${L.some(x=>x.prodaje)&&!L.every(x=>x.prodaje)?' data-mix="1"':""}>`:""}</td><td style="background:var(--bg2,#f1f3f6);text-align:left;line-height:1.2">${L.length?`<label style="font-size:11px;font-weight:600;color:var(--mu);display:block;margin:0 0 2px">Cela grupa<br>vodi stanje</label><input type="checkbox" data-gz="${esc(g.k)}" style="width:auto" title="Uključi/isključi „Vodi stanje“ za sve artikle u grupi"${L.every(magTracked)?" checked":""}${L.some(magTracked)&&!L.every(magTracked)?' data-mix="1"':""}>`:""}</td><td style="background:var(--bg2,#f1f3f6);text-align:right;white-space:nowrap">${(L.length||(g.k.startsWith("t:")&&BASE_T[g.k.slice(2)]))?"":`<button class="d" data-gdel="${esc(g.k)}" title="Ukloni praznu grupu">✕ Ukloni grupu</button> `}<button data-gdup="${esc(g.k)}" title="Napravi kopiju cele grupe sa svim artiklima">⧉ Dupliraj grupu</button></td></tr>`);
+    const op=!magClosedA.has(g.k);
+    html.push(`<tr class="gh"><td colspan="5" style="background:var(--bg2,#f1f3f6)"><span data-aacc="${esc(g.k)}" role="button" aria-expanded="${op}" title="Otvori / zatvori grupu" style="display:inline-block;cursor:pointer;width:26px;text-align:center;user-select:none;font-size:15px;transition:transform .15s;transform:rotate(${op?90:0}deg)">▸</span><input data-gn="${esc(g.k)}" value="${esc(g.t)}" style="font-weight:700;min-width:220px;max-width:340px" title="Klikni da preimenuješ grupu" aria-label="Naziv grupe"></td><td style="background:var(--bg2,#f1f3f6);text-align:left;line-height:1.2">${L.length?`<label style="font-size:11px;font-weight:600;color:var(--mu);display:block;margin:0 0 2px">Cela grupa<br>se prodaje</label><input type="checkbox" data-gp="${esc(g.k)}" style="width:auto" title="Uključi/isključi „Prodaje se“ za sve artikle u grupi"${L.every(x=>x.prodaje)?" checked":""}${L.some(x=>x.prodaje)&&!L.every(x=>x.prodaje)?' data-mix="1"':""}>`:""}</td><td style="background:var(--bg2,#f1f3f6);text-align:left;line-height:1.2">${L.length?`<label style="font-size:11px;font-weight:600;color:var(--mu);display:block;margin:0 0 2px">Cela grupa<br>vodi stanje</label><input type="checkbox" data-gz="${esc(g.k)}" style="width:auto" title="Uključi/isključi „Vodi stanje“ za sve artikle u grupi"${L.every(magTracked)?" checked":""}${L.some(magTracked)&&!L.every(magTracked)?' data-mix="1"':""}>`:""}</td><td style="background:var(--bg2,#f1f3f6);text-align:right;white-space:nowrap">${(L.length||(g.k.startsWith("t:")&&BASE_T[g.k.slice(2)]))?"":`<button class="d" data-gdel="${esc(g.k)}" title="Ukloni praznu grupu">✕</button> `}<button data-gdup="${esc(g.k)}" title="Napravi kopiju cele grupe sa svim artiklima">⧉ Dupliraj</button></td></tr>`);
+    if(!op)return;
     if(!L.length)html.push(`<tr><td colspan="${NC}" style="color:var(--mu);font-size:13px;padding:8px">Nema artikala u ovoj grupi – dodaj ih formom iznad.</td></tr>`);
     L.forEach(a=>html.push(ROWX_FN(a)))});
   $("maTb").innerHTML=html.join("");$("maTb").querySelectorAll("[data-mix]").forEach(c=>{c.indeterminate=true})
@@ -2323,9 +2279,14 @@ function magInit(){
   $("mpTip").onchange=()=>{const t=$("mpTip").value;$("mpKolL").textContent=t==="popis"?"Prebrojano stanje":t==="korekcija"?"Količina (+ dodaje, − oduzima)":"Količina"};
   /* stanje */
   $("magVal").onchange=()=>{magVal=$("magVal").checked;renderMag()};
+  $("maOpenAll").onclick=()=>{magClosedA.clear();magSaveClosedA();renderMag()};
+  $("maCloseAll").onclick=()=>{magGroupsAll().forEach(g=>magClosedA.add(g.k));magSaveClosedA();renderMag()};
+  if($("zOpenMag"))$("zOpenMag").onclick=()=>{goTab("m");magTabSet("s")};
+  $("magOpenAll").onclick=()=>{magClosed.clear();magSaveClosed();renderMag()};
+  $("magCloseAll").onclick=()=>{magGroups().forEach(g=>magClosed.add(g.k));Object.values(magBy).forEach(s=>magClosed.add(s.a.grupa));magSaveClosed();renderMag()};
   $("magQ").oninput=()=>{magQ=$("magQ").value;renderMag()};
   $("magG").onchange=()=>{magG=$("magG").value;renderMag()};
-  $("magTb").addEventListener("click",e=>{const tr=e.target.closest("tr[data-mid]");if(!tr)return;magSel=tr.dataset.mid;renderMagCard();$("magCard").scrollIntoView({behavior:"smooth",block:"start"})});
+  $("magTb").addEventListener("click",e=>{const ac=e.target.closest("tr[data-acc]");if(ac){const k=ac.dataset.acc;magClosed.has(k)?magClosed.delete(k):magClosed.add(k);magSaveClosed();renderMag();return}const tr=e.target.closest("tr[data-mid]");if(!tr)return;magSel=tr.dataset.mid;renderMagCard();$("magCard").scrollIntoView({behavior:"smooth",block:"start"})});
   $("magCard").addEventListener("click",async e=>{
     const pq=e.target.closest("[data-pop]");if(pq){e.preventDefault();const p=magPopisi.find(x=>x.id===pq.dataset.pop);if(p)openPopis(p);return}
     const pa=e.target.closest("[data-prij]");if(pa){e.preventDefault();const p=magPrij.find(x=>x.id===pa.dataset.prij);if(p)openPrij(p);return}
@@ -2424,6 +2385,8 @@ function magInit(){
       magStatus("Sačuvano ✓")}catch(x){magStatus("Greška pri čuvanju.",1)}
   });
   $("maTb").addEventListener("click",async e=>{
+    const ag=e.target.closest("[data-aacc]")||(e.target.tagName==="TD"&&e.target.closest("tr.gh")?.querySelector("[data-aacc]"));
+    if(ag){const k=ag.dataset.aacc;magClosedA.has(k)?magClosedA.delete(k):magClosedA.add(k);magSaveClosedA();renderMag();return}
     const du=e.target.closest("[data-adup]");
     if(du){const a=magArt.find(x=>x.id===du.dataset.adup);if(!a)return;
       let n=a.naziv+" (kopija)",i=2;while(magArt.some(x=>x.grupa===a.grupa&&nrm(x.naziv)===nrm(n)))n=a.naziv+" (kopija "+(i++)+")";
@@ -2787,16 +2750,16 @@ function popRows(){
 function popSheet(){
   const R=popRows(),blank=$("popBlank").checked,gs=magGroupsAll().map(g=>g.k);
   [...new Set(R.map(r=>r.g))].forEach(k=>{if(!gs.includes(k))gs.push(k)});
-  const nc=blank?7:6;
+  const nc=blank?5:4;
   let n=0;
   const rows=gs.map(k=>{const L=R.filter(r=>r.g===k);if(!L.length)return"";
-    return `<tr><td colspan="${nc}" style="text-align:left;font-weight:700;background:#eef0f3">${esc(magGName(k))}</td></tr>`+L.map(r=>`<tr style="height:${blank?"26px":"auto"}"><td>${++n}.</td><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.boja)}</td><td>${esc(r.deb)}</td><td>${esc(r.jm)}</td><td>${esc(r.st)}</td>${blank?"<td></td>":""}</tr>`).join("")}).join("");
-  const CG=blank?'<colgroup><col style="width:44px"><col style="width:31%"><col style="width:14%"><col style="width:11%"><col style="width:7%"><col style="width:13%"><col></colgroup>':'<colgroup><col style="width:44px"><col style="width:38%"><col style="width:16%"><col style="width:14%"><col style="width:9%"><col></colgroup>';
+    return `<tr class="pgh"><td colspan="${nc}">${esc(magGName(k))}</td></tr>`+L.map(r=>`<tr style="height:${blank?"26px":"auto"}"><td>${++n}.</td><td style="text-align:left">${esc([r.naziv,r.boja,r.deb].filter(Boolean).join(" · "))}</td><td>${esc(r.jm)}</td><td>${esc(r.st)}</td>${blank?"<td></td>":""}</tr>`).join("")}).join("");
+  const CG=blank?'<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:18%"></colgroup>':'<colgroup><col style="width:40px"><col><col style="width:10%"><col style="width:16%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
   const gl=magG?magGName(magG):"Sve grupe";
   $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${fmtDate(today())}</b></div><div style="flex:3"><span>Grupa</span><b>${esc(gl)}</b>${magQ?`<span style="margin-top:6px">Pretraga: ${esc(magQ)}</span>`:""}</div></div>
-  <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Boja</th><th>Deb./gram.</th><th>Jed.</th><th>Stanje</th>${blank?"<th>Prebrojano</th>":""}</tr></thead><tbody>${rows||`<tr><td colspan="${nc}">Nema artikala.</td></tr>`}</tbody></table></div>
+  <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Stanje</th>${blank?"<th>Prebrojano</th>":""}</tr></thead><tbody>${rows||`<tr><td colspan="${nc}">Nema artikala.</td></tr>`}</tbody></table></div>
   <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
 }
 (function(){
@@ -2880,13 +2843,13 @@ function popisSheetHtml(d,R){
   const gs=magGroupsAll().map(g=>g.k);[...new Set(R.map(r=>r.g))].forEach(k=>{if(!gs.includes(k))gs.push(k)});
   let n=0;
   const rows=gs.map(k=>{const L=R.filter(r=>r.g===k);if(!L.length)return"";
-    return `<tr><td colspan="8" style="text-align:left;font-weight:700;background:#eef0f3">${esc(magGName(k))}</td></tr>`+L.map(r=>{const raz=r.pre!=null&&r.bro!=null?r3(r.bro-r.pre):null;
-      return `<tr style="height:24px"><td>${++n}.</td><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.boja)}</td><td>${esc(r.dtxt)}</td><td>${esc(r.jm)}</td><td>${r.pre==null?"":magQty(r.pre)}</td><td>${r.bro==null?"":magQty(r.bro)}</td><td>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td></tr>`}).join("")}).join("");
-  const CG='<colgroup><col style="width:44px"><col style="width:30%"><col style="width:13%"><col style="width:11%"><col style="width:7%"><col style="width:13%"><col style="width:13%"><col></colgroup>';
+    return `<tr class="pgh"><td colspan="6">${esc(magGName(k))}</td></tr>`+L.map(r=>{const raz=r.pre!=null&&r.bro!=null?r3(r.bro-r.pre):null;
+      return `<tr style="height:24px"><td>${++n}.</td><td style="text-align:left">${esc([r.naziv,r.boja,r.dtxt].filter(Boolean).join(" · "))}</td><td>${esc(r.jm)}</td><td>${r.pre==null?"":magQty(r.pre)}</td><td>${r.bro==null?"":magQty(r.bro)}</td><td>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td></tr>`}).join("")}).join("");
+  const CG='<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:12%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
   return wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${esc(d.broj||"")}</b></div><div style="flex:3"><span>Datum popisa</span><b>${fmtDate(d.datum)}</b></div></div>
-  <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Boja</th><th>Deb./gram.</th><th>Jed.</th><th>Knjižno stanje</th><th>Prebrojano</th><th>Razlika</th></tr></thead><tbody>${rows||`<tr><td colspan="8">Nema stavki.</td></tr>`}</tbody></table></div>
+  <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Knjižno stanje</th><th>Prebrojano</th><th>Razlika</th></tr></thead><tbody>${rows||`<tr><td colspan="8">Nema stavki.</td></tr>`}</tbody></table></div>
   ${d.note?`<div class="nt">${esc(d.note)}</div>`:""}
   <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
 }
@@ -2982,7 +2945,7 @@ async function popisSave(){
   }catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata")}
 }
 function popisInit(){
-  new MutationObserver(()=>{const e=$("ppStatus"),t=e.textContent,bad=t&&!/^(Sačuvano|Čuvam|Excel sačuvan|PDF sačuvan|Pravim)/.test(t);e.style.color=bad?"var(--rd,#c0392b)":"var(--mu)";e.style.fontWeight=bad?"700":"";if(bad)e.scrollIntoView({block:"nearest"})}).observe($("ppStatus"),{childList:true,characterData:true,subtree:true});
+  new MutationObserver(()=>{const e=$("ppStatus"),t=e.textContent,bad=t&&!/^(Sačuvano|Čuvam|Excel sačuvan|PDF sačuvan|Pravim|Dodato|Nema novih)/.test(t);e.style.color=bad?"var(--rd,#c0392b)":"var(--mu)";e.style.fontWeight=bad?"700":"";if(bad)e.scrollIntoView({block:"nearest"})}).observe($("ppStatus"),{childList:true,characterData:true,subtree:true});
   $("ppq").oninput=$("ppfy").onchange=$("ppfm").onchange=renderPopisi;
   $("ppNew").onclick=()=>openPopis({_new:true,broj:qNextNo(today()),datum:today(),lines:[]});
   $("pptb").addEventListener("click",async e=>{
@@ -3065,7 +3028,6 @@ function renderHome(){
   const sum=(rows,k)=>rows.reduce((t,r)=>t+r[k],0),m2c=sum(cm,"m2"),m2p=sum(pm,"m2");
   const nOrd=orders.filter(o=>String(o.date||"").startsWith(G?yr+"-":sm)).length;
   const delta=m2p>0?Math.round((m2c-m2p)/m2p*100):null;
-  const bruto=r2(sum(cm,"bruto")),red=bruto<0?' style="color:#c0392b"':"";
   const dTxt=delta==null?"":`<small style="color:${delta>=0?"var(--ok)":"#c0392b"}">${delta>=0?"+":""}${delta}% u odnosu na ${G?pyr+".":MES[spd.getMonth()].toLowerCase()}</small>`;
   const months=[];for(let i=G?0:5;G?i<12:i>=0;G?i++:i--){const d=G?new Date(Y,i,1):new Date(Y,M-i,1),k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");months.push({k,lbl:MES[d.getMonth()].slice(0,3),v:sum(calcMonth(k,data[k]||{}),"m2")})}
   const mx=Math.max(1,...months.map(m=>m.v));
@@ -3075,9 +3037,8 @@ function renderHome(){
   const W=[];
   const miss=new Set();orders.filter(o=>{const k=String(o.date||"").slice(0,7);return k===ym||k===pym}).forEach(o=>(o.items||[]).forEach(i=>{if(priceFor(i.vrsta)==null)miss.add(i.vrsta)}));
   if(miss.size)W.push(`Nema cene u cenovniku za: ${[...miss].map(esc).join(", ")}.`);
-  if(!nabFor(ym))W.push("Nema nabavne cene lima i filca za tekući mesec – bruto zarada nije tačna (tab Proizvodnja).");
   {const lb=SET.lastBackup?(t0-new Date(SET.lastBackup))/864e5:null;if(lb==null||lb>7)W.push(lb==null?"Još nije napravljena rezervna kopija podataka (tab Podešavanja).":"Rezervna kopija je stara "+Math.floor(lb)+" dana (tab Podešavanja).")}
-  ["lim","filc"].forEach(t=>{const st=stockOf(t),mn=num(t==="lim"?SET.minLim:SET.minFilc);if(st&&mn>0&&st.left<mn)W.push(`Zaliha ${t==="lim"?"lima":"filca"} je ispod minimuma (${fmt(st.left)} m²) – vreme je za porudžbinu.`)});
+  ["lim","filc"].forEach(t=>{const m=magMat(t);if(m.arts.length&&m.min>0&&m.kol<m.min)W.push(`Zaliha ${t==="lim"?"lima":"filca"} je ispod minimuma (${fmt(m.kol)} ${m.jed}) – vreme je za porudžbinu.`)});
   const old=inWork.filter(o=>(t0-new Date(o.date))/864e5>14).length;
   if(old)W.push(`${old} ${old===1?"nalog je":"naloga je"} u radu duže od 14 dana.`);
   const warn=W.length?`<div class="card"><div class="hs">Upozorenja</div>${W.map(w=>`<div class="wr">⚠ ${w}</div>`).join("")}</div>`:"";
@@ -3129,13 +3090,12 @@ initRole();
   db.collection("prices").onSnapshot(s=>{magLoad.prices=1;magRecSoon();setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0),artikal:x.artikal||""}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
   db.collection("customers").onSnapshot(s=>{customers=s.docs.map(d=>({...d.data(),id:d.id}));fillCustList();if(!$("kup").classList.contains("hide")&&!kcur)renderKupci()},()=>{});
   db.collection("zaliha").onSnapshot(s=>{zaliha=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0)},()=>{});
-  db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("cen").classList.contains("hide"))renderPrices();if(!window.magHold&&!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();if(!$("cen").classList.contains("hide"))renderPrices();if(!window.magHold&&!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("dobavljaci").onSnapshot(s=>{magDob=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("sastavnice").onSnapshot(s=>{magLoad.sastavnice=1;magRecSoon();magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("popisi").onSnapshot(s=>{magPopisi=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("prijemnice").onSnapshot(s=>{magPrij=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("nabavne").onSnapshot(s=>{setTimeout(homeUp,0);nabavne=s.docs.map(d=>({id:d.id,od:"",lim:0,filc:0,...d.data()}));if(!$("prod").classList.contains("hide")){renderNab();renderProd()}},()=>{});
+  db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0);if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("otpremnice").onSnapshot(s=>{setTimeout(homeUp,0);otpr=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);refreshLocks();if(!$("olist").classList.contains("hide"))renderOL()},()=>{});
   db.collection("proformas").onSnapshot(s=>{setTimeout(homeUp,0);proformas=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);if(!$("plist").classList.contains("hide"))renderPL()},()=>{});
   db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;magLoad.settings=1;magRecSoon();applyGrupe();applyBoje();if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});

@@ -109,6 +109,7 @@
     <div class="grid" id="magKpi"></div>
     <div id="magWarn"></div>
     <div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="magQ" placeholder="naziv ili boja…"></div><div style="width:240px"><label>Grupa</label><select id="magG"></select></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="magVal" style="width:auto"> Prikaži vrednost</label><button id="magPopBtn">Popisna lista (PDF / štampa)</button></div>
+    <div class="row" style="margin:8px 0 2px;gap:6px"><button id="magOpenAll" style="padding:4px 10px;font-size:12px">▾ Otvori sve grupe</button><button id="magCloseAll" style="padding:4px 10px;font-size:12px">▸ Zatvori sve grupe</button></div>
     <div class="sc"><table><thead id="magTh"></thead><tbody id="magTb"></tbody></table></div>
     <div class="msg" id="magEmpty"></div>
     <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Klikni na red da vidiš karticu (sva kretanja). Vrednost izlaza računa se po prosečnoj ponderisanoj nabavnoj ceni, bez PDV. Artikli koji se vode po bojama imaju zaseban red za svaku boju.</p>
@@ -149,7 +150,8 @@
    <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px">Varijanta: <select id="maVar" style="width:170px"><option value="">bez varijante</option><option value="mm">Debljina (mm) – lim</option><option value="g/m²">Gramaža (g/m²) – filc</option></select></label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maProd" style="width:auto"> Prodaje se (ide u cenovnik)</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maZal" checked style="width:auto"> Vodi stanje (popis)</label><button class="p" id="maAdd">+ Novi artikal</button></div>
    <p style="font-size:12px;color:var(--mu);margin:6px 0 0">Ne pravi poseban artikal za svaku boju ili debljinu. Napravi jedan artikal (npr. „Rolna 1250 mm“) sa kvačicom „Vodi po bojama“ i izabranom varijantom (debljina za lim, gramaža za filc): boja, debljina i gramaža se biraju na prijemnici, a stanje se vodi zasebno za svaku boju i debljinu. U sastavnici biraš taj isti artikal, a boja se uzima tek sa naloga.</p>
    <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maImport" title="Pravi artikle u magacinu od stavki koje već postoje u cenovniku">Uvezi stavke iz cenovnika</button><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
-   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Jed.</th><th>Po bojama</th><th>Debljina / gramaža</th><th>Minimum</th><th>Prodaje se</th><th>Vodi stanje</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
+   <div class="row" style="margin:10px 0 0;gap:6px"><button id="maOpenAll" style="padding:4px 10px;font-size:12px">▾ Otvori sve grupe</button><button id="maCloseAll" style="padding:4px 10px;font-size:12px">▸ Zatvori sve grupe</button></div>
+   <div class="sc" style="margin-top:6px"><table><thead><tr><th>Naziv</th><th>Jed.</th><th>Po bojama</th><th>Debljina / gramaža</th><th>Minimum</th><th>Prodaje se</th><th>Vodi stanje</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
   </div></div>
   <div id="magT_b" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
@@ -176,26 +178,12 @@
   </div></div>
  </div>
 <div id="prod" class="hide">
-  <div class="card">
-   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Nabavne cene materijala (RSD po m², bez PDV)</b><span id="nstatus" style="color:var(--mu);font-size:13px"></span></div>
-   <div class="sc"><table><thead><tr><th>Važi od</th><th>Lim (RSD/m²)</th><th>Filc (RSD/m²)</th><th></th></tr></thead><tbody id="ntb"></tbody></table></div>
-   <div class="msg" id="nempty"></div>
-   <div class="row"><button class="p" id="btnNab">+ Dodaj nabavnu cenu</button></div>
-   <p style="font-size:12px;color:var(--mu);margin:10px 0 0">Cena važi od izabranog datuma do sledeće unete, pa možeš da uneseš novu cenu kad se promeni. Utrošak lima jednak je kvadraturi proizvedenih profila. Filc se troši samo za profile čiji naziv sadrži „FILC“: TR 35 – 1,19 m² filca na 1 m² lima, TR 18 – 1,19 m² filca na 1,1 m² lima. Prodaja = kvadratura × veleprodajna cena iz cenovnika (trenutna cena, bez PDV-a). Bruto zarada = prodaja − nabavna vrednost lima i filca. Računaju se samo trapezni limovi, po datumu radnog naloga.</p>
-  </div>
-  <div class="card" id="skartBox">
-   <div class="row" style="align-items:flex-end"><div style="width:200px"><label>Škart lima (% od utrošenog)</label><input id="skPct" inputmode="decimal"></div><div style="width:200px"><label>Škart filca (% od utrošenog)</label><input id="skPctF" inputmode="decimal"></div><span id="skStatus" style="color:var(--mu);font-size:13px"></span></div>
-   <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Škart se obračunava procentualno na utrošen lim i filc i prikazuje se kao poseban red u rekapitulaciji (umanjuje bruto zaradu), a smanjuje i zalihu materijala.</p>
-  </div>
   <div class="card" id="stockCard">
-   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Zaliha materijala</b><span id="zstatus" style="color:var(--mu);font-size:13px"></span></div>
+   <div class="row" style="justify-content:space-between;margin-bottom:8px"><b>Zaliha materijala <span style="font-weight:400;color:var(--mu);font-size:13px">(iz Magacina)</span></b><button id="zOpenMag">Otvori Magacin</button></div>
    <div class="grid" id="zKpi"></div>
-   <div class="row" style="margin-top:12px;align-items:flex-end"><div style="width:170px"><label>Minimum lima (m²)</label><input id="zMinL" inputmode="decimal"></div><div style="width:170px"><label>Minimum filca (m²)</label><input id="zMinF" inputmode="decimal"></div></div>
-   <div class="stl" style="margin-top:16px">Ulazi materijala</div>
-   <div class="sc"><table><thead><tr><th>Datum</th><th>Materijal</th><th class="n">Količina (m²)</th><th>Napomena</th><th></th></tr></thead><tbody id="ztb"></tbody></table></div>
+   <div class="sc" style="margin-top:12px"><table><thead><tr><th>Materijal</th><th class="n">Količina</th><th>Jed.</th></tr></thead><tbody id="ztb"></tbody></table></div>
    <div class="msg" id="zempty"></div>
-   <div class="row"><button class="p" id="btnZal">+ Dodaj ulaz</button></div>
-   <p style="font-size:12px;color:var(--mu);margin:10px 0 0">Prvi unos može da bude početno stanje (npr. „popis“). Potrošnja se računa iz radnih naloga (lim = proizvedena kvadratura, filc po formuli, plus škart) počev od datuma prvog unosa za taj materijal.</p>
+   <p id="zNote" style="font-size:12px;color:var(--mu);margin:10px 0 0"></p>
   </div>
   <div class="card"><div class="row"><div style="width:150px"><label>Godina</label><select id="rYear"></select></div><div style="width:260px"><label>Nalozi</label><select id="rSt"><option value="all">Svi nalozi</option><option value="done">Samo završeni i isporučeni</option></select></div></div></div>
   <div id="rbody"></div>
