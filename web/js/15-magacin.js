@@ -100,7 +100,12 @@ function fillMpBoja(){
 
 /* ---- artikli ---- */
 function renderMagArt(){
-  $("maTb").innerHTML=magSorted().map(a=>`<tr data-id="${esc(a.id)}"><td><input data-f="naziv" value="${esc(a.naziv)}" style="min-width:200px"></td><td>${esc(magGName(a.grupa))}</td><td>${esc(a.jm)}</td><td><input type="checkbox" data-f="poBoji" style="width:auto"${a.poBoji?" checked":""}></td><td><select data-f="var"><option value="">—</option><option value="mm"${a.poDeb&&a.varJed!=="g/m²"?" selected":""}>Debljina (mm)</option><option value="g/m²"${a.poDeb&&a.varJed==="g/m²"?" selected":""}>Gramaža (g/m²)</option></select></td><td><input data-f="min" inputmode="decimal" value="${a.min?esc(String(a.min).replace(".",",")):""}" style="width:90px" placeholder="—"></td><td><input type="checkbox" data-f="prodaje" style="width:auto"${a.prodaje?" checked":""}></td><td><input type="checkbox" data-f="zaliha" style="width:auto"${magTracked(a)?" checked":""}></td><td><button data-adel="${esc(a.id)}" title="Obriši artikal">✕</button></td></tr>`).join("");
+  const ROWX_FN=a=>`<tr data-id="${esc(a.id)}"><td><input data-f="naziv" value="${esc(a.naziv)}" style="min-width:200px"></td><td>${esc(a.jm)}</td><td><input type="checkbox" data-f="poBoji" style="width:auto"${a.poBoji?" checked":""}></td><td><select data-f="var"><option value="">—</option><option value="mm"${a.poDeb&&a.varJed!=="g/m²"?" selected":""}>Debljina (mm)</option><option value="g/m²"${a.poDeb&&a.varJed==="g/m²"?" selected":""}>Gramaža (g/m²)</option></select></td><td><input data-f="min" inputmode="decimal" value="${a.min?esc(String(a.min).replace(".",",")):""}" style="width:90px" placeholder="—"></td><td><input type="checkbox" data-f="prodaje" style="width:auto"${a.prodaje?" checked":""}></td><td><input type="checkbox" data-f="zaliha" style="width:auto"${magTracked(a)?" checked":""}></td><td><button data-adel="${esc(a.id)}" title="Obriši artikal">✕</button></td></tr>`;
+  const NC=8,html=[];
+  magGroupsAll().forEach(g=>{const L=magSorted().filter(a=>a.grupa===g.k);if(!L.length)return;
+    html.push(`<tr class="gh"><td colspan="${NC}" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(g.t)}</td></tr>`);
+    L.forEach(a=>html.push(ROWX_FN(a)))});
+  $("maTb").innerHTML=html.join("")
 }
 /* ---- dobavljači ---- */
 function dFill(d){dcur=d;$("dbName").value=d.name||"";$("dbAddr").value=d.addr||"";$("dbPhone").value=d.phone||"";$("dbPib").value=d.pib||"";$("dbMail").value=d.email||"";$("dbNap").value=d.nap||"";$("dbDel").classList.toggle("hide",!d.id);$("dbStatus").textContent=""}
