@@ -15,7 +15,7 @@
 
  <h2 class="ptitle" id="ptitle">Početna</h2>
  <div id="bkBanner" class="lockmsg hide" style="margin-bottom:14px"><span id="bkBanTx"></span> <span class="row" style="display:inline-flex;margin-top:8px"><button class="p" id="bkbDrive">Sačuvaj na Google Drive</button><button id="bkbJson">Preuzmi kopiju</button><button id="bkbLater">Podseti me sutra</button></span></div>
- <datalist id="custl"></datalist>
+ <datalist id="custl"></datalist><datalist id="debL"><option value="0,4"><option value="0,45"><option value="0,5"><option value="0,55"><option value="0,6"><option value="0,7"></datalist>
  <div id="home"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div id="hdate" style="color:var(--mu);font-size:13px"></div></div><div class="row"><button class="p" id="btnNewPH">+ Novi predračun</button><button class="p" id="btnNewH">+ Novi radni nalog</button></div></div><div class="card" style="padding:10px 14px"><input id="gs" placeholder="Pretraga: kupac, broj dokumenta (npr. 12/2026), telefon, PIB…" style="width:100%"><div id="gsr" class="sc hide" style="margin-top:8px"></div></div><div id="hbody"></div></div>
 
  <div id="list" class="hide">
@@ -126,16 +126,16 @@
   </div></div>
   <div id="magT_i" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Izlaz, škart, popis i korekcije</div>
-   <div class="row" style="align-items:flex-end"><div style="width:130px"><label>Datum</label><input id="mpDat" type="date"></div><div style="width:190px"><label>Vrsta promene</label><select id="mpTip"></select></div><div style="flex:1;min-width:200px"><label>Artikal</label><select id="mpArt"></select></div><div style="width:150px"><label>Boja</label><select id="mpBoja"></select></div></div>
+   <div class="row" style="align-items:flex-end"><div style="width:130px"><label>Datum</label><input id="mpDat" type="date"></div><div style="width:190px"><label>Vrsta promene</label><select id="mpTip"></select></div><div style="flex:1;min-width:200px"><label>Artikal</label><select id="mpArt"></select></div><div style="width:150px"><label>Boja</label><select id="mpBoja"></select></div><div style="width:130px"><label>Debljina</label><select id="mpDeb"></select></div></div>
    <div class="row" style="align-items:flex-end;margin-top:8px"><div style="width:190px"><label id="mpKolL">Količina</label><input id="mpKol" inputmode="decimal"></div><div style="flex:1;min-width:200px"><label>Napomena / razlog</label><input id="mpNap"></div><button class="p" id="mpSave">Sačuvaj</button></div>
    <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Ako stanje pređe u minus, program samo upozorava – unos se čuva. Kod popisa upiši stvarno prebrojano stanje, a razlika se sama evidentira.</p>
   </div></div>
   <div id="magT_a" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Artikli</div>
    <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:200px"><label>Naziv</label><input id="maNaz" placeholder="npr. Lim 0,45 mm – rolna"></div><div style="width:220px"><label>Grupa</label><select id="maGr"></select></div><div style="width:90px"><label>Jedinica</label><select id="maJm"></select></div><div style="width:100px"><label>Minimum</label><input id="maMin" inputmode="decimal"></div></div>
-   <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><button class="p" id="maAdd">+ Novi artikal</button></div>
+   <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maDeb" style="width:auto"> Vodi po debljini (lim)</label><button class="p" id="maAdd">+ Novi artikal</button></div>
    <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala (pored grupa iz cenovnika)</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
-   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Grupa</th><th>Jed.</th><th>Po bojama</th><th>Minimum</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
+   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Grupa</th><th>Jed.</th><th>Po bojama</th><th>Po debljini</th><th>Minimum</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
   </div></div>
   <div id="magT_b" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
@@ -265,7 +265,7 @@
      <div><label>Datum</label><input id="mrDate" type="date"></div>
      <div><label>Napomena (opciono)</label><input id="mrNote"></div>
     </div></div>
-   <div class="sc" style="margin-top:12px"><table><thead><tr><th>Artikal</th><th>Boja</th><th>Jed.</th><th>Količina</th><th>Cena (bez PDV)</th><th class="n">Iznos</th><th></th></tr></thead><tbody id="mrLines"></tbody></table></div>
+   <div class="sc" style="margin-top:12px"><table><thead><tr><th>Artikal</th><th>Boja</th><th>Debljina (mm)</th><th>Jed.</th><th>Količina</th><th>Cena (bez PDV)</th><th class="n">Iznos</th><th></th></tr></thead><tbody id="mrLines"></tbody></table></div>
    <div class="row" style="margin-top:8px"><button id="mrAdd">+ Dodaj stavku</button></div>
    <div id="mrHint" style="font-size:12px;color:var(--mu);margin-top:8px">Jedinica mere dolazi iz artikla. Kad sačuvaš prijemnicu, količine i vrednost se upisuju u stanje magacina.</div></div>
   <div class="row bar"><button class="p" id="mrSave">Sačuvaj</button><button id="mrPdf">Preuzmi PDF za štampu</button><button id="mrPrint">Štampaj</button><button id="mrBack">Lista prijemnica</button><button class="d" id="mrDel">Obriši</button><span id="mrStatus" style="color:var(--mu);font-size:13px"></span></div>
