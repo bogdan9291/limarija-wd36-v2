@@ -184,7 +184,7 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--ac);background:var(
 
  <h2 class="ptitle" id="ptitle">Početna</h2>
  <div id="bkBanner" class="lockmsg hide" style="margin-bottom:14px"><span id="bkBanTx"></span> <span class="row" style="display:inline-flex;margin-top:8px"><button class="p" id="bkbDrive">Sačuvaj na Google Drive</button><button id="bkbJson">Preuzmi kopiju</button><button id="bkbLater">Podseti me sutra</button></span></div>
- <datalist id="custl"></datalist><datalist id="gramL"><option value="75"><option value="95"></datalist><datalist id="debL"><option value="0,4"><option value="0,45"><option value="0,5"><option value="0,55"><option value="0,6"><option value="0,7"></datalist>
+ <datalist id="custl"></datalist>
  <div id="home"><div class="row" style="justify-content:space-between;margin-bottom:12px"><div><div id="hdate" style="color:var(--mu);font-size:13px"></div></div><div class="row"><button class="p" id="btnNewPH">+ Novi predračun</button><button class="p" id="btnNewH">+ Novi radni nalog</button></div></div><div class="card" style="padding:10px 14px"><input id="gs" placeholder="Pretraga: kupac, broj dokumenta (npr. 12/2026), telefon, PIB…" style="width:100%"><div id="gsr" class="sc hide" style="margin-top:8px"></div></div><div id="hbody"></div></div>
 
  <div id="list" class="hide">
@@ -2384,7 +2384,7 @@ function prLine(l,i){
   const a=magArt.find(x=>x.id===l.art),amt=prAmt(l);
   return `<tr data-i="${i}"><td><select data-f="art"><option value="">— artikal —</option>${magGroupsAll().map(g=>{const L=magSorted().filter(x=>x.grupa===g.k);return L.length?`<optgroup label="${esc(g.t)}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===l.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</optgroup>`:""}).join("")}</select></td>
   <td><select data-f="boja"${a&&a.poBoji?"":" disabled"}>${a&&a.poBoji?`<option value="">— boja —</option>`+magBoje([l.boja]).map(b=>`<option${b===l.boja?" selected":""}>${esc(b)}</option>`).join(""):`<option value="">—</option>`}</select></td>
-  <td style="white-space:nowrap"><input data-f="deb" list="${a&&magVar(a).jed==="g/m²"?"gramL":"debL"}" inputmode="decimal" value="${esc(debTxt(l.deb))}" style="width:80px"${a&&a.poDeb?"":" disabled"}> <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
+  <td style="white-space:nowrap"><input data-f="deb" inputmode="decimal" value="${esc(debTxt(l.deb))}" style="width:80px"${a&&a.poDeb?"":" disabled"}> <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
   <td>${a?esc(a.jm):""}</td>
   <td><input data-f="kol" inputmode="decimal" value="${esc(l.kol??"")}" style="width:100px"></td>
   <td><input data-f="cena" inputmode="decimal" value="${esc(l.cena??"")}" style="width:110px"></td>
