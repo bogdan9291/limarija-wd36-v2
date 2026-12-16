@@ -91,22 +91,22 @@ initRole();
   try{db=await claude.use("db")}catch(e){db=null}
   if(!db){$("empty").textContent="Baza nije dostupna. Otvori aplikaciju prijavljen/a na svoj nalog.";$("btnNew").disabled=true;return}
   let t=setTimeout(()=>{$("empty").textContent="Baza ne odgovara. Osveži stranicu."},10000);
-  db.collection("orders").onSnapshot(s=>{setTimeout(homeUp,0);
+  db.collection("orders").onSnapshot(s=>{magLoad.orders=1;magRecSoon();setTimeout(homeUp,0);
     clearTimeout(t);
     orders=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);
     if(!cur)renderList();
     if(!$("prod").classList.contains("hide"))renderProd();
   },e=>{clearTimeout(t);$("empty").textContent="Greška baze: "+(e.message||e.code)});
-  db.collection("prices").onSnapshot(s=>{setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0)}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
+  db.collection("prices").onSnapshot(s=>{magLoad.prices=1;magRecSoon();setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0)}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
   db.collection("customers").onSnapshot(s=>{customers=s.docs.map(d=>({...d.data(),id:d.id}));fillCustList();if(!$("kup").classList.contains("hide")&&!kcur)renderKupci()},()=>{});
   db.collection("zaliha").onSnapshot(s=>{zaliha=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0)},()=>{});
-  db.collection("artikli").onSnapshot(s=>{magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("dobavljaci").onSnapshot(s=>{magDob=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("sastavnice").onSnapshot(s=>{magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("sastavnice").onSnapshot(s=>{magLoad.sastavnice=1;magRecSoon();magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("prijemnice").onSnapshot(s=>{magPrij=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("kretanja").onSnapshot(s=>{magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("nabavne").onSnapshot(s=>{setTimeout(homeUp,0);nabavne=s.docs.map(d=>({id:d.id,od:"",lim:0,filc:0,...d.data()}));if(!$("prod").classList.contains("hide")){renderNab();renderProd()}},()=>{});
   db.collection("otpremnice").onSnapshot(s=>{setTimeout(homeUp,0);otpr=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);refreshLocks();if(!$("olist").classList.contains("hide"))renderOL()},()=>{});
   db.collection("proformas").onSnapshot(s=>{setTimeout(homeUp,0);proformas=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);if(!$("plist").classList.contains("hide"))renderPL()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;applyGrupe();applyBoje();if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;magLoad.settings=1;magRecSoon();applyGrupe();applyBoje();if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});
 })();

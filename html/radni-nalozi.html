@@ -309,6 +309,8 @@ input:focus,select:focus{outline:0;border-bottom-color:var(--ac);background:var(
   <div id="magT_b" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
    <p style="font-size:12px;color:var(--mu);margin:0 0 10px">Za svaku stavku iz cenovnika odredi koji se materijal troši po jedinici proizvoda (jedinica iz cenovnika). Boja materijala se uzima sa naloga. Materijal biraš iz artikala u magacinu.</p>
+   <div class="row" style="align-items:flex-end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd,#e3e5ea)"><div style="width:200px"><label>Skidaj materijal sa naloga od datuma</label><input id="saAutoOd" type="date"></div><button id="saAutoSave">Sačuvaj</button><span style="font-size:12px;color:var(--mu);flex:1;min-width:220px">Prazno = isključeno. Materijal se skida za svaku grupu naloga u statusu „Završena“ (nalozi pre tog datuma se ne diraju) i ispravlja se sam ako nalog izmeniš, vratiš u rad ili obrišeš.</span></div>
+   <div id="saInfo" style="font-size:13px;margin-bottom:8px"></div>
    <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="saQ" placeholder="naziv stavke…"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="saOnly" style="width:auto"> Samo sa sastavnicom</label></div>
    <div class="sc"><table><thead><tr><th>Stavka iz cenovnika</th><th>Jed.</th><th>Sastavnica</th></tr></thead><tbody id="saTb"></tbody></table></div>
    <div class="msg" id="saEmpty"></div>
@@ -2257,7 +2259,7 @@ function renderMagCard(){
   if(!s){box.classList.add("hide");return}box.classList.remove("hide");
   const a=s.a;$("magCardT").textContent="Kartica artikla: "+a.naziv+(s.boja?" · "+s.boja:"")+(s.deb?" · "+debTxt(s.deb)+" mm":"");
   $("magCardS").innerHTML=`Stanje: <b>${magQty(s.kol)} ${esc(a.jm)}</b> · Prosečna cena: <b>${s.kol>0.0005?mR(s.avg):"—"}</b> · Vrednost: <b>${mR(s.vred)} RSD</b>`;
-  $("magCardTb").innerHTML=s.rows.slice().reverse().map(r=>{const k=r.k;return `<tr><td>${fmtDate(k.datum)}</td><td>${MAG_T[k.tip]||esc(k.tip)}</td><td>${k.prijemnicaId?`<a href="#" data-prij="${esc(k.prijemnicaId)}" style="color:inherit;font-weight:600">Prijemnica ${esc(k.dok||"")}</a> · `:""}${esc((k.prijemnicaId?[k.dobavljac,k.nap]:[k.dobavljac,k.dok,k.nap]).filter(Boolean).join(" · "))}</td><td class="n" style="color:${r.q<0?"var(--rd,#c0392b)":"inherit"}">${r.q>0?"+":""}${magQty(r.q)}</td><td class="n">${mR(r.v)}</td><td class="n">${magQty(r.kol)}</td><td class="n">${mR(r.vred)}</td><td>${k.prijemnicaId?"":`<button data-kdel="${esc(k.id)}" title="Obriši unos">✕</button>`}</td></tr>`}).join("");
+  $("magCardTb").innerHTML=s.rows.slice().reverse().map(r=>{const k=r.k;return `<tr><td>${fmtDate(k.datum)}</td><td>${MAG_T[k.tip]||esc(k.tip)}</td><td>${k.prijemnicaId?`<a href="#" data-prij="${esc(k.prijemnicaId)}" style="color:inherit;font-weight:600">Prijemnica ${esc(k.dok||"")}</a> · `:""}${esc((k.prijemnicaId?[k.dobavljac,k.nap]:[k.dobavljac,k.dok,k.nap]).filter(Boolean).join(" · "))}</td><td class="n" style="color:${r.q<0?"var(--rd,#c0392b)":"inherit"}">${r.q>0?"+":""}${magQty(r.q)}</td><td class="n">${mR(r.v)}</td><td class="n">${magQty(r.kol)}</td><td class="n">${mR(r.vred)}</td><td>${k.prijemnicaId||k.auto?"":`<button data-kdel="${esc(k.id)}" title="Obriši unos">✕</button>`}</td></tr>`}).join("");
 }
 
 function magInit(){
@@ -2472,8 +2474,12 @@ prInit();
 let sacur=null,sadirty=false;
 const saOf=pid=>magSast.find(x=>x.id===pid);
 const saUnit=p=>p.jm||"";
+const STEEL=7.85; // kg po m² za 1 mm debljine
+const saKor=n=>{const m=/\b18\b/.test(n||"")?"1100":/\b35\b/.test(n||"")?"1000":"";return m};
+const saKg=(l,deb)=>{const r=magNum(l.razv),k=magNum(l.kor)||r;return r>0?STEEL*magNum(deb)*r/k:0};
 function renderSast(){
   if(!$("saTb"))return;
+  if(typeof magRecShow==="function")magRecShow();
   const toks=fold($("saQ").value).split(/\s+/).filter(Boolean),only=$("saOnly").checked;
   const gk=[...Object.keys(TIPOVI),...new Set(prices.map(p=>p.grupa||"trapez").filter(g=>!TIPOVI[g]))];
   let n=0;
@@ -2487,18 +2493,21 @@ function renderSast(){
 function saLineRow(l){
   const g=magGroupsAll().map(x=>x.k),as=magSorted();
   const o=`<option value="">— izaberi materijal —</option>`+g.map(k=>{const L=as.filter(a=>a.grupa===k);return L.length?`<optgroup label="${esc(magGName(k))}">${L.map(a=>`<option value="${esc(a.id)}"${a.id===l.artikal?" selected":""}>${esc(a.naziv)}</option>`).join("")}</optgroup>`:""}).join("");
-  const a=magArt.find(x=>x.id===l.artikal);
-  return `<tr><td><select data-sf="artikal" style="min-width:260px">${o}</select>${a&&a.poBoji?' <span style="font-size:12px;color:var(--mu)">boja sa naloga</span>':""}</td><td class="n"><input data-sf="kol" inputmode="decimal" value="${l.kol!=null&&l.kol!==""?esc(String(l.kol).replace(".",",")):""}" style="width:110px"></td><td>${a?esc(a.jm):""}</td><td><button data-sx title="Ukloni">✕</button></td></tr>`;
+  const a=magArt.find(x=>x.id===l.artikal),dm=a&&a.poDeb&&a.jm==="kg"&&l.mod==="deb";
+  const modSel=a&&a.poDeb&&a.jm==="kg"?`<select data-sf="mod" style="width:130px"><option value="fix"${dm?"":" selected"}>Fiksna količina</option><option value="deb"${dm?" selected":""}>Po debljini lima</option></select>`:"";
+  const qty=dm?`<div style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap"><label style="margin:0">Razvijena (mm)<input data-sf="razv" inputmode="decimal" value="${esc(l.razv||"")}" style="width:90px"></label><label style="margin:0">Korisna (mm)<input data-sf="kor" inputmode="decimal" value="${esc(l.kor||"")}" style="width:90px"></label></div><div style="font-size:12px;color:var(--mu);margin-top:4px">${saKg(l,0.5)?`0,5 mm → ${magQty(saKg(l,0.5))} kg/jed. · 0,4 mm → ${magQty(saKg(l,0.4))} kg/jed.`:"Upiši razvijenu širinu trake."}</div>`:`<input data-sf="kol" inputmode="decimal" value="${l.kol!=null&&l.kol!==""?esc(String(l.kol).replace(".",",")):""}" style="width:110px">`;
+  return `<tr><td><select data-sf="artikal" style="min-width:260px">${o}</select>${a&&a.poBoji?' <span style="font-size:12px;color:var(--mu)">boja sa naloga</span>':""}${a&&a.poDeb?' <span style="font-size:12px;color:var(--mu)">debljina sa naloga (0,4 drvo dekor, inače 0,5)</span>':""}<div style="margin-top:4px">${modSel}</div></td><td class="n">${qty}</td><td>${a?esc(a.jm):""}</td><td><button data-sx title="Ukloni">✕</button></td></tr>`;
 }
 function saOpen(pid){
   const p=prices.find(x=>x.id===pid);if(!p)return;const s=saOf(pid);
-  sacur={pid,lines:((s&&s.lines)||[]).map(l=>({...l}))};sadirty=false;
+  sacur={pid,lines:((s&&s.lines)||[]).map(l=>({...l,mod:l.mod||"fix"}))};sadirty=false;
   $("saEd").classList.remove("hide");$("saT").textContent=p.naziv+" – "+(TIPOVI[p.grupa||"trapez"]||"");
   $("saJm").textContent="Količine su po 1 "+saUnit(p)+" proizvoda.";$("saDel").classList.toggle("hide",!s);$("saStatus").textContent="";
   saRenderLines();$("saEd").scrollIntoView({block:"nearest"});
 }
 const saRenderLines=()=>{$("saLines").innerHTML=sacur.lines.map(saLineRow).join("")||`<tr><td colspan="4" style="color:var(--mu)">Nema materijala. Klikni „+ Materijal“.</td></tr>`};
-function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forEach((tr,i)=>{const a=tr.querySelector('[data-sf="artikal"]'),k=tr.querySelector('[data-sf="kol"]');if(a&&sacur.lines[i]){sacur.lines[i].artikal=a.value;sacur.lines[i].kol=k.value}})}
+function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forEach((tr,i)=>{const l=sacur.lines[i],a=tr.querySelector('[data-sf="artikal"]');if(!a||!l)return;l.artikal=a.value;
+  ["kol","razv","kor","mod"].forEach(f=>{const e=tr.querySelector('[data-sf="'+f+'"]');if(e)l[f]=e.value})})}
 (function saInit(){
   if(!$("saTb"))return;
   $("saQ").oninput=renderSast;$("saOnly").onchange=renderSast;
@@ -2506,7 +2515,10 @@ function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forE
   $("saClose").onclick=()=>{sacur=null;$("saEd").classList.add("hide")};
   $("saAdd").onclick=()=>{if(!sacur)return;saSync();sacur.lines.push({artikal:"",kol:""});saRenderLines()};
   $("saLines").addEventListener("click",e=>{const b=e.target.closest("[data-sx]");if(!b||!sacur)return;saSync();sacur.lines.splice([...$("saLines").children].indexOf(b.closest("tr")),1);saRenderLines()});
-  $("saLines").addEventListener("change",e=>{if(e.target.dataset.sf==="artikal"){saSync();saRenderLines()}});
+  $("saLines").addEventListener("change",e=>{const f=e.target.dataset.sf;if(f==="artikal"||f==="mod"){const i=[...$("saLines").children].indexOf(e.target.closest("tr"));saSync();const l=sacur.lines[i],a=magArt.find(x=>x.id===l.artikal),p=prices.find(x=>x.id===sacur.pid);
+      if(f==="artikal"){l.mod=a&&a.poDeb&&a.jm==="kg"?"deb":"fix";if(l.mod==="deb"){l.razv=l.razv||"1250";l.kor=l.kor||saKor(p&&p.naziv)}}
+      else if(l.mod==="deb"){l.razv=l.razv||"1250";l.kor=l.kor||saKor(p&&p.naziv)}
+      saRenderLines()}else if(f==="razv"||f==="kor"){saSync();saRenderLines()}});
   $("saSave").onclick=async()=>{
     if(!sacur||!db)return;saSync();const S=$("saStatus"),p=prices.find(x=>x.id===sacur.pid);if(!p)return;
     const L=[];const seen=new Set();
@@ -2514,6 +2526,9 @@ function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forE
       if(!l.artikal&&!String(l.kol).trim())continue;
       if(!l.artikal){S.textContent="Izaberi materijal u svakom redu.";return}
       if(seen.has(l.artikal)){S.textContent="Isti materijal je dodat dva puta – spoj ga u jedan red.";return}
+      if(l.mod==="deb"){if(!(magNum(l.razv)>0)){S.textContent="Upiši razvijenu širinu trake (mm).";return}
+        if(magNum(l.kor)>0&&magNum(l.kor)>magNum(l.razv)){S.textContent="Korisna širina ne može biti veća od razvijene.";return}
+        seen.add(l.artikal);L.push({artikal:l.artikal,mod:"deb",razv:magNum(l.razv),kor:magNum(l.kor)||magNum(l.razv)});continue}
       const q=magNum(l.kol);if(!(q>0)){S.textContent="Unesi količinu veću od nule za svaki materijal.";return}
       seen.add(l.artikal);L.push({artikal:l.artikal,kol:r3(q)});
     }
@@ -2526,6 +2541,83 @@ function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forE
   $("saDel").onclick=async()=>{
     if(!sacur||!db||!saOf(sacur.pid))return;if(!(await ask("Obrisati sastavnicu za ovu stavku?","Obriši")))return;
     try{await db.collection("sastavnice").doc(sacur.pid).delete();sacur.lines=[];saRenderLines();$("saDel").classList.add("hide");$("saStatus").textContent="Sastavnica obrisana."}catch(x){$("saStatus").textContent="Brisanje nije uspelo."}
+  };
+})();
+/* ---------- Automatsko skidanje materijala sa naloga (po sastavnicama) ----------
+   Za svaku grupu naloga u statusu „Završena“ (nalog od datuma SET.mgAutoOd) računa se potrošnja materijala
+   iz sastavnice stavke cenovnika. Rezultat su redovi izlaza u knjizi kretanja (auto:"nalog", deterministički id),
+   pa se usklađivanje može ponavljati: izmena naloga, vraćanje u rad ili brisanje samo ispravlja stanje.
+   Boja = boja stavke naloga. Debljina lima = 0,4 mm za drvo dekor, inače 0,5 mm. */
+const magLoad={};let magRecT=null,magRecBusy=false,magRecAgain=false,magRecInfo=null;
+const MAG_NEED=["orders","prices","artikli","sastavnice","kretanja","settings"];
+function magRecSoon(){clearTimeout(magRecT);magRecT=setTimeout(magReconcile,1500)}
+const magHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
+function magWanted(){
+  const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[],noBom=new Set();let used=0;
+  if(!from)return{want,prob,noBom,used};
+  for(const o of orders){
+    if(String(o.date||"")<from)continue;
+    const segs=(o.segments&&o.segments.length)?o.segments:[{tip:"trapez",items:o.items||[]}];
+    for(const sg of segs){
+      const st=sg.status||(o.status==="u_radu"?"u_radu":"zavrsen");if(st!=="zavrsen")continue;
+      for(const it of (sg.items||[])){
+        if(!it||!String(it.vrsta||"").trim())continue;
+        const tip=it.tip||sg.tip||"trapez",p=prices.find(x=>nrm(x.naziv)===nrm(it.vrsta)&&(x.grupa||"trapez")===(sg.tip||tip))||prices.find(x=>nrm(x.naziv)===nrm(it.vrsta));
+        const bom=p&&magSast.find(x=>x.id===p.id);
+        if(!bom||!(bom.lines||[]).length){noBom.add(String(it.vrsta).trim());continue}
+        let q=Number.isFinite(Number(it.m2))&&it.m2!==""&&it.m2!=null?num(it.m2):rowM2({...it,tip});
+        if(!(q>0))continue;
+        for(const l of bom.lines){
+          const a=magArt.find(x=>x.id===l.artikal);if(!a){prob.push("Sastavnica „"+bom.naziv+"“ koristi obrisan artikal.");continue}
+          const boja=a.poBoji?String(it.boja||"").trim():"";
+          if(a.poBoji&&!boja){prob.push("Nalog "+o.no+"/"+o.year+": stavka „"+it.vrsta+"“ nema boju.");continue}
+          const deb=a.poDeb?magDefDeb(it.boja):"";
+          const per=l.mod==="deb"?(STEEL*magNum(deb)*magNum(l.razv)/(magNum(l.kor)||magNum(l.razv))):magNum(l.kol);
+          const kol=q*per;if(!(kol>0))continue;
+          const id="nl_"+oid(o)+"_"+a.id+"_"+magHash(boja+"|"+deb);
+          const w=want[id]||(want[id]={id,artikal:a.id,boja,deb,kol:0,nalogId:oid(o),nap:"Nalog "+o.no+"/"+o.year+" – automatski ("+(o.customer||"")+")"});
+          w.kol+=kol;used++;
+        }
+      }
+    }
+  }
+  Object.values(want).forEach(w=>w.kol=r3(w.kol));
+  return{want,prob:[...new Set(prob)],noBom,used};
+}
+async function magReconcile(){
+  if(!db||ROLE!=="vlasnik"||!MAG_NEED.every(k=>magLoad[k]))return;
+  if(magRecBusy){magRecAgain=true;return}
+  magRecBusy=true;
+  try{
+    const W=magWanted(),ex=magKret.filter(k=>k.auto==="nalog");let n=0;
+    if(!orders.length&&ex.length){magRecInfo={...W,msg:"Nalozi nisu učitani – preskačem usklađivanje."};return}
+    for(const w of Object.values(W.want)){
+      const e=ex.find(k=>k.id===w.id);
+      if(!e){await db.collection("kretanja").doc(w.id).set({artikal:w.artikal,boja:w.boja,deb:w.deb,datum:today(),tip:"izlaz",kol:-w.kol,nap:w.nap,auto:"nalog",nalogId:w.nalogId,ts:Date.now()});n++}
+      else if(Math.abs(magNum(e.kol)+w.kol)>0.0005||e.nap!==w.nap){await db.collection("kretanja").doc(w.id).set({...stripId(e),kol:-w.kol,nap:w.nap});n++}
+    }
+    for(const e of ex){if(!W.want[e.id]){await db.collection("kretanja").doc(e.id).delete();n++}}
+    magRecInfo={...W,changed:n};
+  }catch(x){magRecInfo={want:{},prob:[],noBom:new Set(),used:0,msg:"Usklađivanje nije uspelo: "+(x.message||x.code||"greška")}}
+  finally{magRecBusy=false;magRecShow();if(magRecAgain){magRecAgain=false;magRecSoon()}}
+}
+const stripId=({id,...d})=>d;
+function magRecShow(){
+  const e=$("saInfo");if(!e)return;const from=String((SET&&SET.mgAutoOd)||"");
+  if(document.activeElement!==$("saAutoOd"))$("saAutoOd").value=from;
+  if(!from){e.innerHTML='<span style="color:var(--mu)">Automatsko skidanje je isključeno.</span>';return}
+  const I=magRecInfo;if(!I){e.textContent="Usklađivanje…";return}
+  const cnt=magKret.filter(k=>k.auto==="nalog").length;
+  e.innerHTML=`Automatsko skidanje je uključeno od ${fmtDate(from)} Skinuto: <b>${cnt}</b> redova izlaza.`+(I.msg?` <span style="color:var(--rd,#c0392b)">${esc(I.msg)}</span>`:"")
+   +(I.noBom&&I.noBom.size?`<div style="color:#b9770e">⚠ Završene stavke bez sastavnice (ništa se ne skida): ${[...I.noBom].map(esc).join(", ")}.</div>`:"")
+   +(I.prob&&I.prob.length?`<div style="color:var(--rd,#c0392b)">⚠ ${I.prob.map(esc).join("<br>⚠ ")}</div>`:"");
+}
+(function(){
+  if(!$("saAutoSave"))return;
+  $("saAutoSave").onclick=async()=>{
+    const v=$("saAutoOd").value;
+    if(v&&!(await ask("Od datuma "+fmtDate(v)+" program će automatski skidati materijal sa završenih grupa naloga. Nastaviti?")))return;
+    try{await saveSet({mgAutoOd:v});magRecInfo=null;magRecShow();magRecSoon()}catch(x){$("saInfo").textContent="Čuvanje nije uspelo."}
   };
 })();
 /* ---------- početna ---------- */
@@ -2621,24 +2713,24 @@ initRole();
   try{db=await claude.use("db")}catch(e){db=null}
   if(!db){$("empty").textContent="Baza nije dostupna. Otvori aplikaciju prijavljen/a na svoj nalog.";$("btnNew").disabled=true;return}
   let t=setTimeout(()=>{$("empty").textContent="Baza ne odgovara. Osveži stranicu."},10000);
-  db.collection("orders").onSnapshot(s=>{setTimeout(homeUp,0);
+  db.collection("orders").onSnapshot(s=>{magLoad.orders=1;magRecSoon();setTimeout(homeUp,0);
     clearTimeout(t);
     orders=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);
     if(!cur)renderList();
     if(!$("prod").classList.contains("hide"))renderProd();
   },e=>{clearTimeout(t);$("empty").textContent="Greška baze: "+(e.message||e.code)});
-  db.collection("prices").onSnapshot(s=>{setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0)}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
+  db.collection("prices").onSnapshot(s=>{magLoad.prices=1;magRecSoon();setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0)}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
   db.collection("customers").onSnapshot(s=>{customers=s.docs.map(d=>({...d.data(),id:d.id}));fillCustList();if(!$("kup").classList.contains("hide")&&!kcur)renderKupci()},()=>{});
   db.collection("zaliha").onSnapshot(s=>{zaliha=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0)},()=>{});
-  db.collection("artikli").onSnapshot(s=>{magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("dobavljaci").onSnapshot(s=>{magDob=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("sastavnice").onSnapshot(s=>{magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("sastavnice").onSnapshot(s=>{magLoad.sastavnice=1;magRecSoon();magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("prijemnice").onSnapshot(s=>{magPrij=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("kretanja").onSnapshot(s=>{magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("nabavne").onSnapshot(s=>{setTimeout(homeUp,0);nabavne=s.docs.map(d=>({id:d.id,od:"",lim:0,filc:0,...d.data()}));if(!$("prod").classList.contains("hide")){renderNab();renderProd()}},()=>{});
   db.collection("otpremnice").onSnapshot(s=>{setTimeout(homeUp,0);otpr=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);refreshLocks();if(!$("olist").classList.contains("hide"))renderOL()},()=>{});
   db.collection("proformas").onSnapshot(s=>{setTimeout(homeUp,0);proformas=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);if(!$("plist").classList.contains("hide"))renderPL()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;applyGrupe();applyBoje();if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;magLoad.settings=1;magRecSoon();applyGrupe();applyBoje();if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});
 })();
 </script>
 </body>

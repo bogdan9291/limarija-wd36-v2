@@ -140,6 +140,8 @@
   <div id="magT_b" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
    <p style="font-size:12px;color:var(--mu);margin:0 0 10px">Za svaku stavku iz cenovnika odredi koji se materijal troši po jedinici proizvoda (jedinica iz cenovnika). Boja materijala se uzima sa naloga. Materijal biraš iz artikala u magacinu.</p>
+   <div class="row" style="align-items:flex-end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd,#e3e5ea)"><div style="width:200px"><label>Skidaj materijal sa naloga od datuma</label><input id="saAutoOd" type="date"></div><button id="saAutoSave">Sačuvaj</button><span style="font-size:12px;color:var(--mu);flex:1;min-width:220px">Prazno = isključeno. Materijal se skida za svaku grupu naloga u statusu „Završena“ (nalozi pre tog datuma se ne diraju) i ispravlja se sam ako nalog izmeniš, vratiš u rad ili obrišeš.</span></div>
+   <div id="saInfo" style="font-size:13px;margin-bottom:8px"></div>
    <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="saQ" placeholder="naziv stavke…"></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="saOnly" style="width:auto"> Samo sa sastavnicom</label></div>
    <div class="sc"><table><thead><tr><th>Stavka iz cenovnika</th><th>Jed.</th><th>Sastavnica</th></tr></thead><tbody id="saTb"></tbody></table></div>
    <div class="msg" id="saEmpty"></div>
@@ -328,6 +330,7 @@
 <script src="js/15-magacin.js"></script>
 <script src="js/16-prijemnice.js"></script>
 <script src="js/17-sastavnice.js"></script>
+<script src="js/18-skidanje.js"></script>
 <script src="js/11-pocetna-baza.js"></script>
 </body>
 </html>
