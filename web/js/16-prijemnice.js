@@ -1,7 +1,9 @@
 /* ---------- Prijemnice: ulaz robe u magacin (dokument kao otpremnica) ----------
    Svaka prijemnica je zaseban dokument u kolekciji "prijemnice". Broj dokumenta je broj sa dokumenta dobavljača.
    Pri čuvanju se u knjigu kretanja ("kretanja") upisuje po jedan ulaz za svaku stavku (prijemnicaId + redni broj). */
-let mcur=null,mdirty=false;
+let mcur=null,mdirty=false,mBase="";
+const mSnap=()=>mcur?JSON.stringify([mcur.dobavljacId||"",String(mcur.broj||"").trim(),mcur.datum||"",String(mcur.note||"").trim(),(mcur.lines||[]).map(l=>[l.art||"",l.boja||"",magDeb(l.deb),String(l.kol??"").trim(),String(l.cena??"").trim()]).filter(x=>x.some(Boolean))]):"";
+const mIsDirty=()=>!!mcur&&mdirty&&mSnap()!==mBase;
 const prId=()=>"p"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const prAmt=l=>Math.round(magNum(l.kol)*magNum(l.cena)*100)/100;
 const prTotal=()=>mcur.lines.reduce((t,l)=>t+prAmt(l),0);
@@ -26,7 +28,7 @@ function openPrij(p){
   $("mrDob").innerHTML=`<option value="">${magDob.length?"— izaberi dobavljača —":"— nema dobavljača: dodaj ga u Magacin › Dobavljači —"}</option>`+magDob.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"sr-Latn")).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   $("mrDob").value=mcur.dobavljacId||"";if($("mrDob").value!==(mcur.dobavljacId||""))$("mrDob").value="";
   $("mrDel").classList.toggle("hide",!!mcur._new);$("mrStatus").textContent="";
-  show("mv");renderPrijEd();window.scrollTo(0,0);
+  show("mv");renderPrijEd();mBase=mSnap();window.scrollTo(0,0);
 }
 function prLine(l,i){
   const a=magArt.find(x=>x.id===l.art),amt=prAmt(l);
@@ -59,6 +61,7 @@ function prSheet(){
 }
 
 function prInit(){
+  new MutationObserver(()=>{const e=$("mrStatus"),t=e.textContent;e.style.color=t&&!/^Sačuvano/.test(t)?"var(--rd,#c0392b)":"var(--mu)";e.style.fontWeight=t&&!/^Sačuvano/.test(t)?"700":"";if(t&&!/^Sačuvano/.test(t))e.scrollIntoView({block:"nearest"})}).observe($("mrStatus"),{childList:true,characterData:true,subtree:true});
   $("prq").oninput=$("prfy").onchange=$("prfm").onchange=renderPrij;
   $("prNew").onclick=()=>openPrij({_new:true,datum:today(),lines:[]});
   $("prtb").addEventListener("click",async e=>{
@@ -118,7 +121,7 @@ async function prSave(){
     for(let i=0;i<lines.length;i++){const l=lines[i],kid=id+"_"+i;keep.add(kid);
       await db.collection("kretanja").doc(kid).set({artikal:l.artikal,boja:l.boja,deb:l.deb||"",datum:doc.datum,tip:"ulaz",kol:l.kolicina,vred:l.iznos,dobavljacId:dob.id,dobavljac:dob.name,dok:broj,nap:"",prijemnicaId:id,ts:base+i})}
     for(const k of magKret.filter(k=>k.prijemnicaId===id&&!keep.has(k.id)))await db.collection("kretanja").doc(k.id).delete();
-    mcur.id=id;mcur._new=false;mdirty=false;mcur.dobavljac=dob.name;$("mrDel").classList.remove("hide");S.textContent="Sačuvano ✓ – stanje magacina je ažurirano.";
+    mcur.id=id;mcur._new=false;mdirty=false;mBase=mSnap();mcur.dobavljac=dob.name;$("mrDel").classList.remove("hide");S.textContent="Sačuvano ✓ – stanje magacina je ažurirano.";
   }catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata")}
 }
 prInit();

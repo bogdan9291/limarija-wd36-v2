@@ -35,7 +35,7 @@ function show(t){
 }
 async function goTab(t){
   if((ROLE_DENY[ROLE]||[]).includes(t))return;
-  if(((cur&&dirty)||(pcur&&pdirty)||(ocur&&odirty)||(typeof mcur!=="undefined"&&mcur&&mdirty))&&!(await ask("Ima nesačuvanih izmena. Napustiti?")))return;
+  if(((cur&&dirty)||(pcur&&pdirty)||(ocur&&odirty)||(typeof mIsDirty==="function"&&mIsDirty()))&&!(await ask("Ima nesačuvanih izmena. Napustiti?")))return;
   cur=null;dirty=false;pcur=null;pdirty=false;ocur=null;odirty=false;if(typeof mcur!=="undefined"){mcur=null;mdirty=false}$("view").appendChild($("sheetbox"));show(t);
 }
 $("tabH").onclick=()=>goTab("h");$("tabN").onclick=()=>goTab("n");$("tabP").onclick=()=>goTab("pl");$("tabC").onclick=()=>goTab("c");$("tabO").onclick=()=>goTab("ol");$("tabR").onclick=()=>goTab("r");$("tabS").onclick=()=>goTab("s");$("tabK").onclick=()=>goTab("k");$("tabM").onclick=()=>goTab("m");
