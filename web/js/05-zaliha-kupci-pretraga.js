@@ -16,17 +16,7 @@ $("btnCopy").onclick=()=>{syncHead();copyOrder(cur)};
 $("pCopy").onclick=()=>copyPro(pcur);
 /* ---------- zaliha ---------- */
 let zaliha=[];
-function stockOf(tip){
-  const e=zaliha.filter(z=>z.tip===tip&&z.datum);if(!e.length)return null;
-  const start=e.map(z=>z.datum).sort()[0],ulaz=r2(e.reduce((t,z)=>t+num(z.kolicina),0));let use=0;
-  orders.forEach(o=>{if(String(o.date||"")<start)return;
-    (o.items||[]).forEach(i=>{if(kindOf(i.tip||"trapez")!=="trapez"||(i.jm||"m²")!=="m²")return;const m=num(i.m2);if(tip==="lim")use+=m;else if(/filc/i.test(i.vrsta))use+=m*filcK(i.vrsta)});
-    });
-  use=r2(use*(1+(tip==="lim"?skPct():skPctF())/100));return{start,ulaz,use,left:r2(ulaz-use)};
-}
 function renderStock(){
-  if(document.activeElement!==$("skPct"))$("skPct").value=String(skPct()).replace(".",",");
-  if(document.activeElement!==$("skPctF"))$("skPctF").value=String(skPctF()).replace(".",",");
   const T={lim:"Lim",filc:"Filc"},M=["lim","filc"].map(t=>({t,m:magMat(t)}));
   $("zKpi").innerHTML=M.map(({t,m})=>{
     if(!m.arts.length)return `<div class="kpi"><span>${T[t]} – na stanju</span><b>–</b><small>Nema artikla „${T[t]}“ u Magacinu</small></div>`;
@@ -37,8 +27,6 @@ function renderStock(){
   $("zempty").textContent=rows.length?"":"Nema stanja za lim i filc u Magacinu.";
   $("zNote").textContent=(SET&&SET.mgAutoOd)?"Stanje se vodi u Magacinu: ulaz preko prijemnica i popisa, a utrošak se skida automatski sa završenih naloga (od "+fmtDate(SET.mgAutoOd)+").":"Stanje se vodi u Magacinu. Automatsko skidanje sa naloga je isključeno – uključi ga u Magacin › Sastavnice.";
 }
-$("skPctF").onchange=async()=>{try{await saveSet({skartPctF:Math.max(0,num($("skPctF").value))});$("skStatus").textContent="Sačuvano ✓";renderProd()}catch(e){$("skStatus").textContent="Greška pri čuvanju"}};
-$("skPct").onchange=async()=>{try{await saveSet({skartPct:Math.max(0,num($("skPct").value))});$("skStatus").textContent="Sačuvano ✓";renderProd()}catch(e){$("skStatus").textContent="Greška pri čuvanju"}};
 /* ---------- uloge ---------- */
 let ROLE="vlasnik";
 const ROLE_TXT={radnik:"Radnik – bez cena i finansija",pregled:"Samo pregled"};

@@ -31,7 +31,7 @@ function show(t){
   $("btnNew").classList.toggle("hide",t!=="n");
   $("ptitle").textContent=pm?"Predračuni":{h:"Početna",n:"Nalozi",o:"Nalozi",pl:"Predračuni",pv:"Predračuni",c:"Cenovnik",ol:"Otpremnice",ov:"Otpremnice",r:"Proizvodnja",s:"Podešavanja",k:"Kupci",m:"Magacin",mv:"Magacin",pp:"Magacin"}[t]||"";
   const tab=pm?"tabP":{h:"tabH",n:"tabN",o:"tabN",pl:"tabP",pv:"tabP",c:"tabC",ol:"tabO",ov:"tabO",r:"tabR",s:"tabS",k:"tabK",m:"tabM",mv:"tabM",pp:"tabM"}[t];["tabH","tabN","tabP","tabC","tabO","tabR","tabS","tabK","tabM"].forEach(id=>$(id).classList.toggle("on",id===tab));
-  if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderNab();renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
+  if(t==="n")renderList();if(t==="pl")renderPL();if(t==="h")renderHome();if(t==="ol")renderOL();if(t==="r"){renderProd()}if(t==="c")renderPrices();if(t==="k")showKupci();if(t==="m")renderMag();if(t==="s"){$("setLock").checked=lockOn;bkInfo()}
 }
 async function goTab(t){
   if((ROLE_DENY[ROLE]||[]).includes(t))return;
