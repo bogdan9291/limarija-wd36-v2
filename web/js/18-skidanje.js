@@ -26,7 +26,8 @@ function magWanted(){
           const a=magArt.find(x=>x.id===l.artikal);if(!a){prob.push("Sastavnica „"+bom.naziv+"“ koristi obrisan artikal.");continue}
           const boja=a.poBoji?String(it.boja||"").trim():"";
           if(a.poBoji&&!boja){prob.push("Nalog "+o.no+"/"+o.year+": stavka „"+it.vrsta+"“ nema boju.");continue}
-          const deb=a.poDeb?magDefDeb(it.boja):"";
+          const deb=a.poDeb?(l.mod==="deb"?magDefDeb(it.boja):magDeb(l.deb)):"";
+          if(a.poDeb&&!deb){prob.push("Sastavnica „"+bom.naziv+"“: za materijal „"+a.naziv+"“ nije izabrana "+magVar(a).naz.toLowerCase()+".");continue}
           const per=l.mod==="deb"?(STEEL*magNum(deb)*magNum(l.razv)/(magNum(l.kor)||magNum(l.razv))):magNum(l.kol);
           const kol=q*per;if(!(kol>0))continue;
           const id="nl_"+oid(o)+"_"+a.id+"_"+magHash(boja+"|"+deb);
