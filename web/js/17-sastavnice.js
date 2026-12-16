@@ -27,7 +27,7 @@ function renderSast(){
 }
 function saLineRow(l){
   const g=magGroupsAll().map(x=>x.k),as=magSorted();
-  const o=`<option value="">— izaberi materijal —</option>`+g.map(k=>{const L=as.filter(a=>a.grupa===k);return L.length?`<optgroup label="${esc(magGName(k))}">${L.map(a=>`<option value="${esc(a.id)}"${a.id===l.artikal?" selected":""}>${esc(a.naziv)}</option>`).join("")}</optgroup>`:""}).join("");
+  const o=`<option value="">— izaberi materijal —</option>`+g.map(k=>{const L=as.filter(a=>a.grupa===k&&(magTracked(a)||a.id===l.artikal));return L.length?`<optgroup label="${esc(magGName(k))}">${L.map(a=>`<option value="${esc(a.id)}"${a.id===l.artikal?" selected":""}>${esc(a.naziv)}</option>`).join("")}</optgroup>`:""}).join("");
   const a=magArt.find(x=>x.id===l.artikal),dm=a&&a.poDeb&&a.jm==="kg"&&l.mod==="deb";
   const modSel=a&&a.poDeb&&a.jm==="kg"?`<select data-sf="mod" style="width:190px;margin-top:6px"><option value="fix"${dm?"":" selected"}>Fiksna količina</option><option value="deb"${dm?" selected":""}>Po debljini lima</option></select>`:"";
   const vs=a&&a.poDeb&&!dm?`<div style="margin-top:8px"><label>${magVar(a).naz} (${magVar(a).jed})</label><select data-sf="deb" style="width:130px"><option value="">— izaberi —</option>${magDebOpts([l.deb],a).map(d=>`<option value="${d}"${magDeb(l.deb)===d?" selected":""}>${debTxt(d)} ${magVar(a).jed}</option>`).join("")}</select></div>`:"";

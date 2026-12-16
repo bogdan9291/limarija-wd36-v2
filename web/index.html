@@ -37,7 +37,8 @@
  <div class="row" style="margin-bottom:10px"><div style="flex:1;min-width:180px"><input id="pq" placeholder="Pretraga (broj, kupac, radni nalog, PIB)…"></div><div style="width:120px"><select id="pfy"></select></div><div style="width:170px"><select id="pfm"></select></div></div><div class="sc"><table><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th>Radni nalog</th><th class="n">Ukupno (RSD)</th><th></th></tr></thead><tbody id="pltb"></tbody></table></div><div class="msg" id="plempty"></div><div class="row" style="justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mu)"><span id="plcnt"></span><span id="plsum"></span></div></div></div>
 
  <div id="cen" class="hide"><div class="card">
-    <div class="row" style="margin-bottom:12px"><input id="gNewName" placeholder="Naziv nove grupe (npr. Ravni lim)" style="max-width:300px" aria-label="Naziv nove grupe"><button class="p" id="gAdd">+ Nova grupa</button><span id="gMsg" style="font-size:13px;font-weight:600;color:var(--mu)"></span></div>
+    
+    <p style="font-size:12px;color:var(--mu);margin:0 0 10px">Artikli se dodaju u <b>Magacinu › Artikli</b> (kvačica „Prodaje se“) i ovde se pojavljuju sami. Nove grupe i dupliranje se rade u Magacinu; ovde menjaš samo cene.</p>
     <div id="ptb"></div>
   <div class="msg" id="pempty"></div>
   <div class="row"><button id="btnCenPdf">Preuzmi PDF</button><button id="btnCenPrint">Štampaj</button><span id="cstatus" style="color:var(--mu);font-size:13px"></span></div>
@@ -107,10 +108,16 @@
    <div class="card">
     <div class="grid" id="magKpi"></div>
     <div id="magWarn"></div>
-    <div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="magQ" placeholder="naziv ili boja…"></div><div style="width:240px"><label>Grupa</label><select id="magG"></select></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="magVal" style="width:auto"> Prikaži vrednost</label></div>
+    <div class="row" style="margin-top:12px;align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="magQ" placeholder="naziv ili boja…"></div><div style="width:240px"><label>Grupa</label><select id="magG"></select></div><label style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="magVal" style="width:auto"> Prikaži vrednost</label><button id="magPopBtn">Popisna lista (PDF / štampa)</button></div>
     <div class="sc"><table><thead id="magTh"></thead><tbody id="magTb"></tbody></table></div>
     <div class="msg" id="magEmpty"></div>
     <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Klikni na red da vidiš karticu (sva kretanja). Vrednost izlaza računa se po prosečnoj ponderisanoj nabavnoj ceni, bez PDV. Artikli koji se vode po bojama imaju zaseban red za svaku boju.</p>
+   </div>
+   <div class="card hide" id="magPop">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>Popisna lista</b><button id="magPopClose">Zatvori</button></div>
+    <div class="row" style="align-items:center;gap:16px;margin-bottom:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="popBlank" checked style="width:auto"> Prazna kolona „Prebrojano“</label><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="popPrice" checked style="width:auto"> Dodaj artikle iz cenovnika koji još nisu u magacinu</label></div>
+    <div class="row bar"><button class="p" id="popPdf">Preuzmi PDF</button><button id="popPrint">Štampaj</button><span id="popStatus" style="font-size:13px;color:var(--mu)"></span></div>
+    <div id="magPopBox"></div>
    </div>
    <div class="card hide" id="magCard">
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><b id="magCardT"></b><button id="magCardClose">Zatvori</button></div>
@@ -126,17 +133,17 @@
   </div></div>
   <div id="magT_i" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Izlaz, škart, popis i korekcije</div>
-   <div class="row" style="align-items:flex-end"><div style="width:130px"><label>Datum</label><input id="mpDat" type="date"></div><div style="width:190px"><label>Vrsta promene</label><select id="mpTip"></select></div><div style="flex:1;min-width:200px"><label>Artikal</label><select id="mpArt"></select></div><div style="width:150px"><label>Boja</label><select id="mpBoja"></select></div><div style="width:130px"><label id="mpDebL">Debljina</label><select id="mpDeb"></select></div></div>
+   <div class="row" style="align-items:flex-end"><div style="width:130px"><label>Datum</label><input id="mpDat" type="date"></div><div style="width:190px"><label>Vrsta promene</label><select id="mpTip"></select></div><div style="flex:1;min-width:200px"><label>Artikal</label><select id="mpArt"></select></div><label id="mpNewBojW" class="hide" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="mpNewBoj" style="width:auto"> Vodi po bojama</label><div style="width:150px"><label>Boja</label><select id="mpBoja"></select></div><div style="width:130px"><label id="mpDebL">Debljina</label><select id="mpDeb"></select></div></div>
    <div class="row" style="align-items:flex-end;margin-top:8px"><div style="width:190px"><label id="mpKolL">Količina</label><input id="mpKol" inputmode="decimal"></div><div style="flex:1;min-width:200px"><label>Napomena / razlog</label><input id="mpNap"></div><button class="p" id="mpSave">Sačuvaj</button></div>
-   <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Ako stanje pređe u minus, program samo upozorava – unos se čuva. Kod popisa upiši stvarno prebrojano stanje, a razlika se sama evidentira.</p>
+   <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Ako stanje pređe u minus, program samo upozorava – unos se čuva. Kod popisa upiši stvarno prebrojano stanje, a razlika se sama evidentira. U listi artikala nalaze se i stavke iz cenovnika koje još nisu u magacinu – izaberi ih za početno stanje, pa se artikal sam otvara u magacinu.</p>
   </div></div>
   <div id="magT_a" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Artikli</div>
    <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:200px"><label>Naziv</label><input id="maNaz" placeholder="npr. Lim 0,45 mm – rolna"></div><div style="width:220px"><label>Grupa</label><select id="maGr"></select></div><div style="width:90px"><label>Jedinica</label><select id="maJm"></select></div><div style="width:100px"><label>Minimum</label><input id="maMin" inputmode="decimal"></div></div>
-   <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px">Varijanta: <select id="maVar" style="width:170px"><option value="">bez varijante</option><option value="mm">Debljina (mm) – lim</option><option value="g/m²">Gramaža (g/m²) – filc</option></select></label><button class="p" id="maAdd">+ Novi artikal</button></div>
+   <div class="row" style="align-items:center;margin-top:8px"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="maBoj" checked style="width:auto"> Vodi po bojama</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px">Varijanta: <select id="maVar" style="width:170px"><option value="">bez varijante</option><option value="mm">Debljina (mm) – lim</option><option value="g/m²">Gramaža (g/m²) – filc</option></select></label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maProd" style="width:auto"> Prodaje se (ide u cenovnik)</label><label style="display:flex;gap:6px;align-items:center;margin:0 12px"><input type="checkbox" id="maZal" checked style="width:auto"> Vodi stanje (popis)</label><button class="p" id="maAdd">+ Novi artikal</button></div>
    <p style="font-size:12px;color:var(--mu);margin:6px 0 0">Ne pravi poseban artikal za svaku boju ili debljinu. Napravi jedan artikal (npr. „Rolna 1250 mm“) sa kvačicom „Vodi po bojama“ i izabranom varijantom (debljina za lim, gramaža za filc): boja, debljina i gramaža se biraju na prijemnici, a stanje se vodi zasebno za svaku boju i debljinu. U sastavnici biraš taj isti artikal, a boja se uzima tek sa naloga.</p>
-   <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala (pored grupa iz cenovnika)</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
-   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Grupa</th><th>Jed.</th><th>Po bojama</th><th>Debljina / gramaža</th><th>Minimum</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
+   <div class="row" style="align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px solid var(--bd,#e3e5ea)"><div style="width:260px"><label>Nova grupa artikala</label><input id="maNG" placeholder="npr. Lim u rolni"></div><button id="maImport" title="Pravi artikle u magacinu od stavki koje već postoje u cenovniku">Uvezi stavke iz cenovnika</button><button id="maNGAdd">+ Dodaj grupu</button><span id="maNGL" style="font-size:12px;color:var(--mu)"></span></div>
+   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Naziv</th><th>Jed.</th><th>Po bojama</th><th>Debljina / gramaža</th><th>Minimum</th><th>Prodaje se</th><th>Vodi stanje</th><th></th></tr></thead><tbody id="maTb"></tbody></table></div>
   </div></div>
   <div id="magT_b" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
@@ -333,6 +340,7 @@
 <script src="js/16-prijemnice.js"></script>
 <script src="js/17-sastavnice.js"></script>
 <script src="js/18-skidanje.js"></script>
+<script src="js/19-popis.js"></script>
 <script src="js/11-pocetna-baza.js"></script>
 </body>
 </html>
