@@ -48,7 +48,7 @@ function renderHome(){
   if(miss.size)W.push(`Nema cene u cenovniku za: ${[...miss].map(esc).join(", ")}.`);
   if(!nabFor(ym))W.push("Nema nabavne cene lima i filca za tekući mesec – bruto zarada nije tačna (tab Proizvodnja).");
   {const lb=SET.lastBackup?(t0-new Date(SET.lastBackup))/864e5:null;if(lb==null||lb>7)W.push(lb==null?"Još nije napravljena rezervna kopija podataka (tab Podešavanja).":"Rezervna kopija je stara "+Math.floor(lb)+" dana (tab Podešavanja).")}
-  ["lim","filc"].forEach(t=>{const st=stockOf(t),mn=num(t==="lim"?SET.minLim:SET.minFilc);if(st&&mn>0&&st.left<mn)W.push(`Zaliha ${t==="lim"?"lima":"filca"} je ispod minimuma (${fmt(st.left)} m²) – vreme je za porudžbinu.`)});
+  ["lim","filc"].forEach(t=>{const m=magMat(t);if(m.arts.length&&m.min>0&&m.kol<m.min)W.push(`Zaliha ${t==="lim"?"lima":"filca"} je ispod minimuma (${fmt(m.kol)} ${m.jed}) – vreme je za porudžbinu.`)});
   const old=inWork.filter(o=>(t0-new Date(o.date))/864e5>14).length;
   if(old)W.push(`${old} ${old===1?"nalog je":"naloga je"} u radu duže od 14 dana.`);
   const warn=W.length?`<div class="card"><div class="hs">Upozorenja</div>${W.map(w=>`<div class="wr">⚠ ${w}</div>`).join("")}</div>`:"";
@@ -100,12 +100,12 @@ initRole();
   db.collection("prices").onSnapshot(s=>{magLoad.prices=1;magRecSoon();setTimeout(homeUp,0);prices=s.docs.map(d=>{const x=d.data()||{};return{id:d.id,naziv:x.naziv??x.vrsta??"",grupa:x.grupa||"trapez",jm:x.jm??"m²",vele:+(x.vele??x.cena??0),artikal:x.artikal||""}});if(!$("cen").classList.contains("hide"))renderPrices();if(cur&&!$("view").classList.contains("hide")&&!$("segs").contains(document.activeElement))renderItems()},()=>{});
   db.collection("customers").onSnapshot(s=>{customers=s.docs.map(d=>({...d.data(),id:d.id}));fillCustList();if(!$("kup").classList.contains("hide")&&!kcur)renderKupci()},()=>{});
   db.collection("zaliha").onSnapshot(s=>{zaliha=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0)},()=>{});
-  db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("cen").classList.contains("hide"))renderPrices();if(!window.magHold&&!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("artikli").onSnapshot(s=>{magLoad.artikli=1;magRecSoon();magArt=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();if(!$("cen").classList.contains("hide"))renderPrices();if(!window.magHold&&!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("dobavljaci").onSnapshot(s=>{magDob=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("sastavnice").onSnapshot(s=>{magLoad.sastavnice=1;magRecSoon();magSast=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("popisi").onSnapshot(s=>{magPopisi=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("prijemnice").onSnapshot(s=>{magPrij=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
-  db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
+  db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0);if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("nabavne").onSnapshot(s=>{setTimeout(homeUp,0);nabavne=s.docs.map(d=>({id:d.id,od:"",lim:0,filc:0,...d.data()}));if(!$("prod").classList.contains("hide")){renderNab();renderProd()}},()=>{});
   db.collection("otpremnice").onSnapshot(s=>{setTimeout(homeUp,0);otpr=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);refreshLocks();if(!$("olist").classList.contains("hide"))renderOL()},()=>{});
   db.collection("proformas").onSnapshot(s=>{setTimeout(homeUp,0);proformas=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);if(!$("plist").classList.contains("hide"))renderPL()},()=>{});

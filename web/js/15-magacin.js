@@ -62,6 +62,12 @@ function magCalc(){
   return by;
 }
 let magBy={};
+/* zaliha lima (kg) i filca (m²) iz magacina za Proizvodnju / početnu */
+function magMat(t){
+  const arts=magArt.filter(a=>magTracked(a)&&(t==="filc"?/filc/i.test(a.naziv):(a.jm==="kg"&&/lim|rolna/i.test(a.naziv))));
+  const by=magCalc(),rows=Object.values(by).filter(s=>arts.some(a=>a.id===s.a.id)).sort((x,y)=>String(x.a.naziv).localeCompare(String(y.a.naziv),"sr-Latn")||String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0));
+  return{arts,rows,kol:r3(rows.reduce((t,s)=>t+s.kol,0)),min:r3(arts.reduce((t,a)=>t+magNum(a.min),0)),jed:arts[0]?arts[0].jm:(t==="filc"?"m²":"kg")};
+}
 function magStatus(t,bad){const e=$("magStatus");if(e){e.textContent=t||"";e.style.color=bad?"var(--rd,#c0392b)":"var(--mu)"}}
 function magTabSet(t){magTab=t;["s","u","p","i","a","d","b"].forEach(k=>{$("magT_"+k).classList.toggle("hide",k!==t);const b=document.querySelector('#magTabs [data-mt="'+k+'"]');if(b)b.classList.toggle("on",k===t)})}
 const magSorted=()=>magArt.slice().sort((a,b)=>String(a.naziv).localeCompare(String(b.naziv),"sr-Latn"));
@@ -157,6 +163,7 @@ function magInit(){
   $("magVal").onchange=()=>{magVal=$("magVal").checked;renderMag()};
   $("maOpenAll").onclick=()=>{magClosedA.clear();magSaveClosedA();renderMag()};
   $("maCloseAll").onclick=()=>{magGroupsAll().forEach(g=>magClosedA.add(g.k));magSaveClosedA();renderMag()};
+  if($("zOpenMag"))$("zOpenMag").onclick=()=>{goTab("m");magTabSet("s")};
   $("magOpenAll").onclick=()=>{magClosed.clear();magSaveClosed();renderMag()};
   $("magCloseAll").onclick=()=>{magGroups().forEach(g=>magClosed.add(g.k));Object.values(magBy).forEach(s=>magClosed.add(s.a.grupa));magSaveClosed();renderMag()};
   $("magQ").oninput=()=>{magQ=$("magQ").value;renderMag()};
