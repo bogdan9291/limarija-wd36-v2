@@ -118,7 +118,7 @@ function xlsxBuild(rows,widths,sheetName){
 function popisXlsRows(d,R){
   const B=v=>({v,b:true}),out=[[B("Limarija WD-36 – Popisna lista")],["Broj popisa",d.broj||""],["Datum popisa",fmtDate(d.datum)]];
   if(d.note)out.push(["Napomena",d.note]);
-  out.push([],[B("#"),B("Grupa"),B("Artikal"),B("Boja"),B("Debljina / gramaža"),B("Jed."),B("Knjižno stanje"),B("Prebrojano"),B("Razlika")]);
+  out.push([],[B("#"),B("Grupa"),B("Artikal"),B("Boja"),B("Debljina"),B("Jed."),B("Knjižno stanje"),B("Prebrojano"),B("Razlika")]);
   const gs=magGroupsAll().map(g=>g.k);[...new Set(R.map(r=>r.g))].forEach(k=>{if(!gs.includes(k))gs.push(k)});let n=0;
   gs.forEach(k=>R.filter(r=>r.g===k).forEach(r=>{out.push([++n,magGName(k),r.naziv,r.boja,r.dtxt,r.jm,r.pre==null?"":r.pre,r.bro==null?"":r.bro,r.pre!=null&&r.bro!=null?r3(r.bro-r.pre):""])}));
   return out;
@@ -189,7 +189,7 @@ function popisInit(){
   $("ppLines").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr||(f!=="kol"&&f!=="deb"))return;
     const l=qcur.lines[+tr.dataset.i];l[f]=f==="deb"?magDeb(e.target.value):e.target.value;if(f==="deb")l.debMan=1;qdirty=true;qUpdRow(tr);popisSheet()});
   $("ppLines").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const l=qcur.lines[+tr.dataset.i];qdirty=true;
-    if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?(magVar(a).jed==="mm"?magDefDeb(""):"95"):"";renderPopisEd()}
+    if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?magDefDeb(""):"";renderPopisEd()}
     else if(f==="boja"){l.boja=e.target.value;const a=magArt.find(x=>x.id===l.art);if(a&&a.poDeb&&magVar(a).jed==="mm"&&!l.debMan)l.deb=magDefDeb(l.boja);renderPopisEd()}});
   $("ppLines").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;qcur.lines.splice(+b.dataset.del,1);if(!qcur.lines.length)qcur.lines=[qNewLine()];qdirty=true;renderPopisEd()});
   $("ppAdd").onclick=()=>{qcur.lines.push(qNewLine());qdirty=true;renderPopisEd()};
@@ -201,7 +201,7 @@ function popisInit(){
       const add=(b,d)=>{const k=magKey(a.id,b,d);if(have.has(k))return;have.add(k);qcur.lines.push({art:a.id,boja:b,deb:d,debMan:d?1:0,kol:""});n++};
       if(vs.length)vs.sort((x,y)=>String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0)).forEach(s=>add(s.boja,s.deb));
       else if(!(a.poBoji||a.poDeb))add("","");
-      else if(!qcur.lines.some(l=>l.art===a.id))qcur.lines.push({art:a.id,boja:"",deb:a.poDeb?(magVar(a).jed==="mm"?magDefDeb(""):"95"):"",kol:""}),n++;
+      else if(!qcur.lines.some(l=>l.art===a.id))qcur.lines.push({art:a.id,boja:"",deb:a.poDeb?magDefDeb(""):"",kol:""}),n++;
     }));
     if(!qcur.lines.length)qcur.lines=[qNewLine()];qdirty=true;renderPopisEd();$("ppStatus").textContent=n?"Dodato "+n+" stavki – upiši prebrojane količine.":"Nema novih artikala za dodavanje.";
   };
