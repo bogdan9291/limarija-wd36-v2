@@ -73,7 +73,7 @@ function magTabSet(t){magTab=t;["s","u","p","i","a","d","b","o"].forEach(k=>{$("
 const magSorted=()=>magArt.slice().sort((a,b)=>String(a.naziv).localeCompare(String(b.naziv),"sr-Latn"));
 
 function renderMag(){
-  if(!$("mag"))return;magBy=magCalc();if(typeof renderPor==="function")renderPor();
+  if(!$("mag"))return;magBy=magCalc();if(typeof renderPor==="function")renderPor();renderHist();
   const states=Object.values(magBy).filter(s=>magTracked(s.a)).sort((x,y)=>String(x.a.naziv).localeCompare(String(y.a.naziv),"sr-Latn")||String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0));
   const toks=fold(magQ).split(/\s+/).filter(Boolean);
   const L=states.filter(s=>(!magG||s.a.grupa===magG)&&(!toks.length||toks.every(t=>fold(s.a.naziv+" "+s.boja+" "+debTxt(s.deb)).includes(t))));
@@ -326,3 +326,23 @@ function magInit(){
   dFill({});
 }
 magInit();
+
+/* Istorija ručnih unosa (izlaz, škart, korekcija) sa brisanjem */
+function renderHist(){
+  const tb=$("hiTb");if(!tb)return;const f=$("hiTip").value;
+  const L=magKret.filter(k=>!k.auto&&!k.prijemnicaId&&!k.popisId&&(k.tip==="izlaz"||k.tip==="skart"||k.tip==="korekcija")&&(!f||k.tip===f))
+    .sort((x,y)=>String(y.datum).localeCompare(String(x.datum))||(y.ts||0)-(x.ts||0));
+  $("hiEmpty").textContent=L.length?"":"Nema unosa.";
+  tb.innerHTML=L.slice(0,300).map(k=>{const a=magArt.find(x=>x.id===k.artikal);const d=k.deb?magDeb(k.deb):"";
+    const nm=a?[a.naziv,k.boja,d?magVTxt(a,d):""].filter(Boolean).join(" · "):"(obrisan artikal)";const q=magNum(k.kol);
+    return `<tr><td>${fmtDate(k.datum)}</td><td>${MAG_T[k.tip]||esc(k.tip)}</td><td>${esc(nm)}</td><td class="n" style="${q<0?"color:var(--rd,#c0392b)":""}">${q>0?"+":""}${magQty(q)} ${esc(a?a.jm:"")}</td><td>${esc(k.nap||"")}</td><td><button class="d" data-hidel="${esc(k.id)}" title="Obriši unos">✕</button></td></tr>`}).join("");
+}
+(function(){
+  if(!$("hiTb"))return;
+  $("hiTip").onchange=renderHist;
+  $("hiTb").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-hidel]");if(!b)return;const k=magKret.find(x=>x.id===b.dataset.hidel);if(!k)return;
+    if(!(await ask("Obrisati unos ("+(MAG_T[k.tip]||k.tip).toLowerCase()+" "+fmtDate(k.datum)+")? Stanje artikla će se vratiti na ranije.","Obriši")))return;
+    try{await db.collection("kretanja").doc(k.id).delete();magStatus("Unos obrisan ✓")}catch(x){magStatus("Brisanje nije uspelo.",1)}
+  });
+})();

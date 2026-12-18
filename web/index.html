@@ -143,6 +143,11 @@
    <div class="row" style="align-items:flex-end"><div style="width:130px"><label>Datum</label><input id="mpDat" type="date"></div><div style="width:190px"><label>Vrsta promene</label><select id="mpTip"></select></div><div style="flex:1;min-width:200px"><label>Artikal</label><select id="mpArt"></select></div><label id="mpNewBojW" class="hide" style="display:flex;gap:6px;align-items:center;margin:0 0 8px"><input type="checkbox" id="mpNewBoj" style="width:auto"> Vodi po bojama</label><div style="width:150px"><label>Boja</label><select id="mpBoja"></select></div><div style="width:130px"><label id="mpDebL">Debljina</label><select id="mpDeb"></select></div></div>
    <div class="row" style="align-items:flex-end;margin-top:8px"><div style="width:190px"><label id="mpKolL">Količina</label><input id="mpKol" inputmode="decimal"></div><div style="flex:1;min-width:200px"><label>Napomena / razlog</label><input id="mpNap"></div><button class="p" id="mpSave">Sačuvaj</button></div>
    <p style="font-size:12px;color:var(--mu);margin:8px 0 0">Ako stanje pređe u minus, program samo upozorava – unos se čuva. Kod popisa upiši stvarno prebrojano stanje, a razlika se sama evidentira. U listi artikala nalaze se i stavke iz cenovnika koje još nisu u magacinu – izaberi ih za početno stanje, pa se artikal sam otvara u magacinu.</p>
+  </div>
+  <div class="card" style="margin-top:12px">
+   <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px"><div class="stl" style="margin:0">Istorija unosa</div><div style="width:190px"><select id="hiTip"><option value="">Sve vrste</option><option value="izlaz">Izlaz</option><option value="skart">Škart / lom</option><option value="korekcija">Korekcija</option></select></div></div>
+   <div class="sc"><table><thead><tr><th>Datum</th><th>Vrsta</th><th>Artikal</th><th class="n">Količina</th><th>Napomena</th><th></th></tr></thead><tbody id="hiTb"></tbody></table></div>
+   <div class="msg" id="hiEmpty"></div>
   </div></div>
   <div id="magT_a" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Artikli</div>
