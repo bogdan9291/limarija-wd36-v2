@@ -80,7 +80,7 @@ function prInit(){
   $("mrLines").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr||(f!=="kol"&&f!=="cena"&&f!=="deb"))return;
     const l=mcur.lines[+tr.dataset.i];l[f]=f==="deb"?magDeb(e.target.value):e.target.value;if(f==="deb")l.debMan=1;mdirty=true;const a=prAmt(l);tr.querySelector("[data-am]").textContent=a?mR(a):"";prSheet()});
   $("mrLines").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const l=mcur.lines[+tr.dataset.i];mdirty=true;
-    if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?(magVar(a).jed==="mm"?magDefDeb(""):"95"):"";renderPrijEd()}else if(f==="boja"){l.boja=e.target.value;const a=magArt.find(x=>x.id===l.art);if(a&&a.poDeb&&magVar(a).jed==="mm"&&!l.debMan){l.deb=magDefDeb(l.boja);renderPrijEd()}else prSheet()}});
+    if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?magDefDeb(""):"";renderPrijEd()}else if(f==="boja"){l.boja=e.target.value;const a=magArt.find(x=>x.id===l.art);if(a&&a.poDeb&&magVar(a).jed==="mm"&&!l.debMan){l.deb=magDefDeb(l.boja);renderPrijEd()}else prSheet()}});
   $("mrLines").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;mcur.lines.splice(+b.dataset.del,1);if(!mcur.lines.length)mcur.lines=[{art:"",boja:"",deb:"",kol:"",cena:""}];mdirty=true;renderPrijEd()});
   $("mrAdd").onclick=()=>{mcur.lines.push({art:"",boja:"",deb:"",kol:"",cena:""});mdirty=true;renderPrijEd()};
   $("mrSave").onclick=prSave;

@@ -57,7 +57,7 @@ function saSync(){if(!sacur)return;[...$("saLines").querySelectorAll("tr")].forE
   $("saAdd").onclick=()=>{if(!sacur)return;saSync();sacur.lines.push({artikal:"",kol:""});saRenderLines()};
   $("saLines").addEventListener("click",e=>{const b=e.target.closest("[data-sx]");if(!b||!sacur)return;saSync();sacur.lines.splice([...$("saLines").children].indexOf(b.closest("tr")),1);saRenderLines()});
   $("saLines").addEventListener("change",e=>{const f=e.target.dataset.sf;if(f==="artikal"||f==="mod"){const i=[...$("saLines").children].indexOf(e.target.closest("tr"));saSync();const l=sacur.lines[i],a=magArt.find(x=>x.id===l.artikal),p=prices.find(x=>x.id===sacur.pid);
-      if(f==="artikal"){l.mod=a&&a.poDeb&&a.jm==="kg"?"deb":"fix";l.deb=a&&a.poDeb&&l.mod==="fix"?(magVar(a).jed==="mm"?"0.5":"95"):"";if(l.mod==="deb")saDims(l)}
+      if(f==="artikal"){l.mod=a&&a.poDeb&&a.jm==="kg"?"deb":"fix";l.deb=a&&a.poDeb&&l.mod==="fix"?"0.5":"";if(l.mod==="deb")saDims(l)}
       else if(l.mod==="deb")saDims(l)
       saRenderLines()}});
   $("saSave").onclick=async()=>{
