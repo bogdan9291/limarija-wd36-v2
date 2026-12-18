@@ -345,6 +345,7 @@ button.klik{animation:klikBtn .38s ease-out}
    <div class="stl" style="margin:0 0 6px">Sastavnice</div>
    <p style="font-size:12px;color:var(--mu);margin:0 0 10px">Izaberi proizvode koje sam proizvodiš (roba koja se samo preprodaje ne mora da se dodaje). Za svaki proizvod odredi koji se materijal troši po jedinici proizvoda (jedinica iz cenovnika). Boja materijala se uzima sa naloga. Materijal biraš iz artikala u magacinu.</p>
    <div class="row" style="align-items:flex-end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd,#e3e5ea)"><div style="width:200px"><label>Automatsko skidanje (nalozi i otpremnice) od datuma</label><input id="saAutoOd" type="date"></div><button id="saAutoSave">Sačuvaj</button><span style="font-size:12px;color:var(--mu);flex:1;min-width:220px">Prazno = isključeno. Materijal se skida za svaku grupu naloga u statusu „Završena“ (nalozi pre tog datuma se ne diraju) i ispravlja se sam ako nalog izmeniš, vratiš u rad ili obrišeš.</span></div>
+   <div class="row" style="align-items:flex-end;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--bd,#e3e5ea)"><div style="width:200px"><label>Zaključaj magacin do datuma</label><input id="mlDo" type="date"></div><button id="mlSave">Sačuvaj</button><span id="mlInfo" style="font-size:12px;color:var(--mu);flex:1;min-width:220px"></span></div>
    <div id="saInfo" style="font-size:13px;margin-bottom:8px"></div>
    <div class="row" style="align-items:flex-end;margin-bottom:8px"><div style="flex:1;min-width:240px;max-width:420px"><label>Dodaj proizvod za sastavnicu (iz cenovnika)</label><select id="saNew"></select></div><button class="p" id="saNewBtn">+ Dodaj proizvod</button></div>
    <div class="row" style="align-items:flex-end"><div style="flex:1;min-width:180px"><label>Pretraga</label><input id="saQ" placeholder="naziv proizvoda…"></div></div>
@@ -2230,7 +2231,7 @@ function magTabSet(t){magTab=t;["s","u","p","i","a","d","b","o","x"].forEach(k=>
 const magSorted=()=>magArt.slice().sort((a,b)=>String(a.naziv).localeCompare(String(b.naziv),"sr-Latn"));
 
 function renderMag(){
-  if(!$("mag"))return;magBy=magCalc();if(typeof renderPor==="function")renderPor();renderHist();if(typeof renderMx==="function")renderMx();
+  if(!$("mag"))return;magBy=magCalc();if(typeof renderPor==="function")renderPor();renderHist();if(window.magLockShow)magLockShow();if(typeof renderMx==="function")renderMx();
   const states=Object.values(magBy).filter(s=>magTracked(s.a)).sort((x,y)=>String(x.a.naziv).localeCompare(String(y.a.naziv),"sr-Latn")||String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0));
   const toks=fold(magQ).split(/\s+/).filter(Boolean);
   const L=states.filter(s=>(!magG||s.a.grupa===magG)&&(!toks.length||toks.every(t=>fold(s.a.naziv+" "+s.boja+" "+debTxt(s.deb)).includes(t))));
@@ -2300,6 +2301,7 @@ function magInit(){
   $("mpSave").onclick=async()=>{
     const id=$("mpArt").value,tip=$("mpTip").value,q=magNum($("mpKol").value),nap=$("mpNap").value.trim(),a=mpArtObj();
     if(!a){magStatus("Izaberi artikal.",1);return}
+    {const lm=magLockMsg($("mpDat").value||today());if(lm){magStatus(lm,1);return}}
     const boja=a.poBoji?$("mpBoja").value:"";if(a.poBoji&&!boja){magStatus("Izaberi boju.",1);return}
     if($("mpKol").value.trim()===""||(tip!=="popis"&&!(q>0))){magStatus(tip==="popis"?"Upiši prebrojanu količinu.":"Količina mora biti veća od nule.",1);return}
     const deb=a.poDeb?$("mpDeb").value:"";if(a.poDeb&&!deb){magStatus("Izaberi "+magVar(a).naz.toLowerCase()+".",1);return}
@@ -2499,9 +2501,24 @@ function renderHist(){
   $("hiTip").onchange=renderHist;
   $("hiTb").addEventListener("click",async e=>{
     const b=e.target.closest("[data-hidel]");if(!b)return;const k=magKret.find(x=>x.id===b.dataset.hidel);if(!k)return;
+    {const lm=magLockMsg(k.datum);if(lm){magStatus(lm,1);return}}
     if(!(await ask("Obrisati unos ("+(MAG_T[k.tip]||k.tip).toLowerCase()+" "+fmtDate(k.datum)+")? Stanje artikla će se vratiti na ranije.","Obriši")))return;
     try{await db.collection("kretanja").doc(k.id).delete();magStatus("Unos obrisan ✓")}catch(x){magStatus("Brisanje nije uspelo.",1)}
   });
+})();
+
+/* Zaključavanje perioda: prijemnice, popisi i ručni unosi sa datumom do „mgLock“ (uključujući) se ne mogu praviti, menjati ni brisati */
+const magLockOf=d=>{const L=String((SET&&SET.mgLock)||"");return L&&d&&String(d)<=L?L:""};
+const magLockMsg=(...ds)=>{const L=ds.map(magLockOf).find(Boolean);return L?"Magacin je zaključan do "+fmtDate(L)+" – dokument sa tim datumom se ne može menjati ni brisati. (Podešavanje: Magacin › Sastavnice › Zaključaj magacin.)":""};
+(function(){
+  if(!$("mlSave"))return;
+  const show=()=>{const L=String((SET&&SET.mgLock)||"");if(document.activeElement!==$("mlDo"))$("mlDo").value=L;
+    $("mlInfo").textContent=L?"Zaključano do "+fmtDate(L)+" (uključujući). Prazno = bez zaključavanja. Automatski unosi sa naloga i otpremnica se ne zaključavaju.":"Nije zaključano. Posle popisa postavi datum popisa da se stariji dokumenti ne menjaju slučajno. Automatski unosi sa naloga i otpremnica se ne zaključavaju."};
+  window.magLockShow=show;
+  $("mlSave").onclick=async()=>{const v=$("mlDo").value;
+    if(v&&!(await ask("Zaključati magacin do "+fmtDate(v)+"? Prijemnice, popisi i ručni unosi do tog datuma više neće moći da se menjaju ni brisati.")))return;
+    try{await saveSet({mgLock:v});show()}catch(x){$("mlInfo").textContent="Čuvanje nije uspelo."}};
+  show();
 })();
 /* ---------- Prijemnice: ulaz robe u magacin (dokument kao otpremnica) ----------
    Svaka prijemnica je zaseban dokument u kolekciji "prijemnice". Broj dokumenta je broj sa dokumenta dobavljača.
@@ -2590,6 +2607,7 @@ function prInit(){
   $("mrAdd").onclick=()=>{mcur.lines.push({art:"",boja:"",deb:"",kol:"",cena:""});mdirty=true;renderPrijEd()};
   $("mrSave").onclick=prSave;
   $("mrDel").onclick=async()=>{
+    {const lm=magLockMsg(mcur.datum,(magPrij.find(x=>x.id===mcur.id)||{}).datum);if(lm){$("mrStatus").textContent=lm;return}}
     if(!(await ask("Obrisati prijemnicu "+mcur.broj+" ("+mcur.dobavljac+")? Količine se skidaju sa stanja. Brisanje se ne može poništiti.","Obriši")))return;
     try{await prDelete(mcur);mdirty=false;magTabSet("u");goTab("m")}catch(e){$("mrStatus").textContent="Brisanje nije uspelo."}
   };
@@ -2608,6 +2626,7 @@ async function prSave(){
   if(!dob){S.textContent="Izaberi dobavljača iz liste (nove dodaj u Magacin › Dobavljači).";return}
   if(!broj){S.textContent="Unesi broj dokumenta dobavljača.";return}
   if(!mcur.datum){S.textContent="Unesi datum.";return}
+  {const lm=magLockMsg(mcur.datum,(magPrij.find(x=>x.id===mcur.id)||{}).datum);if(lm){S.textContent=lm;return}}
   if(magPrij.some(x=>x.id!==mcur.id&&x.dobavljacId===dob.id&&nrm(x.broj)===nrm(broj))){S.textContent="Prijemnica sa brojem "+broj+" od dobavljača „"+dob.name+"“ već postoji.";return}
   const used=mcur.lines.filter(l=>l.art||l.kol||l.cena);
   if(!used.length){S.textContent="Dodaj bar jednu stavku.";return}
@@ -3044,6 +3063,7 @@ async function popisSave(){
   const broj=String(qcur.broj||"").trim();
   if(!broj){S.textContent="Unesi broj popisa.";return}
   if(!qcur.datum){S.textContent="Unesi datum popisa.";return}
+  {const lm=magLockMsg(qcur.datum,(magPopisi.find(x=>x.id===qcur.id)||{}).datum);if(lm){S.textContent=lm;return}}
   if(magPopisi.some(x=>x.id!==qcur.id&&nrm(x.broj)===nrm(broj))){S.textContent="Popis sa brojem "+broj+" već postoji.";return}
   const used=qcur.lines.filter(l=>l.art||String(l.kol??"").trim()!=="");
   if(!used.length){S.textContent="Dodaj bar jednu stavku.";return}
@@ -3109,6 +3129,7 @@ function popisInit(){
   };
   $("ppSave").onclick=popisSave;
   $("ppDel").onclick=async()=>{
+    {const lm=magLockMsg(qcur.datum,(magPopisi.find(x=>x.id===qcur.id)||{}).datum);if(lm){$("ppStatus").textContent=lm;return}}
     if(!(await ask("Obrisati popis "+qcur.broj+"? Količine upisane tim popisom se uklanjaju iz stanja. Brisanje se ne može poništiti.","Obriši")))return;
     try{await popisDelete(qcur);qdirty=false;magTabSet("p");goTab("m")}catch(e){$("ppStatus").textContent="Brisanje nije uspelo."}
   };

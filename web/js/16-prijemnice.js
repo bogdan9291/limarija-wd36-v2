@@ -85,6 +85,7 @@ function prInit(){
   $("mrAdd").onclick=()=>{mcur.lines.push({art:"",boja:"",deb:"",kol:"",cena:""});mdirty=true;renderPrijEd()};
   $("mrSave").onclick=prSave;
   $("mrDel").onclick=async()=>{
+    {const lm=magLockMsg(mcur.datum,(magPrij.find(x=>x.id===mcur.id)||{}).datum);if(lm){$("mrStatus").textContent=lm;return}}
     if(!(await ask("Obrisati prijemnicu "+mcur.broj+" ("+mcur.dobavljac+")? Količine se skidaju sa stanja. Brisanje se ne može poništiti.","Obriši")))return;
     try{await prDelete(mcur);mdirty=false;magTabSet("u");goTab("m")}catch(e){$("mrStatus").textContent="Brisanje nije uspelo."}
   };
@@ -103,6 +104,7 @@ async function prSave(){
   if(!dob){S.textContent="Izaberi dobavljača iz liste (nove dodaj u Magacin › Dobavljači).";return}
   if(!broj){S.textContent="Unesi broj dokumenta dobavljača.";return}
   if(!mcur.datum){S.textContent="Unesi datum.";return}
+  {const lm=magLockMsg(mcur.datum,(magPrij.find(x=>x.id===mcur.id)||{}).datum);if(lm){S.textContent=lm;return}}
   if(magPrij.some(x=>x.id!==mcur.id&&x.dobavljacId===dob.id&&nrm(x.broj)===nrm(broj))){S.textContent="Prijemnica sa brojem "+broj+" od dobavljača „"+dob.name+"“ već postoji.";return}
   const used=mcur.lines.filter(l=>l.art||l.kol||l.cena);
   if(!used.length){S.textContent="Dodaj bar jednu stavku.";return}
