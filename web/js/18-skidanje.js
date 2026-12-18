@@ -123,3 +123,24 @@ function magStockWarn(o){
   }
   return out;
 }
+
+/* Trošak materijala jedne stavke naloga: količine iz sastavnice × prosečna nabavna cena iz Magacina (trenutna).
+   Vraća {cost, miss} – miss: lista razloga zbog kojih trošak nije potpun (nema sastavnice, nema nabavne cene…). */
+function magItemCost(it,tip,by){
+  const p=prices.find(x=>nrm(x.naziv)===nrm(it.vrsta)&&(x.grupa||"trapez")===tip)||prices.find(x=>nrm(x.naziv)===nrm(it.vrsta));
+  const bom=p&&magSast.find(x=>x.id===p.id);
+  if(!bom||!(bom.lines||[]).length)return{cost:0,miss:["sastavnica"]};
+  let q=Number.isFinite(Number(it.m2))&&it.m2!==""&&it.m2!=null?num(it.m2):rowM2({...it,tip});
+  if(!(q>0))return{cost:0,miss:[]};
+  let cost=0;const miss=[];
+  for(const l of bom.lines){
+    const a=magArt.find(x=>x.id===l.artikal);if(!a)continue;
+    const boja=a.poBoji?String(it.boja||"").trim():"";
+    const deb=a.poDeb?(l.mod==="deb"?magDefDeb(it.boja):magDeb(l.deb)):"";
+    const per=l.mod==="deb"?(STEEL*magNum(deb)*magNum(l.razv)/(magNum(l.kor)||magNum(l.razv))):magNum(l.kol);
+    const st=by[magKey(a.id,boja,deb)];
+    if(!st||!(st.avg>0)){miss.push("nabavna cena: "+a.naziv+(boja?" "+boja:""));continue}
+    cost+=q*per*st.avg;
+  }
+  return{cost,miss};
+}
