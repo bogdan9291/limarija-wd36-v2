@@ -71,7 +71,7 @@ function openOtp(o){
   $("oview").appendChild($("sheetbox"));
   $("oNo").value=ocur.no;$("oYr").value=ocur.year;$("oCust").value=ocur.customer;$("oAddr").value=ocur.addr||"";$("oPhone").value=ocur.phone||"";$("oPib").value=ocur.pib||"";$("oDate").value=ocur.date;$("oNote").value=ocur.note||"";
   if(ocur._new&&ocur.odvojeno===undefined){const kc=typeof custBy==="function"?custBy(ocur.customer):null;ocur.odvojeno=!!(kc&&kc.otpOdv)} // podrazumevano iz kartice kupca
-  $("oSep").checked=!!ocur.odvojeno;
+  $("oSep").checked=!!ocur.odvojeno;$("oShowSrc").checked=!ocur.bezNaloga;
   $("oCene").value=ocur.cene?"1":"0";$("oCeneBox").classList.toggle("hide",ROLE!=="vlasnik");
   $("oNo").disabled=$("oYr").disabled=!ocur._new;$("oDel").classList.toggle("hide",!!ocur._new);$("ostatus").textContent="";
   show("ov");renderOtp();
@@ -142,7 +142,7 @@ function oSheet(){
   const sums=C&&vis.length?`<table class="sg ns" style="width:60%;margin-left:auto"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody>
   ${rate>0?`<tr><td ${R}>Osnovica (bez PDV):</td><td ${R}>${money(k.b)} RSD</td></tr><tr><td ${R}>PDV (${esc(rate)}%):</td><td ${R}>${money(k.p)} RSD</td></tr>`:""}
   <tr><td style="background:#f1f2f4;color:#000;font-weight:700;text-align:right">${rate>0?"UKUPNO SA PDV:":"UKUPNO (bez PDV):"}</td><td style="background:#f1f2f4;color:#000;font-weight:700;text-align:right">${money(k.t)} RSD</td></tr></tbody></table>`:"";
-  const ntx=[ocur.izvor?esc(ocur.izvor):"",ocur.note?esc(ocur.note):""].filter(Boolean).join(" · ");
+  const ntx=[ocur.izvor&&!ocur.bezNaloga?esc(ocur.izvor):"",ocur.note?esc(ocur.note):""].filter(Boolean).join(" · ");
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
   $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
   <div class="hd"><div style="flex:2"><span>Otpremnica</span><b class="no">${esc(ocur.no)}/${esc(ocur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(ocur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(ocur.customer)}</b>${custLine(ocur.addr,ocur.phone,ocur.pib)}</div></div>
@@ -159,6 +159,7 @@ $("oCene").onchange=()=>{ocur.cene=$("oCene").value==="1";if(ocur.cene){if(ocur.
   if(id==="oCust"&&ocur._new&&!ocur._sepTouched){const kc=typeof custBy==="function"?custBy(ocur.customer):null;ocur.odvojeno=!!(kc&&kc.otpOdv);$("oSep").checked=ocur.odvojeno}
   oSheet();
 }));
+$("oShowSrc").addEventListener("change",()=>{ocur.bezNaloga=!$("oShowSrc").checked;odirty=true;oSheet()});
 $("oSep").addEventListener("change",()=>{ocur.odvojeno=$("oSep").checked;ocur._sepTouched=true;odirty=true;oSheet()});
 $("olines").addEventListener("input",e=>{
   const tr=e.target.closest("tr"),f=e.target.dataset.of;if(!tr||!f)return;
@@ -183,7 +184,7 @@ $("oSave").onclick=async()=>{
   const lines=ocur.lines.filter(l=>String(l.vrsta).trim()&&num(l.kolicina)>0);
   if(!lines.length){S.textContent="Dodaj bar jednu stavku sa vrstom robe i količinom.";return}
   const now=new Date().toISOString(),old=otpr.find(x=>x.year===ocur.year&&x.no===ocur.no);
-  const doc={no:ocur.no,year:ocur.year,izvorTip:ocur.izvorTip||"",izvorId:ocur.izvorId||"",izvor:ocur.izvor||"",orderId:ocur.orderId||"",customer:ocur.customer.trim(),addr:(ocur.addr||"").trim(),phone:(ocur.phone||"").trim(),pib:(ocur.pib||"").trim(),date:ocur.date,note:ocur.note||"",odvojeno:!!ocur.odvojeno,cene:!!ocur.cene,pdv:ocur.pdv??pdvRate,
+  const doc={no:ocur.no,year:ocur.year,izvorTip:ocur.izvorTip||"",izvorId:ocur.izvorId||"",izvor:ocur.izvor||"",orderId:ocur.orderId||"",customer:ocur.customer.trim(),addr:(ocur.addr||"").trim(),phone:(ocur.phone||"").trim(),pib:(ocur.pib||"").trim(),date:ocur.date,note:ocur.note||"",odvojeno:!!ocur.odvojeno,bezNaloga:!!ocur.bezNaloga,cene:!!ocur.cene,pdv:ocur.pdv??pdvRate,
    lines:lines.map(l=>({vrsta:String(l.vrsta).trim(),duzina:l.duzina||"",boja:l.boja||"",kom:l.kom===""||l.kom==null?"":num(l.kom),kolicina:num(l.kolicina),jm:l.jm||"m²",oid:l.oid||"",sid:l.sid||"",seg:l.seg||"",onum:l.oid?onumOf(l):"",...(l.cena!=null&&l.cena!==""?{cena:cn(l)}:{})})),createdAt:old?old.createdAt:now,updatedAt:now};
   try{const wasNew=ocur._new;await db.collection("otpremnice").doc(ocur.year+"_"+ocur.no).set(doc);custSync(doc);
     const key=ocur.year+"_"+ocur.no,ids=[...new Set([...doc.lines.map(l=>l.oid),...((old&&old.lines)||[]).map(l=>lineOid(old,l))].filter(Boolean))];
