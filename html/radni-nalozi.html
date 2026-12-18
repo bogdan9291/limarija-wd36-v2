@@ -372,6 +372,14 @@ button.klik{animation:klikBtn .38s ease-out}
    <div class="sc" style="margin-top:10px"><table><thead><tr><th>Artikal</th><th>Jed.</th><th class="n">Početno</th><th class="n">Ulaz</th><th class="n">Izlaz i škart</th><th class="n">Popis / korekcije</th><th class="n">Završno</th><th class="n">Vrednost (RSD)</th></tr></thead><tbody id="mxTb"></tbody></table></div>
    <div class="msg" id="mxEmpty"></div>
    <div id="mxBox"></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+   <div class="stl" style="margin:0 0 6px">Škart i odstupanja</div>
+   <div style="color:var(--mu);font-size:12px;margin-bottom:8px">Za isti period i filter kao iznad. Utrošak je materijal automatski skinut sa naloga (teorijski, po sastavnicama); škart i korekcije su ručni unosi; popis pokazuje stvarnu razliku (− manjak, + višak) u odnosu na knjižno stanje. Procenat je u odnosu na utrošak sa naloga. Vrednost: minus je gubitak.</div>
+   <div class="row bar"><button id="odXls">Excel</button><button class="p" id="odPdf">PDF</button><span id="odStatus" style="font-size:13px;color:var(--mu)"></span></div>
+   <div class="grid" id="odKpi" style="margin-top:10px"></div>
+   <div class="sc" style="margin-top:10px"><table><thead><tr><th>Artikal</th><th>Jed.</th><th class="n">Utrošak (nalozi)</th><th class="n">Škart</th><th class="n">Škart %</th><th class="n">Popis ±</th><th class="n">Popis %</th><th class="n">Korekcije ±</th><th class="n">Vrednost (RSD)</th></tr></thead><tbody id="odTb"></tbody></table></div>
+   <div class="msg" id="odEmpty"></div>
   </div></div>
   <div id="magT_d" class="hide"><div class="card">
    <div class="stl" style="margin:0 0 10px">Dobavljači</div>
@@ -3195,7 +3203,7 @@ function renderMx(){
   const tb=$("mxTb");if(!tb||!$("magT_x")||$("magT_x").classList.contains("hide"))return;
   const gv=$("mxG").value,gs=magGroupsAll();
   $("mxG").innerHTML='<option value="">Sve grupe</option>'+gs.map(g=>`<option value="${esc(g.k)}">${esc(g.t)}</option>`).join("");$("mxG").value=gs.some(g=>g.k===gv)?gv:"";
-  const {od,doo,rows}=mxFiltered(),tot=rows.reduce((t,r)=>t+r.v,0);
+  const {od,doo,rows}=mxFiltered(),tot=rows.reduce((t,r)=>t+r.v,0);renderOd();
   $("mxKpi").innerHTML=`<div class="kpi"><span>Stavki</span><b>${rows.length}</b></div><div class="kpi"><span>Vrednost na kraju perioda</span><b>${mR(tot)} RSD</b></div>`;
   $("mxEmpty").textContent=rows.length?"":"Nema podataka za izabrani period.";
   tb.innerHTML=mxGroups(rows).map(G=>`<tr class="gh"><td colspan="8" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(G.t)}</td></tr>`+G.L.map(r=>`<tr><td>${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td class="n">${od?magQty(r.o):"—"}</td><td class="n">${magQty(r.ul)}</td><td class="n">${magQty(r.iz)}</td><td class="n">${magQty(r.kor)}</td><td class="n"><b>${magQty(r.e)}</b></td><td class="n">${mR(r.v)}</td></tr>`).join("")).join("");
@@ -3250,6 +3258,47 @@ function cardRows(){
     <div class="hd"><div style="flex:1"><span>Kartica artikla</span><b>${esc(mxName(c.a,c.s.boja,c.s.deb))}</b><span style="margin-top:6px">Stanje: ${magQty(c.s.kol)} ${esc(c.a.jm)} · Vrednost: ${mR(c.s.vred)} RSD</span></div></div>
     <div class="sg pl" style="font-size:12px"><table><colgroup><col style="width:14%"><col style="width:11%"><col><col style="width:13%"><col style="width:13%"><col style="width:17%"></colgroup><thead><tr><th>Datum</th><th>Vrsta</th><th>Dokument / napomena</th><th>Količina</th><th>Stanje posle</th><th>Vrednost posle</th></tr></thead><tbody>${body}</tbody></table></div></div>`);
     pdfOf("Kartica_"+mxFile(c.a.naziv)+"_"+today()+".pdf",$("mcStatus"))};
+})();
+
+/* ---- Škart i odstupanja ---- */
+function odRows(){
+  const od=$("mxOd").value,doo=$("mxDo").value,g=$("mxG").value,toks=fold($("mxQ").value).split(/\s+/).filter(Boolean),by=magCalc(),out=[];
+  Object.values(by).forEach(s=>{
+    if(!magTracked(s.a)||(g&&s.a.grupa!==g))return;
+    const nm=mxName(s.a,s.boja,s.deb);if(toks.length&&!toks.every(t=>fold(nm).includes(t)))return;
+    const r={g:s.a.grupa,a:s.a,naziv:nm,jm:s.a.jm,ut:0,sk:0,po:0,ko:0,vsk:0,vpo:0,vko:0};
+    s.rows.forEach(x=>{const k=x.k,d=String(k.datum||"");if((od&&d<od)||(doo&&d>doo))return;
+      if(k.auto==="nalog")r.ut+=-x.q;
+      else if(k.tip==="skart"){r.sk+=-x.q;r.vsk+=x.v}
+      else if(k.tip==="popis"){r.po+=x.q;r.vpo+=x.v}
+      else if(k.tip==="korekcija"){r.ko+=x.q;r.vko+=x.v}});
+    if(!(r.sk||r.po||r.ko))return;
+    r.v=Math.round((r.vsk+r.vpo+r.vko)*100)/100;["ut","sk","po","ko"].forEach(f=>r[f]=r3(r[f]));
+    r.skp=r.ut>0?r.sk/r.ut*100:null;r.pop=r.ut>0?r.po/r.ut*100:null;out.push(r)});
+  return out.sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn"));
+}
+const odPct=v=>v==null?"—":(Math.round(v*10)/10).toLocaleString("sr-RS",{minimumFractionDigits:1,maximumFractionDigits:1})+" %";
+function renderOd(){
+  const tb=$("odTb");if(!tb)return;const R=odRows(),tv=R.reduce((t,r)=>t+r.v,0),tsk=R.reduce((t,r)=>t+r.vsk,0),tpo=R.reduce((t,r)=>t+r.vpo,0);
+  $("odKpi").innerHTML=`<div class="kpi"><span>Vrednost škarta</span><b>${mR(tsk)} RSD</b></div><div class="kpi"><span>Vrednost odstupanja po popisu</span><b>${mR(tpo)} RSD</b></div><div class="kpi"><span>Ukupno (škart + popis + korekcije)</span><b>${mR(tv)} RSD</b></div>`;
+  $("odEmpty").textContent=R.length?"":"Nema škarta, popisa ni korekcija u izabranom periodu.";
+  tb.innerHTML=R.map(r=>`<tr><td>${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td class="n">${magQty(r.ut)}</td><td class="n">${magQty(r.sk)}</td><td class="n">${odPct(r.skp)}</td><td class="n"${r.po<0?' style="color:var(--rd,#c0392b)"':""}>${r.po>0?"+":""}${magQty(r.po)}</td><td class="n">${odPct(r.pop)}</td><td class="n">${r.ko>0?"+":""}${magQty(r.ko)}</td><td class="n"${r.v<0?' style="color:var(--rd,#c0392b)"':""}>${mR(r.v)}</td></tr>`).join("");
+}
+function odXlsRows(){
+  const R=odRows(),B=v=>({v,b:true}),od=$("mxOd").value,doo=$("mxDo").value;
+  const out=[[B("Limarija WD-36 – Škart i odstupanja: "+(od?fmtDate(od):"početak")+" – "+fmtDate(doo||today()))],[],[B("Grupa"),B("Artikal"),B("Jed."),B("Utrošak (nalozi)"),B("Škart"),B("Škart %"),B("Popis ±"),B("Popis %"),B("Korekcije ±"),B("Vrednost (RSD)")]];
+  R.forEach(r=>out.push([magGName(r.g),r.naziv,r.jm,r.ut,r.sk,r.skp==null?"":Math.round(r.skp*10)/10,r.po,r.pop==null?"":Math.round(r.pop*10)/10,r.ko,r.v]));
+  out.push([],[B("Ukupno"),"","","","","","","","",B(Math.round(R.reduce((t,r)=>t+r.v,0)*100)/100)]);return out;
+}
+(function(){
+  if(!$("odTb"))return;
+  $("odXls").onclick=()=>xlsSave(odXlsRows(),[22,38,7,16,12,10,12,10,14,16],"Skart i odstupanja","Skart_odstupanja_"+($("mxDo").value||today())+".xlsx",$("odStatus"));
+  $("odPdf").onclick=()=>{const R=odRows(),od=$("mxOd").value,doo=$("mxDo").value,tv=R.reduce((t,r)=>t+r.v,0);
+    const body=R.map(r=>`<tr><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td>${magQty(r.ut)}</td><td>${magQty(r.sk)}</td><td>${odPct(r.skp)}</td><td>${r.po>0?"+":""}${magQty(r.po)}</td><td>${odPct(r.pop)}</td><td>${r.ko>0?"+":""}${magQty(r.ko)}</td><td style="white-space:nowrap">${mR(r.v)}</td></tr>`).join("");
+    $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940</div></div></div><div class="bd">
+    <div class="hd"><div style="flex:1"><span>Škart i odstupanja</span><b>${od?fmtDate(od):"Od početka"} – ${fmtDate(doo||today())}</b></div></div>
+    <div class="sg pl" style="font-size:11.5px"><table><colgroup><col><col style="width:6%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:14%"></colgroup><thead><tr><th>Artikal</th><th>Jed.</th><th>Utrošak</th><th>Škart</th><th>Škart %</th><th>Popis ±</th><th>Popis %</th><th>Korekc. ±</th><th>Vrednost</th></tr></thead><tbody>${body||'<tr><td colspan="9">Nema podataka.</td></tr>'}<tr><td colspan="8" style="text-align:right"><b>Ukupno (RSD):</b></td><td style="white-space:nowrap"><b>${mR(tv)}</b></td></tr></tbody></table></div></div>`);
+    pdfOf("Skart_odstupanja_"+(doo||today())+".pdf",$("odStatus"))};
 })();
 /* ---------- početna ---------- */
 $("hbody").addEventListener("change",e=>{const id=e.target.id;if(id!=="hMo"&&id!=="hYr")return;if(id==="hYr")homeY=+e.target.value;else{homeM=+e.target.value;homePer=homeM<0?"g":"m";try{localStorage.setItem("homePer",homePer)}catch(x){}}renderHome()});
