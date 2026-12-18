@@ -26,7 +26,7 @@ function magWanted(list,anyStatus){
           const a=magArt.find(x=>x.id===l.artikal);if(!a){prob.push("Sastavnica „"+bom.naziv+"“ koristi obrisan artikal.");continue}
           const boja=a.poBoji?String(it.boja||"").trim():"";
           if(a.poBoji&&!boja){prob.push("Nalog "+o.no+"/"+o.year+": stavka „"+it.vrsta+"“ nema boju.");continue}
-          const deb=a.poDeb?(l.mod==="deb"?magDefDeb(it.boja):magDeb(l.deb)):"";
+          const deb=a.poDeb?(l.mod==="deb"?(it.deb?magDeb(it.deb):magDefDeb(it.boja)):magDeb(l.deb)):"";
           if(a.poDeb&&!deb){prob.push("Sastavnica „"+bom.naziv+"“: za materijal „"+a.naziv+"“ nije izabrana "+magVar(a).naz.toLowerCase()+".");continue}
           const per=l.mod==="deb"?(STEEL*magNum(deb)*magNum(l.razv)/(magNum(l.kor)||magNum(l.razv))):magNum(l.kol);
           const kol=q*per;if(!(kol>0))continue;
@@ -136,11 +136,17 @@ function magItemCost(it,tip,by){
   for(const l of bom.lines){
     const a=magArt.find(x=>x.id===l.artikal);if(!a)continue;
     const boja=a.poBoji?String(it.boja||"").trim():"";
-    const deb=a.poDeb?(l.mod==="deb"?magDefDeb(it.boja):magDeb(l.deb)):"";
+    const deb=a.poDeb?(l.mod==="deb"?(it.deb?magDeb(it.deb):magDefDeb(it.boja)):magDeb(l.deb)):"";
     const per=l.mod==="deb"?(STEEL*magNum(deb)*magNum(l.razv)/(magNum(l.kor)||magNum(l.razv))):magNum(l.kol);
     const st=by[magKey(a.id,boja,deb)];
     if(!st||!(st.avg>0)){miss.push("nabavna cena: "+a.naziv+(boja?" "+boja:""));continue}
     cost+=q*per*st.avg;
   }
   return{cost,miss};
+}
+
+/* da li proizvod ima u sastavnici materijal „po debljini lima“ (tada se na stavci naloga može izabrati debljina) */
+function bomHasDeb(vrsta,tip){
+  const p=prices.find(x=>nrm(x.naziv)===nrm(vrsta)&&(x.grupa||"trapez")===tip)||prices.find(x=>nrm(x.naziv)===nrm(vrsta));
+  const b=p&&magSast.find(x=>x.id===p.id);return !!(b&&(b.lines||[]).some(l=>l.mod==="deb"));
 }
