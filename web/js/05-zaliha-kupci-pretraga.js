@@ -65,6 +65,32 @@ async function custSync(d){
   const c=custBy($(id).value);if(!c)return;
   [["Addr","addr"],["Phone","phone"],["Pib","pib"]].forEach(([f,k])=>{const el=$(pre+f);if(el&&!el.value&&c[k]){el.value=c[k];el.dispatchEvent(new Event("input",{bubbles:true}))}});
 }));
+/* Predlog kupaca dok kucaš ime (sopstvena lista – ne zavisi od ugrađenog datalist-a u pregledaču) */
+function custAC(id){
+  const inp=$(id);if(!inp)return;inp.removeAttribute("list");inp.setAttribute("autocomplete","off");
+  const host=inp.parentElement;host.style.position="relative";
+  const box=document.createElement("div");box.className="acl hide";host.appendChild(box);let items=[],hi=-1;
+  const close=()=>{box.classList.add("hide");hi=-1};
+  const pick=n=>{inp.value=n;close();inp.dispatchEvent(new Event("input",{bubbles:true}));inp.dispatchEvent(new Event("change",{bubbles:true}))};
+  const mark=()=>[...box.children].forEach((e,i)=>e.classList.toggle("on",i===hi));
+  const show=()=>{
+    const q=fold(inp.value);
+    items=customers.map(c=>c.name).filter(n=>n&&(!q||fold(n).includes(q))&&fold(n)!==q).sort((a,b)=>(fold(a).startsWith(q)?0:1)-(fold(b).startsWith(q)?0:1)||a.localeCompare(b,"sr-Latn")).slice(0,8);
+    if(!items.length){close();return}
+    box.innerHTML=items.map((n,i)=>`<div data-i="${i}">${esc(n)}</div>`).join("");box.classList.remove("hide");hi=-1;
+  };
+  inp.addEventListener("input",show);inp.addEventListener("focus",show);
+  inp.addEventListener("blur",()=>setTimeout(close,150));
+  inp.addEventListener("keydown",e=>{
+    if(box.classList.contains("hide"))return;
+    if(e.key==="ArrowDown"){e.preventDefault();hi=Math.min(items.length-1,hi+1);mark()}
+    else if(e.key==="ArrowUp"){e.preventDefault();hi=Math.max(0,hi-1);mark()}
+    else if(e.key==="Enter"&&hi>=0){e.preventDefault();pick(items[hi])}
+    else if(e.key==="Escape")close();
+  });
+  box.addEventListener("mousedown",e=>{const d=e.target.closest("[data-i]");if(d){e.preventDefault();pick(items[+d.dataset.i])}});
+}
+["fCust","pCust","oCust"].forEach(custAC);
 const custDocs=name=>({o:orders.filter(x=>nrm(x.customer)===nrm(name)),p:proformas.filter(x=>nrm(x.customer)===nrm(name)),t:otpr.filter(x=>nrm(x.customer)===nrm(name))});
 const proRest=q=>q.ostalo!=null?num(q.ostalo):r2(num(q.ukupno)-num(q.placeno));
 function kTab(t){["p","c","s"].forEach(k=>{$("kTab_"+k).classList.toggle("hide",k!==t);const b=document.querySelector('.ktabs [data-kt="'+k+'"]');b&&b.classList.toggle("on",k===t)})}
