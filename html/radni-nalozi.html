@@ -1111,10 +1111,16 @@ async function custSync(d){
     else{const up={};["addr","phone","pib"].forEach(k=>{if(!c[k]&&d[k])up[k]=d[k]});if(Object.keys(up).length){const {id:_i,...rest}=c;await db.collection("customers").doc(c.id).set({...rest,...up})}}}
   catch(e){}
 }
-[["fCust","f"],["pCust","p"],["oCust","o"]].forEach(([id,pre])=>$(id).addEventListener("change",()=>{
-  const c=custBy($(id).value);if(!c)return;
-  [["Addr","addr"],["Phone","phone"],["Pib","pib"]].forEach(([f,k])=>{const el=$(pre+f);if(el&&!el.value&&c[k]){el.value=c[k];el.dispatchEvent(new Event("input",{bubbles:true}))}});
-}));
+/* Izbor kupca popunjava adresu/telefon/PIB: prazna polja se popune; ako se menja sa jednog poznatog kupca na drugog, svi podaci se zamene podacima novog kupca */
+[["fCust","f"],["pCust","p"],["oCust","o"]].forEach(([id,pre])=>{const inp=$(id);
+  inp.addEventListener("focus",()=>{inp.dataset.prev=inp.value});
+  inp.addEventListener("change",()=>{
+    const c=custBy(inp.value),old=custBy(inp.dataset.prev||"");inp.dataset.prev=inp.value;if(!c)return;
+    const swap=!!old&&old.id!==c.id;
+    [["Addr","addr"],["Phone","phone"],["Pib","pib"]].forEach(([f,k])=>{const el=$(pre+f);if(!el)return;
+      if(swap?(el.value!==(c[k]||"")):(!el.value&&c[k])){el.value=c[k]||"";el.dispatchEvent(new Event("input",{bubbles:true}))}});
+  });
+});
 /* Predlog kupaca dok kucaš ime (sopstvena lista – ne zavisi od ugrađenog datalist-a u pregledaču) */
 function custAC(id){
   const inp=$(id);if(!inp)return;inp.removeAttribute("list");inp.setAttribute("autocomplete","off");
