@@ -77,7 +77,8 @@ function cells(it,tip){
   const L=vl("",tip),legacy=!!it.vrsta&&!L.some(x=>x.toLowerCase()===String(it.vrsta).trim().toLowerCase()),all=legacy?[it.vrsta,...L]:L;
   const v=`<td><select data-f="vrsta">${all.length?opts(all,it.vrsta):'<option value="">Nema stavki u cenovniku</option>'}</select>${legacy?'<div style="font-size:11px;color:#c0392b">nije u cenovniku</div>':""}</td>`;
   const d=`<td><input data-f="duzina" inputmode="${mLen(it)?"decimal":"numeric"}" placeholder="${mLen(it)?"m":"mm"}" value="${esc(it.duzina||"")}" style="width:100px"${lenOf(it)?"":" disabled"}></td>`;
-  const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`;
+  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...MAG_DEBS,...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
+  const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select>${dsel}</td>`;
   const k=`<td><input data-f="kom" inputmode="decimal" value="${esc(it.kom)}" style="width:80px"></td>`;
   if(K==="srafovska")return v+`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`+k;
   if(K==="opsiv")return v+d+`<td><input data-f="sirina" inputmode="numeric" value="${esc(it.sirina||"")}" style="width:110px"></td>`+b+k;
@@ -113,7 +114,7 @@ function renderSheet(){
       if(K==="srafovska")return `<tr><td>${i+1}.</td><td>${esc(it.vrsta)}</td><td>${bj(it.boja)}</td><td>${esc(it.kom)}</td><td>${qtyTxt(it)}</td></tr>`;
       const dv=lenOf(it)?(mLen(it)&&K!=="oluk"?(num(it.duzina)?mTxt(opsLm(it)):""):esc(it.duzina)):"–";
       const ex=K==="opsiv"?`<td>${esc(it.sirina)}</td>`:`<td>${rowUnit(it)}</td>`;
-      return `<tr><td>${i+1}.</td><td>${esc(it.vrsta)}</td><td>${dv}</td>${ex}<td>${bj(it.boja)}</td><td>${esc(it.kom)}</td><td>${qtyTxt(it)}</td></tr>`}).join("");
+      return `<tr><td>${i+1}.</td><td>${esc(it.vrsta)}</td><td>${dv}</td>${ex}<td>${bj(it.boja)}${it.deb?" · "+debTxt(magDeb(it.deb))+" mm":""}</td><td>${esc(it.kom)}</td><td>${qtyTxt(it)}</td></tr>`}).join("");
     const cg=K==="srafovska"?CG4:CG7;
     return `<div class="sg"><div class="st">${TIPOVI[tip]}</div><table>${cg}<thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th>Ukupno</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="${n-2}" style="text-align:right">${multi?"Zbir:":"UKUPNO:"}</td><td>${st.k}</td><td>${st.m?fmt(st.m)+" m²":"–"}</td></tr></tfoot></table></div>`}).join("");
   $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
@@ -229,7 +230,7 @@ $("segs").addEventListener("click",async e=>{
 });
 
 function mkSegments(){return cur.segments.map(sg=>{
-    const items=sg.items.filter(it=>it.vrsta&&(num(it.kom)>0)&&(lenOf(it)?num(it.duzina)>0:true)&&(kindOf(sg.tip)!=="opsiv"||num(it.sirina)>0)).map(it=>({vrsta:it.vrsta,tip:sg.tip,duzina:mLen(it)&&kindOf(sg.tip)!=="oluk"?r2(opsLm(it)):num(it.duzina),...(mLen(it)&&kindOf(sg.tip)!=="oluk"?{um:"m"}:{}),sirina:num(it.sirina),boja:it.boja||"",kom:num(it.kom),jm:rowUnit(it),m2:r2(rowM2(it))}));
+    const items=sg.items.filter(it=>it.vrsta&&(num(it.kom)>0)&&(lenOf(it)?num(it.duzina)>0:true)&&(kindOf(sg.tip)!=="opsiv"||num(it.sirina)>0)).map(it=>({vrsta:it.vrsta,tip:sg.tip,duzina:mLen(it)&&kindOf(sg.tip)!=="oluk"?r2(opsLm(it)):num(it.duzina),...(mLen(it)&&kindOf(sg.tip)!=="oluk"?{um:"m"}:{}),sirina:num(it.sirina),boja:it.boja||"",kom:num(it.kom),jm:rowUnit(it),m2:r2(rowM2(it)),...(it.deb?{deb:magDeb(it.deb)}:{})}));
     return{tip:sg.tip,title:TIPOVI[sg.tip],sid:sg.sid||newSid(),status:sg.status||"u_radu",items,totalKom:cntK(items),totalM2:sumM(items)};
   }).filter(sg=>sg.items.length)}
 function stockWarnShow(doc){
@@ -250,7 +251,7 @@ async function save(){
   const now=new Date().toISOString();
   const doc={no:cur.no,year:cur.year,customer:cur.customer.trim(),addr:(cur.addr||"").trim(),phone:(cur.phone||"").trim(),pib:(cur.pib||"").trim(),date:cur.date,status:cur.status,note:cur.note||"",segments,items:flat,
     totalKom:cntK(flat),totalM2:sumM(flat),updatedAt:now,createdAt:cur._new?now:((orders.find(o=>oid(o)===id)||{}).createdAt||now)};
-  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm}))}));renderItems();$("btnDel").classList.remove("hide");$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
+  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm,...(i.deb?{deb:i.deb}:{})}))}));renderItems();$("btnDel").classList.remove("hide");$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
   catch(e){$("status").textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata");return false}
 }
 
