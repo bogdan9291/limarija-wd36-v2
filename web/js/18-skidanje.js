@@ -7,14 +7,14 @@ const magLoad={};let magRecT=null,magRecBusy=false,magRecAgain=false,magRecInfo=
 const MAG_NEED=["orders","prices","artikli","sastavnice","kretanja","settings","otpremnice"];
 function magRecSoon(){clearTimeout(magRecT);magRecT=setTimeout(magReconcile,1500)}
 const magHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
-function magWanted(){
+function magWanted(list,anyStatus){
   const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[],noBom=new Set();let used=0;
   if(!from)return{want,prob,noBom,used};
-  for(const o of orders){
+  for(const o of (list||orders)){
     if(String(o.date||"")<from)continue;
     const segs=(o.segments&&o.segments.length)?o.segments:[{tip:"trapez",items:o.items||[]}];
     for(const sg of segs){
-      const st=sg.status||(o.status==="u_radu"?"u_radu":"zavrsen");if(st!=="zavrsen")continue;
+      const st=sg.status||(o.status==="u_radu"?"u_radu":"zavrsen");if(!anyStatus&&st!=="zavrsen")continue;
       for(const it of (sg.items||[])){
         if(!it||!String(it.vrsta||"").trim())continue;
         const tip=it.tip||sg.tip||"trapez",p=prices.find(x=>nrm(x.naziv)===nrm(it.vrsta)&&(x.grupa||"trapez")===(sg.tip||tip))||prices.find(x=>nrm(x.naziv)===nrm(it.vrsta));
@@ -109,3 +109,17 @@ function magRecShow(){
     try{await saveSet({mgAutoOd:v});magRecInfo=null;magRecShow();magRecSoon()}catch(x){$("saInfo").textContent="Čuvanje nije uspelo."}
   };
 })();
+
+/* Provera pri čuvanju naloga: da li ima dovoljno materijala (po boji i debljini) za ceo nalog.
+   Slobodno stanje = trenutno stanje + materijal koji je ovaj nalog već skinuo. Samo upozorenje. */
+function magStockWarn(o){
+  if(!(SET&&SET.mgAutoOd)||!magArt.length)return[];
+  const W=magWanted([o],true),id=oid(o),by=magCalc(),out=[];
+  for(const w of Object.values(W.want)){
+    const a=magArt.find(x=>x.id===w.artikal);if(!a)continue;
+    const own=magKret.filter(k=>k.auto==="nalog"&&k.nalogId===id&&k.artikal===w.artikal&&(k.boja||"")===w.boja&&(a.poDeb?magDeb(k.deb)===magDeb(w.deb):true)).reduce((t,k)=>t-magNum(k.kol),0);
+    const s=by[magKey(a.id,w.boja,a.poDeb?magDeb(w.deb):"")],free=r3((s?s.kol:0)+own);
+    if(w.kol>free+0.0005)out.push(a.naziv+(w.boja?" "+w.boja:"")+(w.deb?" "+debTxt(w.deb)+" "+magVar(a).jed:"")+": treba "+fmt(w.kol)+" "+a.jm+", na stanju "+fmt(Math.max(0,free))+" "+a.jm);
+  }
+  return out;
+}

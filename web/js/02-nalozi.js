@@ -130,7 +130,7 @@ function openForm(o,isNew){
   cur=JSON.parse(JSON.stringify(o));cur._new=isNew;dirty=false;
   if(!cur.segments)cur.segments=[{tip:"trapez",items:cur.items||[blank(null,"trapez")]}];cur.segments.forEach((sg,i)=>{sg.tip=sg.tip||"trapez";if(!sg.sid&&!isNew)sg.sid="s"+i});delete cur.items;
   $("fNo").value=cur.no;$("fYr").value=cur.year;$("fCust").value=cur.customer;$("fAddr").value=cur.addr||"";$("fPhone").value=cur.phone||"";$("fPib").value=cur.pib||"";$("fDate").value=cur.date;$("fSt").value=cur.status;$("fNote").value=cur.note||"";
-  $("btnDel").classList.toggle("hide",isNew);$("btnCopy").classList.toggle("hide",isNew);$("status").textContent="";
+  $("btnDel").classList.toggle("hide",isNew);$("btnCopy").classList.toggle("hide",isNew);$("status").textContent="";{const w=$("stockWarn");if(w){w.innerHTML="";w.classList.add("hide")}}
   $("list").classList.add("hide");$("view").classList.remove("hide");$("btnNew").classList.add("hide");
   renderItems();applyOrderLock();window.scrollTo(0,0);
 }
@@ -232,6 +232,10 @@ function mkSegments(){return cur.segments.map(sg=>{
     const items=sg.items.filter(it=>it.vrsta&&(num(it.kom)>0)&&(lenOf(it)?num(it.duzina)>0:true)&&(kindOf(sg.tip)!=="opsiv"||num(it.sirina)>0)).map(it=>({vrsta:it.vrsta,tip:sg.tip,duzina:mLen(it)&&kindOf(sg.tip)!=="oluk"?r2(opsLm(it)):num(it.duzina),...(mLen(it)&&kindOf(sg.tip)!=="oluk"?{um:"m"}:{}),sirina:num(it.sirina),boja:it.boja||"",kom:num(it.kom),jm:rowUnit(it),m2:r2(rowM2(it))}));
     return{tip:sg.tip,title:TIPOVI[sg.tip],sid:sg.sid||newSid(),status:sg.status||"u_radu",items,totalKom:cntK(items),totalM2:sumM(items)};
   }).filter(sg=>sg.items.length)}
+function stockWarnShow(doc){
+  const e=$("stockWarn");if(!e)return;let w=[];try{w=magStockWarn(doc)}catch(x){}
+  e.innerHTML=w.length?"⚠ Nema dovoljno materijala na stanju za ovaj nalog (nalog je sačuvan):<br>"+w.map(esc).join("<br>"):"";e.classList.toggle("hide",!w.length);
+}
 async function save(){
   if(cur&&cur._pro)return saveProDraft();
   if(!db){$("status").textContent="Baza nije dostupna.";return false}
@@ -246,7 +250,7 @@ async function save(){
   const now=new Date().toISOString();
   const doc={no:cur.no,year:cur.year,customer:cur.customer.trim(),addr:(cur.addr||"").trim(),phone:(cur.phone||"").trim(),pib:(cur.pib||"").trim(),date:cur.date,status:cur.status,note:cur.note||"",segments,items:flat,
     totalKom:cntK(flat),totalM2:sumM(flat),updatedAt:now,createdAt:cur._new?now:((orders.find(o=>oid(o)===id)||{}).createdAt||now)};
-  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm}))}));renderItems();$("btnDel").classList.remove("hide");$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";lastDoc=doc;try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
+  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm}))}));renderItems();$("btnDel").classList.remove("hide");$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
   catch(e){$("status").textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata");return false}
 }
 
