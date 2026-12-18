@@ -73,7 +73,7 @@ function magTabSet(t){magTab=t;["s","u","p","i","a","d","b","o","x"].forEach(k=>
 const magSorted=()=>magArt.slice().sort((a,b)=>String(a.naziv).localeCompare(String(b.naziv),"sr-Latn"));
 
 function renderMag(){
-  if(!$("mag"))return;magBy=magCalc();if(typeof renderPor==="function")renderPor();renderHist();if(typeof renderMx==="function")renderMx();
+  if(!$("mag"))return;magBy=magCalc();if(typeof renderPor==="function")renderPor();renderHist();if(window.magLockShow)magLockShow();if(typeof renderMx==="function")renderMx();
   const states=Object.values(magBy).filter(s=>magTracked(s.a)).sort((x,y)=>String(x.a.naziv).localeCompare(String(y.a.naziv),"sr-Latn")||String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0));
   const toks=fold(magQ).split(/\s+/).filter(Boolean);
   const L=states.filter(s=>(!magG||s.a.grupa===magG)&&(!toks.length||toks.every(t=>fold(s.a.naziv+" "+s.boja+" "+debTxt(s.deb)).includes(t))));
@@ -143,6 +143,7 @@ function magInit(){
   $("mpSave").onclick=async()=>{
     const id=$("mpArt").value,tip=$("mpTip").value,q=magNum($("mpKol").value),nap=$("mpNap").value.trim(),a=mpArtObj();
     if(!a){magStatus("Izaberi artikal.",1);return}
+    {const lm=magLockMsg($("mpDat").value||today());if(lm){magStatus(lm,1);return}}
     const boja=a.poBoji?$("mpBoja").value:"";if(a.poBoji&&!boja){magStatus("Izaberi boju.",1);return}
     if($("mpKol").value.trim()===""||(tip!=="popis"&&!(q>0))){magStatus(tip==="popis"?"Upiši prebrojanu količinu.":"Količina mora biti veća od nule.",1);return}
     const deb=a.poDeb?$("mpDeb").value:"";if(a.poDeb&&!deb){magStatus("Izaberi "+magVar(a).naz.toLowerCase()+".",1);return}
@@ -342,7 +343,22 @@ function renderHist(){
   $("hiTip").onchange=renderHist;
   $("hiTb").addEventListener("click",async e=>{
     const b=e.target.closest("[data-hidel]");if(!b)return;const k=magKret.find(x=>x.id===b.dataset.hidel);if(!k)return;
+    {const lm=magLockMsg(k.datum);if(lm){magStatus(lm,1);return}}
     if(!(await ask("Obrisati unos ("+(MAG_T[k.tip]||k.tip).toLowerCase()+" "+fmtDate(k.datum)+")? Stanje artikla će se vratiti na ranije.","Obriši")))return;
     try{await db.collection("kretanja").doc(k.id).delete();magStatus("Unos obrisan ✓")}catch(x){magStatus("Brisanje nije uspelo.",1)}
   });
+})();
+
+/* Zaključavanje perioda: prijemnice, popisi i ručni unosi sa datumom do „mgLock“ (uključujući) se ne mogu praviti, menjati ni brisati */
+const magLockOf=d=>{const L=String((SET&&SET.mgLock)||"");return L&&d&&String(d)<=L?L:""};
+const magLockMsg=(...ds)=>{const L=ds.map(magLockOf).find(Boolean);return L?"Magacin je zaključan do "+fmtDate(L)+" – dokument sa tim datumom se ne može menjati ni brisati. (Podešavanje: Magacin › Sastavnice › Zaključaj magacin.)":""};
+(function(){
+  if(!$("mlSave"))return;
+  const show=()=>{const L=String((SET&&SET.mgLock)||"");if(document.activeElement!==$("mlDo"))$("mlDo").value=L;
+    $("mlInfo").textContent=L?"Zaključano do "+fmtDate(L)+" (uključujući). Prazno = bez zaključavanja. Automatski unosi sa naloga i otpremnica se ne zaključavaju.":"Nije zaključano. Posle popisa postavi datum popisa da se stariji dokumenti ne menjaju slučajno. Automatski unosi sa naloga i otpremnica se ne zaključavaju."};
+  window.magLockShow=show;
+  $("mlSave").onclick=async()=>{const v=$("mlDo").value;
+    if(v&&!(await ask("Zaključati magacin do "+fmtDate(v)+"? Prijemnice, popisi i ručni unosi do tog datuma više neće moći da se menjaju ni brisati.")))return;
+    try{await saveSet({mgLock:v});show()}catch(x){$("mlInfo").textContent="Čuvanje nije uspelo."}};
+  show();
 })();

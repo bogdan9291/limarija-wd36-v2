@@ -141,6 +141,7 @@ async function popisSave(){
   const broj=String(qcur.broj||"").trim();
   if(!broj){S.textContent="Unesi broj popisa.";return}
   if(!qcur.datum){S.textContent="Unesi datum popisa.";return}
+  {const lm=magLockMsg(qcur.datum,(magPopisi.find(x=>x.id===qcur.id)||{}).datum);if(lm){S.textContent=lm;return}}
   if(magPopisi.some(x=>x.id!==qcur.id&&nrm(x.broj)===nrm(broj))){S.textContent="Popis sa brojem "+broj+" već postoji.";return}
   const used=qcur.lines.filter(l=>l.art||String(l.kol??"").trim()!=="");
   if(!used.length){S.textContent="Dodaj bar jednu stavku.";return}
@@ -206,6 +207,7 @@ function popisInit(){
   };
   $("ppSave").onclick=popisSave;
   $("ppDel").onclick=async()=>{
+    {const lm=magLockMsg(qcur.datum,(magPopisi.find(x=>x.id===qcur.id)||{}).datum);if(lm){$("ppStatus").textContent=lm;return}}
     if(!(await ask("Obrisati popis "+qcur.broj+"? Količine upisane tim popisom se uklanjaju iz stanja. Brisanje se ne može poništiti.","Obriši")))return;
     try{await popisDelete(qcur);qdirty=false;magTabSet("p");goTab("m")}catch(e){$("ppStatus").textContent="Brisanje nije uspelo."}
   };
