@@ -2533,7 +2533,7 @@ function renderPrijEd(){
 function prSheet(){
   const d=magDob.find(x=>x.id===mcur.dobavljacId)||{name:mcur.dobavljac||"",addr:mcur.addr,phone:mcur.phone,pib:mcur.pib};
   const vis=mcur.lines.filter(l=>l.art&&magNum(l.kol)>0).map(l=>{const a=magArt.find(x=>x.id===l.art)||{naziv:"?",jm:""};return{naziv:a.naziv,boja:a.poBoji?l.boja:"",deb:a.poDeb?magDeb(l.deb):"",dtxt:a.poDeb?magVTxt(a,magDeb(l.deb)):"",jm:a.jm,kol:magNum(l.kol),cena:magNum(l.cena),am:prAmt(l)}});
-  const fit=t=>{const n=String(t).replace(/<[^>]*>/g,"").length;return `<td style="white-space:nowrap;${n>15?"font-size:11px":n>12?"font-size:12px":""}">${t}</td>`};
+  const fit=t=>{const n=String(t).replace(/<[^>]*>/g,"").length;return `<td style="white-space:nowrap;text-align:center;${n>15?"font-size:11px":n>12?"font-size:12px":""}">${t}</td>`};
   const rows=vis.map((l,i)=>`<tr><td>${i+1}.</td><td>${esc([l.naziv,l.boja,l.dtxt].filter(Boolean).join(" · "))}</td><td>${esc(l.jm)}</td>${fit(magQty(l.kol))}${fit(mR(l.cena))}${fit(mR(l.am))}</tr>`).join("");
   const tot=vis.length?`<tr><td colspan="5" style="text-align:right"><b>Ukupno (bez PDV):</b></td>${fit("<b>"+mR(vis.reduce((t,l)=>t+l.am,0))+"</b>")}</tr>`:"";
   const CG='<colgroup><col style="width:44px"><col><col style="width:7%"><col style="width:14%"><col style="width:18%"><col style="width:20%"></colgroup>';
