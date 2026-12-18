@@ -81,7 +81,7 @@ function cardRows(){
   $("mxXls").onclick=()=>xlsSave(mxXlsRows(),[22,38,7,12,12,14,16,12,16],"Magacin",fn()+".xlsx",$("mxStatus"));
   $("mxPdf").onclick=()=>{mxSheet();pdfOf("Magacin_"+fn()+".pdf",$("mxStatus"))};
   $("mxPrint").onclick=()=>{mxSheet();printSheet(null,$("mxStatus"))};
-  $("magXls").onclick=()=>xlsSave(stanjeXls(),[22,38,7,12,12,14,16],"Stanje","Stanje_magacina_"+today()+".xlsx",$("popStatus")||$("magStatus"));
+  $("magXls").onclick=()=>xlsSave(stanjeXls(),[22,38,7,12,12,14,16],"Stanje","Stanje_magacina_"+today()+".xlsx",$("magStatus"));
   $("mcXls").onclick=()=>{const c=cardRows();if(!c)return;const B=v=>({v,b:true});
     const out=[[B("Kartica artikla: "+mxName(c.a,c.s.boja,c.s.deb))],[],[B("Datum"),B("Vrsta"),B("Dokument / napomena"),B("Količina ("+c.a.jm+")"),B("Vrednost promene"),B("Stanje posle"),B("Vrednost posle")]];
     c.rows.forEach(r=>out.push([fmtDate(r.datum),r.tip,r.opis,r.q,r.v,r.kol,r.vred]));
