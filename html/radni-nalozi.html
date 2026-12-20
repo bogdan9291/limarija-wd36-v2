@@ -218,7 +218,7 @@ button.klik{animation:klikBtn .38s ease-out}
  </div>
 
  <div id="plist" class="hide"><div class="card"><div class="row" style="margin-bottom:10px"><button class="p" id="pNew">+ Novi predračun</button></div>
- <div class="row" style="margin-bottom:10px"><div style="flex:1;min-width:180px"><input id="pq" placeholder="Pretraga (broj, kupac, radni nalog, PIB)…"></div><div style="width:120px"><select id="pfy"></select></div><div style="width:170px"><select id="pfm"></select></div></div><div class="sc"><table><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th>Radni nalog</th><th class="n">Ukupno (RSD)</th><th></th></tr></thead><tbody id="pltb"></tbody></table></div><div class="msg" id="plempty"></div><div class="row" style="justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mu)"><span id="plcnt"></span><span id="plsum"></span></div></div></div>
+ <div class="row" style="margin-bottom:10px"><div style="flex:1;min-width:180px"><input id="pq" placeholder="Pretraga (broj, kupac, radni nalog, PIB)…"></div><div style="width:120px"><select id="pfy"></select></div><div style="width:170px"><select id="pfm"></select></div><div style="width:170px"><select id="ppay"><option value="">Sva plaćanja</option><option value="np">Neplaćeni</option><option value="p">Plaćeni</option></select></div></div><div class="sc"><table><thead><tr><th>Broj</th><th>Datum</th><th>Kupac</th><th>Radni nalog</th><th class="n">Ukupno (RSD)</th><th>Plaćanje</th><th></th></tr></thead><tbody id="pltb"></tbody></table></div><div class="msg" id="plempty"></div><div class="row" style="justify-content:space-between;margin-top:8px;font-size:13px;color:var(--mu)"><span id="plcnt"></span><span id="plsum"></span></div></div></div>
 
  <div id="cen" class="hide"><div class="card">
     
@@ -1542,15 +1542,36 @@ function fillYM(sy,sm,list){
 }
 function renderPL(){
   const q=fold($("pq").value),fil=fillYM($("pfy"),$("pfm"),proformas);
-  const r=proformas.filter(p=>fil(p)&&(!q||fold([p.no+"/"+p.year,p.customer,p.orderNo,p.pib].join(" ")).includes(q))).sort((a,b)=>b.year-a.year||b.no-a.no);
-  $("pltb").innerHTML=r.map(p=>`<tr class="cl" data-id="${p.year}_${p.no}"><td>${p.no}/${p.year}${isProLocked(p)?" 🔒":""}</td><td>${fmtDate(p.date)}</td><td>${esc(p.customer)}</td><td>${p.orderNo?esc(p.orderNo):(p.segments&&p.segments.length?'<span class="tag u_radu">Čeka nalog</span>':"–")}</td><td class="n">${money(p.ukupno)}</td><td><button data-copyp title="Kopiraj predračun">⧉</button> <button class="d" data-delp title="${isProLocked(p)?"Zaključano – izdata otpremnica":"Obriši predračun"}"${isProLocked(p)?" disabled":""}>✕</button></td></tr>`).join("");
+  const pf=$("ppay").value,r=proformas.filter(p=>fil(p)&&(!pf||(pf==="p")===(plRest(p)<=0.005))&&(!q||fold([p.no+"/"+p.year,p.customer,p.orderNo,p.pib].join(" ")).includes(q))).sort((a,b)=>b.year-a.year||b.no-a.no);
+  $("pltb").innerHTML=r.map(p=>`<tr class="cl" data-id="${p.year}_${p.no}"><td>${p.no}/${p.year}${isProLocked(p)?" 🔒":""}</td><td>${fmtDate(p.date)}</td><td>${esc(p.customer)}</td><td>${p.orderNo?esc(p.orderNo):(p.segments&&p.segments.length?'<span class="tag u_radu">Čeka nalog</span>':"–")}</td><td class="n">${money(p.ukupno)}</td><td>${plBadge(p)}</td><td style="white-space:nowrap">${plBtn(p)} <button data-copyp title="Kopiraj predračun">⧉</button> <button class="d" data-delp title="${isProLocked(p)?"Zaključano – izdata otpremnica":"Obriši predračun"}"${isProLocked(p)?" disabled":""}>✕</button></td></tr>`).join("");
   $("plempty").textContent=r.length?"":(proformas.length?"Nema predračuna za izabranu pretragu.":"Nema predračuna. Napravi ga dugmetom „Novi predračun“ ili iz radnog naloga.");
-  $("plcnt").textContent=r.length+" predračuna";$("plsum").textContent="Ukupno: "+money(r2(r.reduce((t,p)=>t+num(p.ukupno),0)))+" RSD";
+  $("plcnt").textContent=r.length+" predračuna";$("plsum").textContent="Ukupno: "+money(r2(r.reduce((t,p)=>t+num(p.ukupno),0)))+" RSD · Za naplatu: "+money(r2(r.reduce((t,p)=>t+Math.max(0,plRest(p)),0)))+" RSD";
 }
-$("pq").oninput=$("pfy").onchange=$("pfm").onchange=renderPL;
+$("pq").oninput=$("pfy").onchange=$("pfm").onchange=$("ppay").onchange=renderPL;
+/* plaćanje u listi predračuna: oznaka + dugme „Plaćeno“ (upisuje uplatu na preostali iznos); „↩“ poništava samo uplate koje je upisalo ovo dugme */
+const PAY_NAP="Označeno kao plaćeno";
+const plRest=q=>q.ostalo!=null?num(q.ostalo):r2(num(q.ukupno)-num(q.placeno));
+function plBadge(p){const rest=plRest(p),paid=r2(num(p.ukupno)-rest);
+  if(num(p.ukupno)>0&&rest<=0.005)return '<span class="tag" style="background:#e3f4e8;color:#1e7a3c">Plaćeno</span>';
+  return paid>0.005?'<span class="tag" style="background:#fdf0d8;color:#a06a0a">Delimično · ostalo '+money(rest)+'</span>':'<span class="tag" style="background:#fbe5e3;color:#b3392c">Neplaćeno</span>'}
+function plBtn(p){const rest=plRest(p),auto=(p.uplate||[]).some(u=>u.nap===PAY_NAP);
+  if(rest>0.005&&num(p.ukupno)>0)return '<button data-paid title="Označi kao plaćeno (upisuje uplatu na preostali iznos)">✓ Plaćeno</button>';
+  return auto?'<button data-unpaid title="Poništi oznaku „plaćeno“">↩</button>':""}
+async function plSave(p,uplate){
+  const paid=payTotal({uplate});const d={...stripId(p),uplate,placeno:paid,ostalo:r2(num(p.ukupno)-paid),updatedAt:new Date().toISOString()};
+  await db.collection("proformas").doc(p.year+"_"+p.no).set(d);
+}
 $("pltb").onclick=async e=>{
   const tr=e.target.closest("tr[data-id]");const p=tr&&proformas.find(x=>x.year+"_"+x.no===tr.dataset.id);if(!p)return;
   if(e.target.dataset.copyp!==undefined){copyPro(p);return}
+  if(e.target.dataset.paid!==undefined){
+    const rest=plRest(p);if(!(await ask("Označiti predračun "+p.no+"/"+p.year+" ("+p.customer+") kao plaćen? Upisuje se uplata od "+money(rest)+" RSD sa današnjim datumom.","Plaćeno")))return;
+    try{await plSave(p,[...(p.uplate||[]),{date:new Date().toISOString().slice(0,10),iznos:rest,nap:PAY_NAP}])}catch(x){$("plempty").textContent="Čuvanje nije uspelo."}
+    return}
+  if(e.target.dataset.unpaid!==undefined){
+    if(!(await ask("Poništiti oznaku „plaćeno“ za predračun "+p.no+"/"+p.year+"? Uklanja se samo uplata koju je upisalo dugme „Plaćeno“.","Poništi")))return;
+    try{await plSave(p,(p.uplate||[]).filter(u=>u.nap!==PAY_NAP))}catch(x){$("plempty").textContent="Čuvanje nije uspelo."}
+    return}
   if(e.target.dataset.delp!==undefined){
     if(isProLocked(p)){$("plempty").textContent="Predračun je zaključan (izdata otpremnica).";return}
     if(!(await ask("Obrisati predračun "+p.no+"/"+p.year+" ("+p.customer+")? Brisanje se ne može poništiti.","Obriši")))return;
