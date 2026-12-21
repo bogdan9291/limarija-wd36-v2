@@ -3580,7 +3580,7 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
     else if(id==="sxKad"){await saveSet({mgOpt:{...(SET.mgOpt||{}),kad:t.value}});magRecInfo=null;magRecSoon()}
     else if(id==="sxVred"){await saveSet({mgVred:t.checked});magVal=t.checked;if($("magVal"))$("magVal").checked=magVal;try{renderMag()}catch(x){}}});
 })();
-/* Nalepnice za Brother QL-800, rola DK-22205 (62 mm, beskonačna). Jedna nalepnica po grupi naloga.
+/* Nalepnice za Brother QL-800, rola DK-22205 (62 mm, beskonačna). Jedna nalepnica po grupi „Trapezni lim“.
    Štampa ide kroz običan prozor za štampu: stranica je široka 62 mm, a visina je jednaka najvišoj nalepnici u nalogu. */
 const LBL_W=62; // mm
 function lblProd(v){let s=String(v||"").trim();if(!s)return"";const fc=/\bfilc\b/i.test(s);s=s.replace(/\s*\bfilc\b\s*/ig," ").replace(/\s+/g," ").trim();s=s.replace(/^TR\s*(\d+)/i,"TR$1");return s+(fc?" + filc":"")}
@@ -3590,7 +3590,7 @@ function lblRowTxt(it){const u=rowUnit(it),k=num(it.kom);let len="";
   return len?[len,"× "+q]:["",q]}
 /* Vraća listu nalepnica {html} za dati nalog (jedna po grupi sa stavkama). */
 function lblBuild(o){
-  const f=firma(),segs=(o.segments||[]).map(sg=>({sg,its:(sg.items||[]).filter(it=>it.duzina||it.kom||it.sirina).map(it=>({...it,tip:sg.tip||it.tip||"trapez"}))})).filter(x=>x.its.length);
+  const f=firma(),segs=(o.segments||[]).filter(sg=>(sg.tip||"trapez")==="trapez").map(sg=>({sg,its:(sg.items||[]).filter(it=>it.duzina||it.kom||it.sirina).map(it=>({...it,tip:sg.tip||it.tip||"trapez"}))})).filter(x=>x.its.length);
   const n=segs.length;
   return segs.map(({sg,its},i)=>{
     const combos=[];its.forEach(it=>{const key=lblProd(it.vrsta)+"|"+String(it.boja||"").trim();let c=combos.find(x=>x.key===key);if(!c){c={key,vrsta:lblProd(it.vrsta),boja:String(it.boja||"").trim(),rows:[]};combos.push(c)}c.rows.push(lblRowTxt(it))});
@@ -3606,7 +3606,7 @@ let lblH=0;
 function lblClose(){document.getElementById("lblRoot")?.remove();document.getElementById("lblStyle")?.remove();document.body.classList.remove("prtL")}
 /* Pregled: nalepnice se prikažu na ekranu u pravoj srazmeri; iz pregleda se štampa ili zatvara. */
 function lblOpen(o,S){
-  const html=lblBuild(o);if(!html){if(S)S.textContent="Nalog nema stavki za nalepnicu.";return}
+  const html=lblBuild(o);if(!html){if(S)S.textContent="Nalepnice se prave samo za grupu „Trapezni lim“, a ovaj nalog je nema (ili nema stavki).";return}
   lblClose();
   const root=document.createElement("div");root.id="lblRoot";root.innerHTML=html;
   root.style.cssText="display:block;position:absolute;left:-9999px;top:0;width:"+LBL_W+"mm";document.body.appendChild(root);
