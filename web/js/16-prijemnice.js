@@ -54,11 +54,11 @@ function prSheet(){
   const tot=vis.length?`<tr><td colspan="5" style="text-align:right"><b>Ukupno (bez PDV):</b></td>${fit("<b>"+mR(vis.reduce((t,l)=>t+l.am,0))+"</b>")}</tr>`:"";
   const CG='<colgroup><col style="width:44px"><col><col style="width:7%"><col style="width:14%"><col style="width:18%"><col style="width:20%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Prijemnica – ulaz u magacin</span><b class="no">${esc(mcur.broj||"")}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(mcur.datum)}</b></div><div style="flex:3"><span>Dobavljač</span><b>${esc(d.name||"")}</b>${custLine(d.addr,d.phone,d.pib)}</div></div>
   <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Količina</th><th>Cena bez PDV</th><th>Iznos</th></tr></thead><tbody>${rows}${tot}</tbody></table></div>
   ${mcur.note?`<div class="nt">${esc(mcur.note)}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Robu predao</div><div ${sg}>Robu primio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potPred","Robu predao")}</div><div ${sg}>${tx("potPrimP","Robu primio")}</div></div></div>`);
 }
 
 function prInit(){

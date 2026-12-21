@@ -234,6 +234,7 @@ button.klik{animation:klikBtn .38s ease-out}
    <label class="tgl"><input type="checkbox" id="setLock" aria-label="Zaključavanje nakon otpremnice"><i></i></label></div>
   <div class="setrow" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--bd)"><div><b>Visina PDV-a (%)</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Koristi se u cenovniku (maloprodajna cena) i kao podrazumevana stopa na novim predračunima.</div></div>
    <input id="pdv" inputmode="decimal" style="width:80px;text-align:right" aria-label="Visina PDV-a"></div>
+  <div id="setX"></div>
   <div class="stl" style="margin-top:22px">Boje</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Boje koje se nude u nalozima i otpremnicama. U izboru uvek postoji i prazno polje: tada se boja ne dodaje na naziv robe. Promena naziva menja ga i u svim postojećim nalozima, predračunima i otpremnicama. Uklanjanje samo skida boju iz ponude, a postojeći dokumenti je zadržavaju.</div>
   <div id="bojeList" style="margin-top:10px"></div>
@@ -559,8 +560,18 @@ function ask(m,yes){return new Promise(r=>{$("ovm").textContent=m;$("ovy").textC
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>(Math.round(n*100)/100).toFixed(2).replace(".",",");
 const custLine=(a,t,p)=>{const x=[];if(a&&String(a).trim())x.push(esc(String(a).trim()));if(t&&String(t).trim())x.push("Tel: "+esc(String(t).trim()));if(p&&String(p).trim())x.push("PIB: "+esc(String(p).trim()));return x.map(l=>`<small style="display:block;font-size:12.5px;font-weight:400;color:#000;margin-top:2px">${l}</small>`).join("")};
-const FOOT=`<div class="sfoot"><hr><div><span class="f1">Miloš Spasić PR Kovačka radionica WD-36</span> · PIB: 110029026 · Lole Ribara 40, 25250 Odžaci · Tel: 069/4567-999 · Tekući račun: 325-9500600059441-13</div></div>`;
-const wf=h=>h+FOOT;
+/* Podaci firme, tekstovi na dokumentima i prekidači (Podešavanja › Dokumenta i firma). Vrednosti iz SET.firma / SET.tekst / SET.mgOpt, sa podrazumevanim. */
+const FIRMA_DEF={brand:"Limarija WD-36",naziv:"Miloš Spasić PR Kovačka radionica WD-36",adresa:"Lole Ribara 40, 25250 Odžaci",pib:"110029026",mb:"64594940",racun:"325-9500600059441-13",tel:"069/4567-999",email:"",logo:""};
+const firma=()=>{const f={...FIRMA_DEF,...((typeof SET!=="undefined"&&SET&&SET.firma)||{})};return f};
+const tx=(k,def)=>{const t=(typeof SET!=="undefined"&&SET&&SET.tekst)||{};const v=t[k];return esc(v==null||String(v).trim()===""?def:v)};
+/* Sledeći broj dokumenta: najveći postojeći u godini + 1, ali ne manje od ručno podešenog početnog broja (SET.brojevi[tip] = {god, no}). */
+const nextBr=(tip,nums,y)=>{const m=(nums&&nums.length?Math.max(...nums):0)+1;const b=((typeof SET!=="undefined"&&SET&&SET.brojevi)||{})[tip];return b&&Number(b.god)===Number(y)&&Number(b.no)>m?Number(b.no):m};
+const MGOPT_DEF={nalog:true,otpr:true,warn:true,kad:"zavrsen"};
+const mgOpt=k=>{const o=(typeof SET!=="undefined"&&SET&&SET.mgOpt)||{};return o[k]==null?MGOPT_DEF[k]:o[k]};
+function fHdr(full){const f=firma();const L=[`<b>${esc(f.naziv)}</b>`];if(f.adresa)L.push(esc(f.adresa));const pm=[f.pib?"PIB: "+esc(f.pib):"",f.mb?"MB: "+esc(f.mb):""].filter(Boolean).join(" · ");if(pm)L.push(pm);if(full&&f.racun)L.push("Tekući račun: "+esc(f.racun));
+  return `<div class="bn"><div style="display:flex;align-items:center;gap:16px">${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:64px;max-width:160px;object-fit:contain">`:""}<div><h2>${esc(f.brand)}</h2><div class="ad">${L.join("<br>")}</div></div></div></div>`}
+function fFoot(){const f=firma();const a=[`<span class="f1">${esc(f.naziv)}</span>`];if(f.pib)a.push("PIB: "+esc(f.pib));if(f.adresa)a.push(esc(f.adresa));if(f.tel)a.push("Tel: "+esc(f.tel));if(f.email)a.push(esc(f.email));if(f.racun)a.push("Tekući račun: "+esc(f.racun));return `<div class="sfoot"><hr><div>${a.join(" · ")}</div></div>`}
+const wf=h=>h+fFoot();
 const BHEX={"antracit":"#3b3f44","crna":"#111","bordo":"#6d1a2a","braon":"#6b4226","plava":"#1f4e9c","bela":"#fff","zelena":"#2e6b3a","silver":"#b8bcc2","drvo dekor":"#9a6a3a","pocink.":"#d3d6da"};
 const bj=b=>{const t=String(b||"").trim();if(!t)return"–";const h=BHEX[t.toLowerCase()];return esc(t)};
 const goodsName=l=>{const v=String(l.vrsta||"").trim(),b=String(l.boja||"").trim(),tz=l.tip==="trapez"||l.seg===TIPOVI.trapez||l.seg==="Trapezni lim"||(!l.tip&&/^tr\s*-?\s*\d+/i.test(v));return(tz&&!/^trapezni/i.test(v)?"Trapezni lim ":"")+v+(b?" - "+b:"")};
@@ -574,7 +585,7 @@ function blank(l,tip){tip=tip||"trapez";const def="";return{tip,vrsta:(l&&l.tip=
 function newOrder(){
   const y=new Date().getFullYear();
   const nums=orders.filter(o=>o.year===y).map(o=>o.no);
-  return{id:null,no:(nums.length?Math.max(...nums):0)+1,year:y,customer:"",addr:"",phone:"",pib:"",date:new Date().toISOString().slice(0,10),status:"u_radu",note:"",segments:[{tip:"trapez",items:[blank(null,"trapez")]}]};
+  return{id:null,no:nextBr("nalog",nums,y),year:y,customer:"",addr:"",phone:"",pib:"",date:new Date().toISOString().slice(0,10),status:"u_radu",note:"",segments:[{tip:"trapez",items:[blank(null,"trapez")]}]};
 }
 const oid=o=>o.year+"_"+o.no;
 
@@ -664,7 +675,7 @@ function cells(it,tip){
   const L=vl("",tip),legacy=!!it.vrsta&&!L.some(x=>x.toLowerCase()===String(it.vrsta).trim().toLowerCase()),all=legacy?[it.vrsta,...L]:L;
   const v=`<td><select data-f="vrsta">${all.length?opts(all,it.vrsta):'<option value="">Nema stavki u cenovniku</option>'}</select>${legacy?'<div style="font-size:11px;color:#c0392b">nije u cenovniku</div>':""}</td>`;
   const d=`<td><input data-f="duzina" inputmode="${mLen(it)?"decimal":"numeric"}" placeholder="${mLen(it)?"m":"mm"}" value="${esc(it.duzina||"")}" style="width:100px"${lenOf(it)?"":" disabled"}></td>`;
-  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...MAG_DEBS,...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
+  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...magDebList(),...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
   const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select>${dsel}</td>`;
   const k=`<td><input data-f="kom" inputmode="decimal" value="${esc(it.kom)}" style="width:80px"></td>`;
   if(K==="srafovska")return v+`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`+k;
@@ -704,7 +715,7 @@ function renderSheet(){
       return `<tr><td>${i+1}.</td><td>${esc(it.vrsta)}</td><td>${dv}</td>${ex}<td>${bj(it.boja)}${it.deb?" · "+debTxt(magDeb(it.deb))+" mm":""}</td><td>${esc(it.kom)}</td><td>${qtyTxt(it)}</td></tr>`}).join("");
     const cg=K==="srafovska"?CG4:CG7;
     return `<div class="sg"><div class="st">${TIPOVI[tip]}</div><table>${cg}<thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th>Ukupno</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="${n-2}" style="text-align:right">${multi?"Zbir:":"UKUPNO:"}</td><td>${st.k}</td><td>${st.m?fmt(st.m)+" m²":"–"}</td></tr></tfoot></table></div>`}).join("");
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Radni nalog</span><b class="no">${esc(cur.no)}/${esc(cur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(cur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(cur.customer)}</b>${custLine(cur.addr,cur.phone,cur.pib)}</div></div>
   ${parts}
   ${multi?`<table class="sg gt ns">${CG}<tbody><tr><td colspan="4" style="text-align:right;font-weight:700">UKUPNO (sve grupe):</td><td style="font-weight:700">${t.k}</td><td style="font-weight:700">${t.m?fmt(t.m)+" m²":"–"}</td></tr></tbody></table>`:""}
@@ -1040,7 +1051,7 @@ function priceSheet(){
     const rows=prices.filter(p=>(p.grupa||"trapez")===g&&String(p.naziv).trim()).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn")).map((p,i)=>`<tr><td>${i+1}.</td><td>${esc(p.naziv)}</td><td>${esc(p.jm)}</td><td>${money(p.vele)}</td><td>${money(r2(p.vele*(1+pdvRate/100)))}</td></tr>`).join("");
     if(!rows)return"";
     return `<div class="sg"><div class="st">${TIPOVI[g]}</div><table>${CG5}<thead><tr><th>#</th><th>Naziv</th><th>Jed. mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD)</th></tr></thead><tbody>${rows}</tbody></table></div>`}).join("");
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Dokument</span><b class="no">Cenovnik</b></div><div><span>Datum</span><b>${fmtDate(new Date().toISOString().slice(0,10))}</b></div><div><span>PDV</span><b>${esc(pdvRate)}%</b></div></div>
   ${parts}</div>`);
 }
@@ -1342,7 +1353,7 @@ $("rGo").onclick=async()=>{
   $("rGo").disabled=true;$("rMsg").textContent="Brisanje u toku…";
   try{
     for(const n of rstJob.c){const c=BK_COLL.find(z=>z.n===n);for(const [id] of c.get()){await db.collection(n).doc(id).delete()}}
-    if(rstJob.settings){SET={pdv:20,lockAfterDelivery:true,lastBackup:SET.lastBackup};await db.doc("settings/main").set(SET);lockOn=true;try{$("setLock").checked=true;$("pdv").value="20"}catch(e){}}
+    if(rstJob.settings){SET={pdv:20,lockAfterDelivery:true,lastBackup:SET.lastBackup,firma:SET.firma,tekst:SET.tekst,brojevi:SET.brojevi};await db.doc("settings/main").set(SET);lockOn=true;try{$("setLock").checked=true;$("pdv").value="20"}catch(e){}}
     $("rov").classList.add("hide");$("bkStatus").textContent=rstJob.t+": završeno ✓";
     goTab(rstJob===RST.all?"h":"s");
   }catch(e){$("rMsg").textContent="Greška pri resetu: "+(e.message||e.code||"nepoznata");$("rGo").disabled=false}
@@ -1403,7 +1414,7 @@ $("btnCenPdf").onclick=()=>{priceSheet();pdfOf("Cenovnik_"+new Date().toISOStrin
 $("pdv").onchange=async()=>{const v=parseFloat(String($("pdv").value).replace(",","."));try{await saveSet({pdv:isNaN(v)?20:v});$("setStatus").textContent="Sačuvano ✓"}catch(e){$("setStatus").textContent="Greška pri čuvanju"}};
 
 // predračuni
-function nextPro(y){const n=proformas.filter(p=>p.year===y).map(p=>p.no);return(n.length?Math.max(...n):0)+1}
+function nextPro(y){return nextBr("predracun",proformas.filter(p=>p.year===y).map(p=>p.no),y)}
 // stavke naloga sa oznakom grupe (sid) – da se grupe mogu prikazati odvojeno
 const ordItemsG=o=>(o.segments&&o.segments.length)?o.segments.flatMap(sg=>(sg.items||[]).map(i=>({...i,tip:i.tip||sg.tip,sid:sg.sid||""}))):(o.items||[]);
 function buildPro(o){
@@ -1446,7 +1457,7 @@ function proSheet(){
   const rows=[...grp.values()].map((l,i)=>`<tr><td>${i+1}.</td><td>${esc(goodsName(l))}</td><td>${esc(l.jm||"m²")}</td><td>${fmt(r2(l.m2))}</td><td>${money(fz?priceVat(l,t.rate):cn(l))}</td><td>${money(lineAmt(l,t.rate,fz?"fizicko":"pravno"))}</td></tr>`).join("");
   const ntx=[pcur.orderNo?"Po radnom nalogu br. "+esc(pcur.orderNo):"",pcur.note?esc(pcur.note):""].filter(Boolean).join(" · ");
   const R='style="text-align:right"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Predračun</span><b class="no">${esc(pcur.no)}/${esc(pcur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(pcur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(pcur.customer)}</b>${custLine(pcur.addr,pcur.phone,pcur.pib)}</div></div>
   <div class="sg"><table>${CG8}<thead><tr><th>#</th><th>Vrsta robe</th><th>Jed.</th><th>Količina</th><th>${fz?"Cena sa PDV":"Cena bez PDV"}</th><th>Iznos</th></tr></thead><tbody>${rows}</tbody></table></div>
   <table class="sg ns" style="width:60%;margin-left:auto"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody>
@@ -1455,7 +1466,8 @@ function proSheet(){
   <tr><td ${R}>Plaćeno:</td><td ${R}>${money(t.paid)} RSD</td></tr>
   <tr><td style="background:#f8f9fa;font-weight:700;text-align:right">Ostalo za plaćanje:</td><td style="background:#f8f9fa;font-weight:700;text-align:right">${money(t.left)} RSD</td></tr></tbody></table>
   ${ntx?`<div class="nt">${ntx}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:flex-end;margin-top:56px"><div style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px">Sastavio</div></div></div>`);
+  ${tx("predNap","")?`<div class="nt" style="margin-top:6px">${tx("predNap","").replace(/\n/g,"<br>")}</div>`:""}
+  <div class="sigblock" style="display:flex;justify-content:flex-end;margin-top:56px"><div style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px">${tx("potSast","Sastavio")}</div></div></div>`);
 }
 $("pSep").addEventListener("change",()=>{pcur.odvojeno=$("pSep").checked;pcur._sepTouched=true;pdirty=true;renderPro()});
 ["pNo","pYr","pCust","pAddr","pPhone","pPib","pKup","pDate","pNote","pPdv"].forEach(id=>$(id).addEventListener("input",()=>{
@@ -1718,7 +1730,7 @@ $("pdv").value=20;
 
 /* ---------- otpremnice ---------- */
 const today=()=>new Date().toISOString().slice(0,10);
-function nextOtp(y){const n=otpr.filter(p=>p.year===y).map(p=>p.no);return(n.length?Math.max(...n):0)+1}
+function nextOtp(y){return nextBr("otpremnica",otpr.filter(p=>p.year===y).map(p=>p.no),y)}
 const dzTxt=(d,jm)=>{const n=num(d);if(!n)return"";if(/\sm$/.test(String(d)))return String(d);if(jm==="metar"&&n>=50)return mTxt(n/1000)+" m";return n+(jm==="metar"?" m":jm==="m²"?" mm":"")};
 const qf=(q,jm)=>((jm==="komad"||jm==="set")&&Number.isInteger(q)?String(q):fmt(q))+" "+(jm||"m²");
 function aggLines(raw,wp,sep){ // sep: grupe iz naloga se ne spajaju čak ni kad imaju istu vrstu i boju (stavke u istoj grupi se i dalje sabiraju)
@@ -1862,12 +1874,12 @@ function oSheet(){
   <tr><td style="background:#f1f2f4;color:#000;font-weight:700;text-align:right">${rate>0?"UKUPNO SA PDV:":"UKUPNO (bez PDV):"}</td><td style="background:#f1f2f4;color:#000;font-weight:700;text-align:right">${money(k.t)} RSD</td></tr></tbody></table>`:"";
   const ntx=[ocur.izvor&&!ocur.bezNaloga?esc(ocur.izvor):"",ocur.note?esc(ocur.note):""].filter(Boolean).join(" · ");
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Otpremnica</span><b class="no">${esc(ocur.no)}/${esc(ocur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(ocur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(ocur.customer)}</b>${custLine(ocur.addr,ocur.phone,ocur.pib)}</div></div>
   <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Vrsta robe</th><th>Jed.</th><th>Količina</th>${C?`<th>${rate>0?"Cena bez PDV":"Cena"}</th><th>Iznos</th>`:""}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
   ${sums}
   ${ntx?`<div class="nt">${ntx}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Robu izdao</div><div ${sg}>Robu primio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potIzd","Robu izdao")}</div><div ${sg}>${tx("potPrim","Robu primio")}</div></div></div>`);
 }
 $("oPdv").onchange=()=>{ocur.pdv=num($("oPdv").value);odirty=true;oSheet()};
 $("oCene").onchange=()=>{ocur.cene=$("oCene").value==="1";if(ocur.cene){if(ocur.pdv==null)ocur.pdv=pdvRate}odirty=true;renderOtp();
@@ -1953,7 +1965,7 @@ $("oSrc").onclick=async()=>{
 async function mailDoc(naziv,d,fname,S,extra){
   await pdfOf(fname,S);if(!/sačuvan/.test(S.textContent))return;
   const to=(custBy(d.customer)||{}).email||"",subj=naziv+" "+d.no+"/"+d.year+" – Limarija WD-36";
-  const body="Poštovani,\n\nu prilogu se nalazi "+naziv.toLowerCase()+" br. "+d.no+"/"+d.year+"."+(extra?"\n\n"+extra:"")+"\n\nSrdačan pozdrav,\nKovačka radionica WD-36\nTel: 069/4567-999";
+  const body="Poštovani,\n\nu prilogu se nalazi "+naziv.toLowerCase()+" br. "+d.no+"/"+d.year+"."+(extra?"\n\n"+extra:"")+"\n\nSrdačan pozdrav,\n"+(firma().brand||"")+"\n"+(firma().tel?"Tel: "+firma().tel:"");
   const url="mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body);
   S.innerHTML='PDF sačuvan ✓ – priloži ga u mejl. <a href="'+url.replace(/&/g,"&amp;")+'" target="_blank" rel="noopener" style="color:var(--tx);font-weight:600">Otvori mejl →</a>'+(to?"":" (kupac nema e-adresu u adresaru)");
   try{const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}catch(e){}
@@ -2217,7 +2229,7 @@ $("kOrd").addEventListener("click",e=>{const mh=e.target.closest("tr[data-km]");
    Stanje se vodi po artiklu i (ako artikal ima „Vodi po bojama“) po boji. Boje su iste kao u Podešavanjima.
    Grupe artikala su grupe iz cenovnika (TIPOVI) plus grupe dodate u magacinu (SET.mgCustom).
    Vrednost izlaza = prosečna ponderisana cena u trenutku izlaza. */
-let magArt=[],magKret=[],magDob=[],magPrij=[],magPopisi=[],magSast=[],magVal=false,magSel="",magQ="",magG="",magTab="s",dcur=null;
+let magArt=[],magKret=[],magDob=[],magPrij=[],magPopisi=[],magSast=[],magVal=false,setInit=0,magSel="",magQ="",magG="",magTab="s",dcur=null;
 let magClosed=(()=>{try{return new Set(JSON.parse(localStorage.getItem("magClosed")||"[]"))}catch(e){return new Set()}})();
 let magClosedA=(()=>{try{return new Set(JSON.parse(localStorage.getItem("magClosedA")||"[]"))}catch(e){return new Set()}})();
 const magSaveClosedA=()=>{try{localStorage.setItem("magClosedA",JSON.stringify([...magClosedA]))}catch(e){}};
@@ -2252,9 +2264,14 @@ function mpArtObj(){const v=$("mpArt").value;if(v.startsWith("p:")){const p=pric
 const magKey=(id,b,d)=>id+"|"+(b||"")+"|"+(d||"");
 const magDeb=v=>{const n=magNum(v);return n>0?String(r3(n)):""};
 const debTxt=d=>d?String(d).replace(".",","):"";
-const magDefDeb=b=>/drvo|dekor/i.test(b||"")?"0.4":"0.5";
-const MAG_DEBS=["0.4","0.45","0.5","0.55","0.6","0.7"];
-const magVar=a=>({naz:"Debljina",jed:"mm",opts:MAG_DEBS}); // gramaža filca se ne vodi (uvek 95 g/m²)
+/* Debljine: lista i podrazumevane vrednosti po boji dolaze iz Podešavanja (SET.mgDebs, SET.mgDebDef, SET.mgDebBoja). */
+const MAG_DEBS_DEF=["0.4","0.45","0.5","0.55","0.6","0.7"],MAG_DEF_BOJA={"drvo dekor":"0.4"};
+const debNorm=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)&&n>0?String(Math.round(n*1000)/1000):""};
+function magDebList(){const base=Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF;const used=new Set(base);
+  try{for(const k of magKret)if(k&&k.deb){const d=debNorm(k.deb);if(d)used.add(d)}for(const a of magArt)if(a&&a.deb){const d=debNorm(a.deb);if(d)used.add(d)}}catch(e){}
+  return [...used].sort((a,b)=>a-b)}
+function magDefDeb(b){const m=SET.mgDebBoja||MAG_DEF_BOJA,t=String(b||"").trim().toLowerCase();if(t){for(const k of Object.keys(m))if(k.toLowerCase()===t&&debNorm(m[k]))return debNorm(m[k])}return debNorm(SET.mgDebDef)||"0.5"}
+const magVar=a=>({naz:"Debljina",jed:"mm",opts:magDebList()}); // gramaža filca se ne vodi (uvek 95 g/m²)
 const magVTxt=(a,d)=>d?debTxt(d)+" "+magVar(a).jed:"";
 const magDebOpts=(extra,art)=>{const a=[...magVar(art).opts];(extra||[]).forEach(x=>{x=magDeb(x);if(x&&!a.includes(x))a.push(x)});return a.sort((x,y)=>x-y)};
 const magBoje=(extra)=>{const a=[...BOJE];(extra||[]).forEach(b=>{if(b&&!a.includes(b))a.push(b)});return a};
@@ -2632,11 +2649,11 @@ function prSheet(){
   const tot=vis.length?`<tr><td colspan="5" style="text-align:right"><b>Ukupno (bez PDV):</b></td>${fit("<b>"+mR(vis.reduce((t,l)=>t+l.am,0))+"</b>")}</tr>`:"";
   const CG='<colgroup><col style="width:44px"><col><col style="width:7%"><col style="width:14%"><col style="width:18%"><col style="width:20%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Prijemnica – ulaz u magacin</span><b class="no">${esc(mcur.broj||"")}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(mcur.datum)}</b></div><div style="flex:3"><span>Dobavljač</span><b>${esc(d.name||"")}</b>${custLine(d.addr,d.phone,d.pib)}</div></div>
   <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Količina</th><th>Cena bez PDV</th><th>Iznos</th></tr></thead><tbody>${rows}${tot}</tbody></table></div>
   ${mcur.note?`<div class="nt">${esc(mcur.note)}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Robu predao</div><div ${sg}>Robu primio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potPred","Robu predao")}</div><div ${sg}>${tx("potPrimP","Robu primio")}</div></div></div>`);
 }
 
 function prInit(){
@@ -2801,9 +2818,10 @@ const magLoad={};let magRecT=null,magRecBusy=false,magRecAgain=false,magRecInfo=
 const MAG_NEED=["orders","prices","artikli","sastavnice","kretanja","settings","otpremnice"];
 function magRecSoon(){clearTimeout(magRecT);magRecT=setTimeout(magReconcile,1500)}
 const magHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
-function magWanted(list,anyStatus){
+function magWanted(list,anyStatus,force){
   const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[],noBom=new Set();let used=0;
-  if(!from)return{want,prob,noBom,used};
+  if(!from||(!force&&!mgOpt("nalog")))return{want,prob,noBom,used};
+  if(mgOpt("kad")==="rad")anyStatus=true;
   for(const o of (list||orders)){
     if(String(o.date||"")<from)continue;
     const segs=(o.segments&&o.segments.length)?o.segments:[{tip:"trapez",items:o.items||[]}];
@@ -2839,7 +2857,7 @@ function magWanted(list,anyStatus){
 const OJM={"komad":"kom","metar":"m","m²":"m²","set":"set","kg":"kg","pak":"pak"};
 function magWantedOtp(){
   const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[];
-  if(!from)return{want,prob};
+  if(!from||!mgOpt("otpr"))return{want,prob};
   for(const x of otpr){
     if(String(x.date||"")<from)continue;
     for(const l of (x.lines||[])){
@@ -2907,8 +2925,8 @@ function magRecShow(){
 /* Provera pri čuvanju naloga: da li ima dovoljno materijala (po boji i debljini) za ceo nalog.
    Slobodno stanje = trenutno stanje + materijal koji je ovaj nalog već skinuo. Samo upozorenje. */
 function magStockWarn(o){
-  if(!(SET&&SET.mgAutoOd)||!magArt.length)return[];
-  const W=magWanted([o],true),id=oid(o),by=magCalc(),out=[];
+  if(!(SET&&SET.mgAutoOd)||!magArt.length||!mgOpt("warn"))return[];
+  const W=magWanted([o],true,true),id=oid(o),by=magCalc(),out=[];
   for(const w of Object.values(W.want)){
     const a=magArt.find(x=>x.id===w.artikal);if(!a)continue;
     const own=magKret.filter(k=>k.auto==="nalog"&&k.nalogId===id&&k.artikal===w.artikal&&(k.boja||"")===w.boja&&(a.poDeb?magDeb(k.deb)===magDeb(w.deb):true)).reduce((t,k)=>t-magNum(k.kol),0);
@@ -2966,10 +2984,10 @@ function popSheet(){
   const CG=blank?'<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:18%"></colgroup>':'<colgroup><col style="width:40px"><col><col style="width:10%"><col style="width:16%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
   const gl=magG?magGName(magG):"Sve grupe";
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${fmtDate(today())}</b></div><div style="flex:3"><span>Grupa</span><b>${esc(gl)}</b>${magQ?`<span style="margin-top:6px">Pretraga: ${esc(magQ)}</span>`:""}</div></div>
   <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Stanje</th>${blank?"<th>Prebrojano</th>":""}</tr></thead><tbody>${rows||`<tr><td colspan="${nc}">Nema artikala.</td></tr>`}</tbody></table></div>
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potPopI","Popis izvršio")}</div><div ${sg}>${tx("potPopO","Popis overio")}</div></div></div>`);
 }
 (function(){
   if(!$("magPopBtn"))return;
@@ -2997,10 +3015,10 @@ function popBlankSheet(){
   const rows=gs.map(k=>{const L=R.filter(r=>r.g===k);if(!L.length)return"";
     return `<tr class="pgh"><td colspan="5">${esc(magGName(k))}</td></tr>`+L.map(r=>`<tr style="height:28px"><td>${++n}.</td><td style="text-align:left">${esc(r.t)}${r.free?'<span style="color:#999">'+"…………………………"+"</span>":""}</td><td>${esc(r.jm)}</td><td></td><td></td></tr>`).join("")}).join("");
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – prazna</span><b class="no">Datum: ____________</b></div><div style="flex:3"><span>Magacin</span><b>Svi artikli koji vode stanje</b></div></div>
   <div class="sg pl"><table><colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:18%"><col style="width:22%"></colgroup><thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Prebrojano</th><th>Napomena</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Nema artikala.</td></tr>'}</tbody></table></div>
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potPopI","Popis izvršio")}</div><div ${sg}>${tx("potPopO","Popis overio")}</div></div></div>`);
 }
 (function(){
   if(!$("ppBlank"))return;
@@ -3027,7 +3045,7 @@ function qPre(l,datum,ts,exceptId){
 }
 const qTs=()=>qcur&&qcur.createdAt?(Date.parse(qcur.createdAt)||Date.now()):Date.now();
 const qLineOK=l=>{const a=magArt.find(x=>x.id===l.art);return a&&(!a.poBoji||l.boja)&&(!a.poDeb||magNum(l.deb)>0)};
-function qNextNo(datum){const y=String(datum||today()).slice(0,4);const n=magPopisi.filter(p=>String(p.datum||"").slice(0,4)===y).map(p=>parseInt(p.broj)||0);return (Math.max(0,...n)+1)+"/"+y}
+function qNextNo(datum){const y=String(datum||today()).slice(0,4);const n=magPopisi.filter(p=>String(p.datum||"").slice(0,4)===y).map(p=>parseInt(p.broj)||0);return nextBr("popis",n.filter(x=>x>0),Number(y))+"/"+y}
 
 function renderPopisi(){
   if(!$("pptb"))return;
@@ -3080,11 +3098,11 @@ function popisSheetHtml(d,R){
       return `<tr style="height:24px"><td>${++n}.</td><td style="text-align:left">${esc([r.naziv,r.boja,r.dtxt].filter(Boolean).join(" · "))}</td><td>${esc(r.jm)}</td><td>${r.pre==null?"":magQty(r.pre)}</td><td>${r.bro==null?"":magQty(r.bro)}</td><td>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td></tr>`}).join("")}).join("");
   const CG='<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:12%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  return wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  return wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${esc(d.broj||"")}</b></div><div style="flex:3"><span>Datum popisa</span><b>${fmtDate(d.datum)}</b></div></div>
   <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Knjižno stanje</th><th>Prebrojano</th><th>Razlika</th></tr></thead><tbody>${rows||`<tr><td colspan="8">Nema stavki.</td></tr>`}</tbody></table></div>
   ${d.note?`<div class="nt">${esc(d.note)}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potPopI","Popis izvršio")}</div><div ${sg}>${tx("potPopO","Popis overio")}</div></div></div>`);
 }
 function popisSheet(){$("sheet").innerHTML=popisSheetHtml(qcur,qRows())}
 
@@ -3258,10 +3276,10 @@ function porSheet(gid){
   const d=g.d||{},rows=g.rows.map((r,i)=>({r,q:porQty(r)})).filter(x=>x.q>0);
   const rh=rows.map((x,i)=>`<tr><td>${i+1}.</td><td style="text-align:left">${porNm(x.r.s)}</td><td>${esc(x.r.s.a.jm)}</td><td>${magQty(x.q)}</td></tr>`).join("");
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Narudžbenica</span><b class="no">${fmtDate(today())}</b></div><div style="flex:3"><span>Dobavljač</span><b>${esc(g.name)}</b>${d.addr?`<span style="margin-top:6px">${esc(d.addr)}</span>`:""}${d.phone?`<span>Tel: ${esc(d.phone)}</span>`:""}${d.pib?`<span>PIB: ${esc(d.pib)}</span>`:""}</div></div>
   <div class="sg pl"><table><colgroup><col style="width:40px"><col><col style="width:10%"><col style="width:18%"></colgroup><thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Količina</th></tr></thead><tbody>${rh||'<tr><td colspan="4">Nema količina za poručivanje.</td></tr>'}</tbody></table></div>
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Naručio</div><div ${sg}>Potvrdio dobavljač</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potNar","Naručio")}</div><div ${sg}>${tx("potDob","Potvrdio dobavljač")}</div></div></div>`);
   $("porBox").appendChild($("sheetbox"));return true;
 }
 (function(){
@@ -3328,7 +3346,7 @@ function mxXlsRows(){
 function mxSheet(){
   const {od,doo,rows}=mxFiltered(),G=mxGroups(rows),tot=rows.reduce((t,r)=>t+r.v,0);
   const body=G.map(g=>`<tr class="pgh"><td colspan="8">${esc(g.t)}</td></tr>`+g.L.map(r=>`<tr><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td>${od?magQty(r.o):"—"}</td><td>${magQty(r.ul)}</td><td>${magQty(r.iz)}</td><td>${magQty(r.kor)}</td><td><b>${magQty(r.e)}</b></td><td style="white-space:nowrap">${mR(r.v)}</td></tr>`).join("")).join("");
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:1"><span>Izveštaj magacina</span><b>${esc(mxTitle(od,doo))}</b></div></div>
   <div class="sg pl" style="font-size:12px"><table><colgroup><col><col style="width:6%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:15%"></colgroup><thead><tr><th>Artikal</th><th>Jed.</th><th>Početno</th><th>Ulaz</th><th>Izlaz</th><th>Korekc.</th><th>Završno</th><th>Vrednost</th></tr></thead><tbody>${body||'<tr><td colspan="8">Nema podataka.</td></tr>'}<tr><td colspan="7" style="text-align:right"><b>Ukupna vrednost (RSD):</b></td><td style="white-space:nowrap;text-align:center"><b>${mR(tot)}</b></td></tr></tbody></table></div></div>`);
   $("mxBox").appendChild($("sheetbox"));
@@ -3363,7 +3381,7 @@ function cardRows(){
     xlsSave(out,[12,12,40,14,16,14,16],"Kartica","Kartica_"+mxFile(c.a.naziv)+"_"+today()+".xlsx",$("mcStatus"))};
   $("mcPdf").onclick=()=>{const c=cardRows();if(!c)return;
     const body=c.rows.map(r=>`<tr><td style="white-space:nowrap">${fmtDate(r.datum)}</td><td>${esc(r.tip)}</td><td style="text-align:left">${esc(r.opis)}</td><td>${magQty(r.q)}</td><td>${magQty(r.kol)}</td><td style="white-space:nowrap">${mR(r.vred)}</td></tr>`).join("");
-    $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940</div></div></div><div class="bd">
+    $("sheet").innerHTML=wf(`${fHdr(false)}<div class="bd">
     <div class="hd"><div style="flex:1"><span>Kartica artikla</span><b>${esc(mxName(c.a,c.s.boja,c.s.deb))}</b><span style="margin-top:6px">Stanje: ${magQty(c.s.kol)} ${esc(c.a.jm)} · Vrednost: ${mR(c.s.vred)} RSD</span></div></div>
     <div class="sg pl" style="font-size:12px"><table><colgroup><col style="width:14%"><col style="width:11%"><col><col style="width:13%"><col style="width:13%"><col style="width:17%"></colgroup><thead><tr><th>Datum</th><th>Vrsta</th><th>Dokument / napomena</th><th>Količina</th><th>Stanje posle</th><th>Vrednost posle</th></tr></thead><tbody>${body}</tbody></table></div></div>`);
     pdfOf("Kartica_"+mxFile(c.a.naziv)+"_"+today()+".pdf",$("mcStatus"))};
@@ -3404,10 +3422,82 @@ function odXlsRows(){
   $("odXls").onclick=()=>xlsSave(odXlsRows(),[22,38,7,16,12,10,12,10,14,16],"Skart i odstupanja","Skart_odstupanja_"+($("mxDo").value||today())+".xlsx",$("odStatus"));
   $("odPdf").onclick=()=>{const R=odRows(),od=$("mxOd").value,doo=$("mxDo").value,tv=R.reduce((t,r)=>t+r.v,0);
     const body=R.map(r=>`<tr><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td>${magQty(r.ut)}</td><td>${magQty(r.sk)}</td><td>${odPct(r.skp)}</td><td>${r.po>0?"+":""}${magQty(r.po)}</td><td>${odPct(r.pop)}</td><td>${r.ko>0?"+":""}${magQty(r.ko)}</td><td style="white-space:nowrap">${mR(r.v)}</td></tr>`).join("");
-    $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940</div></div></div><div class="bd">
+    $("sheet").innerHTML=wf(`${fHdr(false)}<div class="bd">
     <div class="hd"><div style="flex:1"><span>Škart i odstupanja</span><b>${od?fmtDate(od):"Od početka"} – ${fmtDate(doo||today())}</b></div></div>
     <div class="sg pl" style="font-size:11.5px"><table><colgroup><col><col style="width:6%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:14%"></colgroup><thead><tr><th>Artikal</th><th>Jed.</th><th>Utrošak</th><th>Škart</th><th>Škart %</th><th>Popis ±</th><th>Popis %</th><th>Korekc. ±</th><th>Vrednost</th></tr></thead><tbody>${body||'<tr><td colspan="9">Nema podataka.</td></tr>'}<tr><td colspan="8" style="text-align:right"><b>Ukupno (RSD):</b></td><td style="white-space:nowrap"><b>${mR(tv)}</b></td></tr></tbody></table></div></div>`);
     pdfOf("Skart_odstupanja_"+(doo||today())+".pdf",$("odStatus"))};
+})();
+/* Podešavanja: podaci firme (zaglavlje i podnožje dokumenata, logo), tekstovi na dokumentima, početni brojevi dokumenata
+   i magacinski prekidači (automatsko skidanje, upozorenje, debljine, prikaz vrednosti). Sve se čuva u settings/main. */
+const SX_TEXT=[["potIzd","Otpremnica – levi potpis","Robu izdao"],["potPrim","Otpremnica – desni potpis","Robu primio"],["potPred","Prijemnica – levi potpis","Robu predao"],["potPrimP","Prijemnica – desni potpis","Robu primio"],
+  ["potSast","Predračun – potpis","Sastavio"],["potPopI","Popis – levi potpis","Popis izvršio"],["potPopO","Popis – desni potpis","Popis overio"],["potNar","Narudžbenica – levi potpis","Naručio"],["potDob","Narudžbenica – desni potpis","Potvrdio dobavljač"]];
+const SX_BR=[["nalog","Radni nalozi",()=>orders.filter(o=>o.year===new Date().getFullYear()).map(o=>o.no)],["predracun","Predračuni",()=>proformas.filter(o=>o.year===new Date().getFullYear()).map(o=>o.no)],
+  ["otpremnica","Otpremnice",()=>otpr.filter(o=>o.year===new Date().getFullYear()).map(o=>o.no)],["popis","Popisi (magacin)",()=>{const y=String(new Date().getFullYear());return magPopisi.filter(p=>String(p.datum||"").slice(0,4)===y).map(p=>parseInt(p.broj)||0).filter(x=>x>0)}]];
+const sxF=[["brand","Naziv na vrhu dokumenta","Limarija WD-36"],["naziv","Pun naziv firme"],["adresa","Adresa"],["pib","PIB"],["mb","Matični broj"],["racun","Tekući račun"],["tel","Telefon"],["email","E-pošta (neobavezno)"]];
+function sxTog(id,t,d,on){return `<div class="setrow"><div><b>${t}</b>${d?`<div style="color:var(--mu);font-size:13px;margin-top:4px">${d}</div>`:""}</div><label class="tgl"><input type="checkbox" id="${id}" ${on?"checked":""} aria-label="${esc(t)}"><i></i></label></div>`}
+function renderSetX(){
+  const e=$("setX");if(!e)return;
+  if(e.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox")return;
+  const f=firma(),T=SET.tekst||{},y=new Date().getFullYear(),dl=magDebList(),mb=SET.mgDebBoja||MAG_DEF_BOJA;
+  const st="margin-top:22px";
+  e.innerHTML=`
+  <div class="stl" style="${st}">Podaci firme na dokumentima</div>
+  <div style="color:var(--mu);font-size:13px;line-height:1.5">Ovi podaci se štampaju u zaglavlju i podnožju svih dokumenata (nalog, predračun, otpremnica, prijemnica, popis, narudžbenica, izveštaji) i u tekstu e-pošte. Promena važi odmah, i za dokumente koji se kasnije ponovo štampaju.</div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${sxF.map(([k,l])=>`<div style="flex:1;min-width:${k==="naziv"||k==="adresa"?"260":"170"}px"><label>${l}</label><input data-fk="${k}" value="${esc(f[k]||"")}"></div>`).join("")}</div>
+  <div class="row" style="margin-top:10px;align-items:center;gap:10px"><div><label>Logo (neobavezno)</label><input type="file" id="sxLogo" accept="image/png,image/jpeg,image/svg+xml"></div>
+   ${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:48px;max-width:140px;border:1px solid var(--bd);padding:2px;background:#fff"><button id="sxLogoDel">Ukloni logo</button>`:`<span style="color:var(--mu);font-size:13px">Nema logoa.</span>`}</div>
+  <div class="row" style="margin-top:10px"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg" id="sxFirmaSt" style="padding:0 6px"></span></div>
+
+  <div class="stl" style="${st}">Tekstovi na dokumentima</div>
+  <div style="color:var(--mu);font-size:13px;line-height:1.5">Napomena se štampa na dnu svakog predračuna (npr. rok važenja ponude, uslovi plaćanja). Natpisi iznad linija za potpis mogu da se promene; prazno polje vraća podrazumevani natpis.</div>
+  <div style="margin-top:10px"><label>Napomena na predračunu</label><textarea id="sxPredNap" rows="3" style="width:100%" placeholder="npr. Ponuda važi 15 dana. Plaćanje avansom 50%, ostatak pri preuzimanju.">${esc(T.predNap||"")}</textarea></div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${SX_TEXT.map(([k,l,d])=>`<div style="flex:1;min-width:190px"><label>${l}</label><input data-tk="${k}" placeholder="${esc(d)}" value="${esc(T[k]||"")}"></div>`).join("")}</div>
+  <div class="row" style="margin-top:10px"><button class="p" id="sxTekstSave">Sačuvaj tekstove</button><span class="msg" id="sxTekstSt" style="padding:0 6px"></span></div>
+
+  <div class="stl" style="${st}">Numeracija dokumenata</div>
+  <div style="color:var(--mu);font-size:13px;line-height:1.5">Brojevi počinju iznova svake godine. Ako u ${y}. godini već imaš dokumenata sa papira ili iz drugog programa, upiši broj koji treba da dobije <b style="color:var(--tx)">sledeći</b> dokument. Broj ne može da bude manji od prvog slobodnog.</div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${SX_BR.map(([k,l,g])=>{const n=g(),sl=Math.max(...n,0)+1,b=(SET.brojevi||{})[k];const cur=b&&Number(b.god)===y&&Number(b.no)>sl?Number(b.no):sl;return `<div style="min-width:150px"><label>${l}</label><input data-bk="${k}" inputmode="numeric" style="width:110px;text-align:right" value="${cur}" data-min="${sl}"><div style="color:var(--mu);font-size:12px;margin-top:2px">prvi slobodan: ${sl}</div></div>`}).join("")}</div>
+  <div class="row" style="margin-top:10px"><button class="p" id="sxBrSave">Sačuvaj brojeve</button><span class="msg" id="sxBrSt" style="padding:0 6px"></span></div>
+
+  <div class="stl" style="${st}">Magacin – automatsko skidanje i upozorenja</div>
+  ${sxTog("sxNalog","Automatski skidaj materijal sa radnih naloga","Utrošak sirovina po sastavnici knjiži se kao izlaz iz magacina. Isključivanjem se već knjižena automatska skidanja sa naloga brišu iz knjige; ponovnim uključivanjem se vraćaju.",mgOpt("nalog"))}
+  <div class="setrow" style="padding-left:0"><div><b>Kada se materijal skida sa naloga</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Čim je grupa naloga u radu, ili tek kada je završena.</div></div>
+   <select id="sxKad"><option value="zavrsen" ${mgOpt("kad")==="zavrsen"?"selected":""}>Kada je grupa završena</option><option value="rad" ${mgOpt("kad")==="rad"?"selected":""}>Čim je nalog u radu</option></select></div>
+  ${sxTog("sxOtpr","Automatski skidaj gotovu robu sa otpremnica","Gotova roba koja je povezana sa artiklom u magacinu skida se sa stanja kad se izda otpremnica.",mgOpt("otpr"))}
+  ${sxTog("sxWarn","Upozori pri čuvanju naloga ako nema dovoljno materijala","Nalog se uvek sačuva; upozorenje samo prikaže šta nedostaje.",mgOpt("warn"))}
+  ${sxTog("sxVred","Vrednosti (cene, prosečna cena) u Stanju prikazane odmah pri otvaranju","Isključeno: u tabu Stanje se vrednosti vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
+  <div class="stl" style="${st}">Magacin – debljine lima</div>
+  <div style="color:var(--mu);font-size:13px;line-height:1.5">Debljine koje se nude u prijemnicama, popisima, sastavnicama i nalozima. Debljine koje su već upotrebljene u dokumentima ostaju u izboru i kad ih ovde izbrišeš.</div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><div style="flex:1;min-width:260px"><label>Ponuđene debljine (mm), razdvojene tačka-zarezom ili razmakom, npr. 0,4; 0,45; 0,5</label><input id="sxDebs" value="${esc((Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).map(d=>d.replace(".",",")).join("; "))}"></div>
+   <div><label>Podrazumevana debljina</label><select id="sxDebDef">${dl.map(d=>`<option value="${d}" ${d===(debNorm(SET.mgDebDef)||"0.5")?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div></div>
+  <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema podrazumevanu debljinu, važi gornja):</div>
+  <div class="row" style="flex-wrap:wrap;gap:8px">${BOJE.map(b=>{const k=Object.keys(mb).find(x=>x.toLowerCase()===b.toLowerCase()),v=k?debNorm(mb[k]):"";return `<div style="min-width:150px"><label>${esc(b)}</label><select data-db="${esc(b)}"><option value="">podrazumevana</option>${dl.map(d=>`<option value="${d}" ${d===v?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div>`}).join("")}</div>
+  <div class="row" style="margin-top:10px"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg" id="sxDebSt" style="padding:0 6px"></span></div>`;
+}
+async function sxSave(p,id,okTxt){const s=$(id);try{await saveSet(p);if(s){s.textContent=okTxt||"Sačuvano ✓";setTimeout(()=>{if(s.textContent===(okTxt||"Sačuvano ✓"))s.textContent=""},3000)}}catch(x){if(s)s.textContent="Greška pri čuvanju"}}
+function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/svg+xml"){const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file);return}
+  const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/png"))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
+(function(){
+  const e=$("setX");if(!e)return;
+  e.addEventListener("click",async ev=>{const id=ev.target.id;
+    if(id==="sxFirmaSave"){const o={};e.querySelectorAll("[data-fk]").forEach(i=>{o[i.dataset.fk]=i.value.trim()});if(!o.naziv)o.naziv=FIRMA_DEF.naziv;if(!o.brand)o.brand=o.naziv;await sxSave({firma:{...(SET.firma||{}),...o}},"sxFirmaSt")}
+    else if(id==="sxFirmaDef"){if(await ask("Vratiti podatke firme na podrazumevane (uključujući brisanje logoa)?","Vrati")){await sxSave({firma:{}},"sxFirmaSt");renderSetX()}}
+    else if(id==="sxLogoDel"){await sxSave({firma:{...(SET.firma||{}),logo:""}},"sxFirmaSt");renderSetX()}
+    else if(id==="sxTekstSave"){const o={predNap:$("sxPredNap").value.trim()};e.querySelectorAll("[data-tk]").forEach(i=>{o[i.dataset.tk]=i.value.trim()});await sxSave({tekst:o},"sxTekstSt")}
+    else if(id==="sxBrSave"){const y=new Date().getFullYear(),b={...(SET.brojevi||{})};let bad="";e.querySelectorAll("[data-bk]").forEach(i=>{const v=Math.round(num(i.value)),mn=Number(i.dataset.min);if(!(v>=1)){bad="Broj mora biti 1 ili veći.";return}if(v<mn){bad="Broj ne može biti manji od prvog slobodnog ("+mn+").";return}if(v>mn)b[i.dataset.bk]={god:y,no:v};else delete b[i.dataset.bk]});
+      if(bad){$("sxBrSt").textContent=bad;return}await sxSave({brojevi:b},"sxBrSt");renderSetX()}
+    else if(id==="sxDebSave"){const l=[...new Set(String($("sxDebs").value).split(/[;\s]+/).map(debNorm).filter(Boolean))].sort((a,b)=>a-b);if(!l.length){$("sxDebSt").textContent="Upiši bar jednu debljinu, npr. 0,5.";return}
+      const m={};e.querySelectorAll("[data-db]").forEach(s=>{if(s.value)m[s.dataset.db]=s.value});const dd=debNorm($("sxDebDef").value)||"0.5";
+      await sxSave({mgDebs:l,mgDebDef:dd,mgDebBoja:m},"sxDebSt");renderSetX()}});
+  e.addEventListener("change",async ev=>{const t=ev.target,id=t.id;
+    if(id==="sxLogo"&&t.files&&t.files[0]){try{const d=await sxLogoFit(t.files[0]);await sxSave({firma:{...(SET.firma||{}),logo:d}},"sxFirmaSt");renderSetX()}catch(x){$("sxFirmaSt").textContent="Slika se ne može učitati."}}
+    else if(id==="sxNalog"){if(!t.checked&&!(await ask("Isključivanje briše iz knjige sva automatska skidanja materijala sa naloga. Ponovnim uključivanjem se vraćaju. Isključiti?","Isključi"))){t.checked=true;return}
+      await saveSet({mgOpt:{...(SET.mgOpt||{}),nalog:t.checked}});magRecInfo=null;magRecSoon()}
+    else if(id==="sxOtpr"){if(!t.checked&&!(await ask("Isključivanje briše iz knjige sva automatska skidanja gotove robe sa otpremnica. Ponovnim uključivanjem se vraćaju. Isključiti?","Isključi"))){t.checked=true;return}
+      await saveSet({mgOpt:{...(SET.mgOpt||{}),otpr:t.checked}});magRecInfo=null;magRecSoon()}
+    else if(id==="sxWarn")await saveSet({mgOpt:{...(SET.mgOpt||{}),warn:t.checked}});
+    else if(id==="sxKad"){await saveSet({mgOpt:{...(SET.mgOpt||{}),kad:t.value}});magRecInfo=null;magRecSoon()}
+    else if(id==="sxVred"){await saveSet({mgVred:t.checked});magVal=t.checked;if($("magVal"))$("magVal").checked=magVal;try{renderMag()}catch(x){}}});
 })();
 /* ---------- početna ---------- */
 $("hbody").addEventListener("change",e=>{const id=e.target.id;if(id!=="hMo"&&id!=="hYr")return;if(id==="hYr")homeY=+e.target.value;else{homeM=+e.target.value;homePer=homeM<0?"g":"m";try{localStorage.setItem("homePer",homePer)}catch(x){}}renderHome()});
@@ -3517,7 +3607,7 @@ initRole();
   db.collection("kretanja").onSnapshot(s=>{magLoad.kretanja=1;magRecSoon();magKret=s.docs.map(d=>({...d.data(),id:d.id}));if(!$("prod").classList.contains("hide"))renderStock();setTimeout(homeUp,0);if(!$("mag").classList.contains("hide"))renderMag()},()=>{});
   db.collection("otpremnice").onSnapshot(s=>{magLoad.otpremnice=1;magRecSoon();setTimeout(homeUp,0);otpr=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);refreshLocks();if(!$("olist").classList.contains("hide"))renderOL()},()=>{});
   db.collection("proformas").onSnapshot(s=>{setTimeout(homeUp,0);proformas=s.docs.map(d=>fixDoc(d.data())).filter(Boolean);if(!$("plist").classList.contains("hide"))renderPL()},()=>{});
-  db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;magLoad.settings=1;magRecSoon();applyGrupe();applyBoje();if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});
+  db.doc("settings/main").onSnapshot(s=>{const d=s.data();SET={...SET,...(d||{})};setLoaded=true;magLoad.settings=1;magRecSoon();applyGrupe();applyBoje();try{if(!setInit){setInit=1;magVal=!!SET.mgVred;if($("magVal"))$("magVal").checked=magVal}renderSetX()}catch(e){}if(!$("mag").classList.contains("hide"))renderMag();if(cur&&!$("view").classList.contains("hide")&&document.activeElement===document.body){try{syncHead();renderItems()}catch(e){}}if(document.activeElement!==$("bkDays"))$("bkDays").value=bkDays();setTimeout(checkBk,1500);setTimeout(checkBk,5000);pdvRate=d&&d.pdv!=null?+d.pdv:20;lockOn=d&&d.lockAfterDelivery!=null?!!d.lockAfterDelivery:true;$("setLock").checked=lockOn;refreshLocks();if(!$("cen").classList.contains("hide"))renderPrices();if(document.activeElement!==$("pdv"))$("pdv").value=pdvRate},()=>{});
 })();
 </script>
 </body>

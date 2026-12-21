@@ -103,7 +103,7 @@ function priceSheet(){
     const rows=prices.filter(p=>(p.grupa||"trapez")===g&&String(p.naziv).trim()).sort((x,y)=>String(x.naziv).localeCompare(String(y.naziv),"sr-Latn")).map((p,i)=>`<tr><td>${i+1}.</td><td>${esc(p.naziv)}</td><td>${esc(p.jm)}</td><td>${money(p.vele)}</td><td>${money(r2(p.vele*(1+pdvRate/100)))}</td></tr>`).join("");
     if(!rows)return"";
     return `<div class="sg"><div class="st">${TIPOVI[g]}</div><table>${CG5}<thead><tr><th>#</th><th>Naziv</th><th>Jed. mere</th><th>Veleprodajna cena (RSD)</th><th>Maloprodajna cena (RSD)</th></tr></thead><tbody>${rows}</tbody></table></div>`}).join("");
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Dokument</span><b class="no">Cenovnik</b></div><div><span>Datum</span><b>${fmtDate(new Date().toISOString().slice(0,10))}</b></div><div><span>PDV</span><b>${esc(pdvRate)}%</b></div></div>
   ${parts}</div>`);
 }

@@ -9,8 +9,18 @@ function ask(m,yes){return new Promise(r=>{$("ovm").textContent=m;$("ovy").textC
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmt=n=>(Math.round(n*100)/100).toFixed(2).replace(".",",");
 const custLine=(a,t,p)=>{const x=[];if(a&&String(a).trim())x.push(esc(String(a).trim()));if(t&&String(t).trim())x.push("Tel: "+esc(String(t).trim()));if(p&&String(p).trim())x.push("PIB: "+esc(String(p).trim()));return x.map(l=>`<small style="display:block;font-size:12.5px;font-weight:400;color:#000;margin-top:2px">${l}</small>`).join("")};
-const FOOT=`<div class="sfoot"><hr><div><span class="f1">Miloš Spasić PR Kovačka radionica WD-36</span> · PIB: 110029026 · Lole Ribara 40, 25250 Odžaci · Tel: 069/4567-999 · Tekući račun: 325-9500600059441-13</div></div>`;
-const wf=h=>h+FOOT;
+/* Podaci firme, tekstovi na dokumentima i prekidači (Podešavanja › Dokumenta i firma). Vrednosti iz SET.firma / SET.tekst / SET.mgOpt, sa podrazumevanim. */
+const FIRMA_DEF={brand:"Limarija WD-36",naziv:"Miloš Spasić PR Kovačka radionica WD-36",adresa:"Lole Ribara 40, 25250 Odžaci",pib:"110029026",mb:"64594940",racun:"325-9500600059441-13",tel:"069/4567-999",email:"",logo:""};
+const firma=()=>{const f={...FIRMA_DEF,...((typeof SET!=="undefined"&&SET&&SET.firma)||{})};return f};
+const tx=(k,def)=>{const t=(typeof SET!=="undefined"&&SET&&SET.tekst)||{};const v=t[k];return esc(v==null||String(v).trim()===""?def:v)};
+/* Sledeći broj dokumenta: najveći postojeći u godini + 1, ali ne manje od ručno podešenog početnog broja (SET.brojevi[tip] = {god, no}). */
+const nextBr=(tip,nums,y)=>{const m=(nums&&nums.length?Math.max(...nums):0)+1;const b=((typeof SET!=="undefined"&&SET&&SET.brojevi)||{})[tip];return b&&Number(b.god)===Number(y)&&Number(b.no)>m?Number(b.no):m};
+const MGOPT_DEF={nalog:true,otpr:true,warn:true,kad:"zavrsen"};
+const mgOpt=k=>{const o=(typeof SET!=="undefined"&&SET&&SET.mgOpt)||{};return o[k]==null?MGOPT_DEF[k]:o[k]};
+function fHdr(full){const f=firma();const L=[`<b>${esc(f.naziv)}</b>`];if(f.adresa)L.push(esc(f.adresa));const pm=[f.pib?"PIB: "+esc(f.pib):"",f.mb?"MB: "+esc(f.mb):""].filter(Boolean).join(" · ");if(pm)L.push(pm);if(full&&f.racun)L.push("Tekući račun: "+esc(f.racun));
+  return `<div class="bn"><div style="display:flex;align-items:center;gap:16px">${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:64px;max-width:160px;object-fit:contain">`:""}<div><h2>${esc(f.brand)}</h2><div class="ad">${L.join("<br>")}</div></div></div></div>`}
+function fFoot(){const f=firma();const a=[`<span class="f1">${esc(f.naziv)}</span>`];if(f.pib)a.push("PIB: "+esc(f.pib));if(f.adresa)a.push(esc(f.adresa));if(f.tel)a.push("Tel: "+esc(f.tel));if(f.email)a.push(esc(f.email));if(f.racun)a.push("Tekući račun: "+esc(f.racun));return `<div class="sfoot"><hr><div>${a.join(" · ")}</div></div>`}
+const wf=h=>h+fFoot();
 const BHEX={"antracit":"#3b3f44","crna":"#111","bordo":"#6d1a2a","braon":"#6b4226","plava":"#1f4e9c","bela":"#fff","zelena":"#2e6b3a","silver":"#b8bcc2","drvo dekor":"#9a6a3a","pocink.":"#d3d6da"};
 const bj=b=>{const t=String(b||"").trim();if(!t)return"–";const h=BHEX[t.toLowerCase()];return esc(t)};
 const goodsName=l=>{const v=String(l.vrsta||"").trim(),b=String(l.boja||"").trim(),tz=l.tip==="trapez"||l.seg===TIPOVI.trapez||l.seg==="Trapezni lim"||(!l.tip&&/^tr\s*-?\s*\d+/i.test(v));return(tz&&!/^trapezni/i.test(v)?"Trapezni lim ":"")+v+(b?" - "+b:"")};
@@ -24,7 +34,7 @@ function blank(l,tip){tip=tip||"trapez";const def="";return{tip,vrsta:(l&&l.tip=
 function newOrder(){
   const y=new Date().getFullYear();
   const nums=orders.filter(o=>o.year===y).map(o=>o.no);
-  return{id:null,no:(nums.length?Math.max(...nums):0)+1,year:y,customer:"",addr:"",phone:"",pib:"",date:new Date().toISOString().slice(0,10),status:"u_radu",note:"",segments:[{tip:"trapez",items:[blank(null,"trapez")]}]};
+  return{id:null,no:nextBr("nalog",nums,y),year:y,customer:"",addr:"",phone:"",pib:"",date:new Date().toISOString().slice(0,10),status:"u_radu",note:"",segments:[{tip:"trapez",items:[blank(null,"trapez")]}]};
 }
 const oid=o=>o.year+"_"+o.no;
 

@@ -1,5 +1,5 @@
 // predračuni
-function nextPro(y){const n=proformas.filter(p=>p.year===y).map(p=>p.no);return(n.length?Math.max(...n):0)+1}
+function nextPro(y){return nextBr("predracun",proformas.filter(p=>p.year===y).map(p=>p.no),y)}
 // stavke naloga sa oznakom grupe (sid) – da se grupe mogu prikazati odvojeno
 const ordItemsG=o=>(o.segments&&o.segments.length)?o.segments.flatMap(sg=>(sg.items||[]).map(i=>({...i,tip:i.tip||sg.tip,sid:sg.sid||""}))):(o.items||[]);
 function buildPro(o){
@@ -42,7 +42,7 @@ function proSheet(){
   const rows=[...grp.values()].map((l,i)=>`<tr><td>${i+1}.</td><td>${esc(goodsName(l))}</td><td>${esc(l.jm||"m²")}</td><td>${fmt(r2(l.m2))}</td><td>${money(fz?priceVat(l,t.rate):cn(l))}</td><td>${money(lineAmt(l,t.rate,fz?"fizicko":"pravno"))}</td></tr>`).join("");
   const ntx=[pcur.orderNo?"Po radnom nalogu br. "+esc(pcur.orderNo):"",pcur.note?esc(pcur.note):""].filter(Boolean).join(" · ");
   const R='style="text-align:right"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Predračun</span><b class="no">${esc(pcur.no)}/${esc(pcur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(pcur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(pcur.customer)}</b>${custLine(pcur.addr,pcur.phone,pcur.pib)}</div></div>
   <div class="sg"><table>${CG8}<thead><tr><th>#</th><th>Vrsta robe</th><th>Jed.</th><th>Količina</th><th>${fz?"Cena sa PDV":"Cena bez PDV"}</th><th>Iznos</th></tr></thead><tbody>${rows}</tbody></table></div>
   <table class="sg ns" style="width:60%;margin-left:auto"><colgroup><col style="width:50%"><col style="width:50%"></colgroup><tbody>
@@ -51,7 +51,8 @@ function proSheet(){
   <tr><td ${R}>Plaćeno:</td><td ${R}>${money(t.paid)} RSD</td></tr>
   <tr><td style="background:#f8f9fa;font-weight:700;text-align:right">Ostalo za plaćanje:</td><td style="background:#f8f9fa;font-weight:700;text-align:right">${money(t.left)} RSD</td></tr></tbody></table>
   ${ntx?`<div class="nt">${ntx}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:flex-end;margin-top:56px"><div style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px">Sastavio</div></div></div>`);
+  ${tx("predNap","")?`<div class="nt" style="margin-top:6px">${tx("predNap","").replace(/\n/g,"<br>")}</div>`:""}
+  <div class="sigblock" style="display:flex;justify-content:flex-end;margin-top:56px"><div style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px">${tx("potSast","Sastavio")}</div></div></div>`);
 }
 $("pSep").addEventListener("change",()=>{pcur.odvojeno=$("pSep").checked;pcur._sepTouched=true;pdirty=true;renderPro()});
 ["pNo","pYr","pCust","pAddr","pPhone","pPib","pKup","pDate","pNote","pPdv"].forEach(id=>$(id).addEventListener("input",()=>{

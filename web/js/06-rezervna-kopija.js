@@ -121,7 +121,7 @@ $("rGo").onclick=async()=>{
   $("rGo").disabled=true;$("rMsg").textContent="Brisanje u toku…";
   try{
     for(const n of rstJob.c){const c=BK_COLL.find(z=>z.n===n);for(const [id] of c.get()){await db.collection(n).doc(id).delete()}}
-    if(rstJob.settings){SET={pdv:20,lockAfterDelivery:true,lastBackup:SET.lastBackup};await db.doc("settings/main").set(SET);lockOn=true;try{$("setLock").checked=true;$("pdv").value="20"}catch(e){}}
+    if(rstJob.settings){SET={pdv:20,lockAfterDelivery:true,lastBackup:SET.lastBackup,firma:SET.firma,tekst:SET.tekst,brojevi:SET.brojevi};await db.doc("settings/main").set(SET);lockOn=true;try{$("setLock").checked=true;$("pdv").value="20"}catch(e){}}
     $("rov").classList.add("hide");$("bkStatus").textContent=rstJob.t+": završeno ✓";
     goTab(rstJob===RST.all?"h":"s");
   }catch(e){$("rMsg").textContent="Greška pri resetu: "+(e.message||e.code||"nepoznata");$("rGo").disabled=false}

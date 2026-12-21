@@ -1,6 +1,6 @@
 /* ---------- otpremnice ---------- */
 const today=()=>new Date().toISOString().slice(0,10);
-function nextOtp(y){const n=otpr.filter(p=>p.year===y).map(p=>p.no);return(n.length?Math.max(...n):0)+1}
+function nextOtp(y){return nextBr("otpremnica",otpr.filter(p=>p.year===y).map(p=>p.no),y)}
 const dzTxt=(d,jm)=>{const n=num(d);if(!n)return"";if(/\sm$/.test(String(d)))return String(d);if(jm==="metar"&&n>=50)return mTxt(n/1000)+" m";return n+(jm==="metar"?" m":jm==="m²"?" mm":"")};
 const qf=(q,jm)=>((jm==="komad"||jm==="set")&&Number.isInteger(q)?String(q):fmt(q))+" "+(jm||"m²");
 function aggLines(raw,wp,sep){ // sep: grupe iz naloga se ne spajaju čak ni kad imaju istu vrstu i boju (stavke u istoj grupi se i dalje sabiraju)
@@ -144,12 +144,12 @@ function oSheet(){
   <tr><td style="background:#f1f2f4;color:#000;font-weight:700;text-align:right">${rate>0?"UKUPNO SA PDV:":"UKUPNO (bez PDV):"}</td><td style="background:#f1f2f4;color:#000;font-weight:700;text-align:right">${money(k.t)} RSD</td></tr></tbody></table>`:"";
   const ntx=[ocur.izvor&&!ocur.bezNaloga?esc(ocur.izvor):"",ocur.note?esc(ocur.note):""].filter(Boolean).join(" · ");
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Otpremnica</span><b class="no">${esc(ocur.no)}/${esc(ocur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(ocur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(ocur.customer)}</b>${custLine(ocur.addr,ocur.phone,ocur.pib)}</div></div>
   <div class="sg"><table>${CG}<thead><tr><th>#</th><th>Vrsta robe</th><th>Jed.</th><th>Količina</th>${C?`<th>${rate>0?"Cena bez PDV":"Cena"}</th><th>Iznos</th>`:""}</tr></thead><tbody>${rows}${tot}</tbody></table></div>
   ${sums}
   ${ntx?`<div class="nt">${ntx}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Robu izdao</div><div ${sg}>Robu primio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potIzd","Robu izdao")}</div><div ${sg}>${tx("potPrim","Robu primio")}</div></div></div>`);
 }
 $("oPdv").onchange=()=>{ocur.pdv=num($("oPdv").value);odirty=true;oSheet()};
 $("oCene").onchange=()=>{ocur.cene=$("oCene").value==="1";if(ocur.cene){if(ocur.pdv==null)ocur.pdv=pdvRate}odirty=true;renderOtp();
@@ -235,7 +235,7 @@ $("oSrc").onclick=async()=>{
 async function mailDoc(naziv,d,fname,S,extra){
   await pdfOf(fname,S);if(!/sačuvan/.test(S.textContent))return;
   const to=(custBy(d.customer)||{}).email||"",subj=naziv+" "+d.no+"/"+d.year+" – Limarija WD-36";
-  const body="Poštovani,\n\nu prilogu se nalazi "+naziv.toLowerCase()+" br. "+d.no+"/"+d.year+"."+(extra?"\n\n"+extra:"")+"\n\nSrdačan pozdrav,\nKovačka radionica WD-36\nTel: 069/4567-999";
+  const body="Poštovani,\n\nu prilogu se nalazi "+naziv.toLowerCase()+" br. "+d.no+"/"+d.year+"."+(extra?"\n\n"+extra:"")+"\n\nSrdačan pozdrav,\n"+(firma().brand||"")+"\n"+(firma().tel?"Tel: "+firma().tel:"");
   const url="mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body);
   S.innerHTML='PDF sačuvan ✓ – priloži ga u mejl. <a href="'+url.replace(/&/g,"&amp;")+'" target="_blank" rel="noopener" style="color:var(--tx);font-weight:600">Otvori mejl →</a>'+(to?"":" (kupac nema e-adresu u adresaru)");
   try{const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}catch(e){}

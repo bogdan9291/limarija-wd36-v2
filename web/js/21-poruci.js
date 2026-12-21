@@ -31,10 +31,10 @@ function porSheet(gid){
   const d=g.d||{},rows=g.rows.map((r,i)=>({r,q:porQty(r)})).filter(x=>x.q>0);
   const rh=rows.map((x,i)=>`<tr><td>${i+1}.</td><td style="text-align:left">${porNm(x.r.s)}</td><td>${esc(x.r.s.a.jm)}</td><td>${magQty(x.q)}</td></tr>`).join("");
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Narudžbenica</span><b class="no">${fmtDate(today())}</b></div><div style="flex:3"><span>Dobavljač</span><b>${esc(g.name)}</b>${d.addr?`<span style="margin-top:6px">${esc(d.addr)}</span>`:""}${d.phone?`<span>Tel: ${esc(d.phone)}</span>`:""}${d.pib?`<span>PIB: ${esc(d.pib)}</span>`:""}</div></div>
   <div class="sg pl"><table><colgroup><col style="width:40px"><col><col style="width:10%"><col style="width:18%"></colgroup><thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Količina</th></tr></thead><tbody>${rh||'<tr><td colspan="4">Nema količina za poručivanje.</td></tr>'}</tbody></table></div>
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Naručio</div><div ${sg}>Potvrdio dobavljač</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potNar","Naručio")}</div><div ${sg}>${tx("potDob","Potvrdio dobavljač")}</div></div></div>`);
   $("porBox").appendChild($("sheetbox"));return true;
 }
 (function(){
