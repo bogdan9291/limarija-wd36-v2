@@ -228,6 +228,13 @@ button.lblbtn:hover{background:#000}
 
 #lblRoot.lblhid{display:block;position:absolute;left:-9999px;top:0;width:62mm;visibility:hidden}
 @media screen{#lblRoot .lpvinfo{flex-basis:100%;order:1;font-size:13px;color:#555}#lblRoot .lpvopt{order:2}}
+
+#sett .sgx{display:none!important}
+#sett .sgfirst{margin-top:14px;border-top:0;padding-top:0}
+.sxtabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:2px solid var(--bd);margin-bottom:6px}
+.sxtabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;margin:0 0 -2px;font-weight:600;color:var(--mu);cursor:pointer}
+.sxtabs button:hover{color:var(--tx)}
+.sxtabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -3575,14 +3582,25 @@ async function sxSave(p,id,okTxt){const ok=okTxt||"✓ Sačuvano";
   try{await saveSet(p);SXMSG[id]={m:ok,t:Date.now()};sxMsgShow();setTimeout(sxMsgShow,6100);return true}
   catch(x){SXMSG[id]={m:"Greška pri čuvanju",t:Date.now(),err:1};sxMsgShow();return false}}
 /* Brza navigacija na vrhu Podešavanja: dugme po grupi */
-function setNavBuild(){const n=$("setNav");if(!n)return;const gs=[...document.querySelectorAll("#sett .sgrp")];
-  gs.forEach((g,i)=>g.id="sg"+i);n.innerHTML=gs.map((g,i)=>`<button data-go="sg${i}">${esc(g.textContent)}</button>`).join("")}
+/* Podešavanja su podeljena na tabove. Svaki naslov grupe (.sgrp) pripada jednom tabu; ostale grupe se sakrivaju. */
+const SX_TABS=[["opste","Opšta pravila",["Opšta pravila","Boje"]],["firma","Firma",["Podaci firme","Zaglavlje i podnožje dokumenata"]],["dok","Dokumenti",["Tekstovi na dokumentima","Numeracija dokumenata"]],["nalep","Nalepnice",["Nalepnice"]],["mag","Magacin",["Magacin"]],["kor","Korisnici i pristup",["Korisnici i pristup"]],["bk","Kopija i podaci",["Rezervna kopija i podaci","Opasna zona"]]];
+let sxTab="opste";try{sxTab=localStorage.getItem("wdSetTab")||"opste"}catch(e){}
+function setNavBuild(){const n=$("setNav"),card=n&&n.parentNode;if(!n)return;
+  if(!SX_TABS.some(x=>x[0]===sxTab))sxTab="opste";
+  n.className="sxtabs";n.innerHTML=SX_TABS.map(([k,l])=>`<button data-stab="${k}" class="${k===sxTab?"on":""}">${l}</button>`).join("");
+  const map={};SX_TABS.forEach(([k,l,gs])=>gs.forEach(g=>map[g]=k));
+  const nodes=[];[...card.children].forEach(c=>{if(c===n)return;if(c.id==="setX")nodes.push(...c.children);else nodes.push(c)});
+  let cur="opste",first=null;
+  nodes.forEach(c=>{if(c.classList.contains("sgrp")){cur=map[c.textContent.trim()]||cur}
+    const on=cur===sxTab;c.classList.toggle("sgx",!on);
+    if(on&&c.classList.contains("sgrp")){c.classList.remove("sgfirst");if(!first){first=c;c.classList.add("sgfirst")}}});
+}
 function saveToast(msg,err){let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
   t.textContent=msg||"✓ Sačuvano";t.className=err?"err on":"on";clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
 function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/svg+xml"){const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file);return}
   const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/png"))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 (function(){
-  const nv=$("setNav");if(nv)nv.addEventListener("click",ev=>{const g=ev.target.dataset&&ev.target.dataset.go;if(g){const el=$(g);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}});
+  const nv=$("setNav");if(nv)nv.addEventListener("click",ev=>{const k=ev.target.dataset&&ev.target.dataset.stab;if(k){sxTab=k;try{localStorage.setItem("wdSetTab",k)}catch(e){}setNavBuild();window.scrollTo(0,0)}});
   const e=$("setX");if(!e)return;
   e.addEventListener("click",async ev=>{const id=ev.target.id;
     if(id==="sxFirmaSave"){const o={};e.querySelectorAll("[data-fk]").forEach(i=>{o[i.dataset.fk]=i.value.trim()});if(!o.naziv)o.naziv=FIRMA_DEF.naziv;if(!o.brand)o.brand=o.naziv;await sxSave({firma:{...(SET.firma||{}),...o}},"sxFirmaSt")}
