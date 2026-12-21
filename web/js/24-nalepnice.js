@@ -20,6 +20,13 @@ function lblBuild(o){
 <div class="lt"><span>UKUPNO</span><b>${esc(tot)}</b></div></div>`}).join("");
 }
 let lblH=0;
+/* Tekst koji ne sme da se lomi (firma, tip lima i boja, dimenzije, ukupno) se skuplja dok ne stane u jedan red. */
+function lblFit(root){
+  const fit=(el,tgt)=>{tgt=tgt||el;el.style.whiteSpace="nowrap";let s=parseFloat(getComputedStyle(tgt).fontSize);while(el.scrollWidth>el.clientWidth+0.5&&s>9){s-=0.5;tgt.style.fontSize=s+"px"}};
+  root.querySelectorAll(".lh b,.lp,.lr").forEach(e=>fit(e));
+  root.querySelectorAll(".lbl").forEach(l=>{const r=[...l.querySelectorAll(".lr")];if(r.length>1){const m=Math.min(...r.map(e=>parseFloat(getComputedStyle(e).fontSize)));r.forEach(e=>{e.style.fontSize=m+"px"})}});
+  root.querySelectorAll(".lt").forEach(e=>fit(e,e.querySelector("b")));
+}
 function lblClose(){document.getElementById("lblRoot")?.remove();document.getElementById("lblStyle")?.remove();document.body.classList.remove("prtL")}
 /* Pregled: nalepnice se prikažu na ekranu u pravoj srazmeri; iz pregleda se štampa ili zatvara. */
 function lblOpen(o,S){
@@ -27,11 +34,12 @@ function lblOpen(o,S){
   lblClose();
   const root=document.createElement("div");root.id="lblRoot";root.innerHTML=html;
   root.style.cssText="display:block;position:absolute;left:-9999px;top:0;width:"+LBL_W+"mm";document.body.appendChild(root);
+  lblFit(root);const html2=root.innerHTML;
   const labels=[...root.querySelectorAll(".lbl")];
   lblH=Math.ceil(Math.max(...labels.map(e=>e.getBoundingClientRect().height))*25.4/96)+2;
   root.removeAttribute("style");root.className="pv";
   const n=labels.length;
-  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span>${n} ${n===1?"nalepnica":"nalepnice"} · ${LBL_W} × ${lblH} mm · jedna po grupi naloga</span><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button></div><div class="lpvbody">${html}</div>`;
+  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span>${n} ${n===1?"nalepnica":"nalepnice"} · ${LBL_W} × ${lblH} mm · jedna po grupi naloga</span><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button></div><div class="lpvbody">${html2}</div>`;
   root.querySelectorAll(".lbl").forEach(e=>{e.style.height=lblH+"mm"});
   root.addEventListener("click",ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(a==="close")lblClose();else if(a==="print")lblDoPrint(S)});
   document.body.appendChild(root);
