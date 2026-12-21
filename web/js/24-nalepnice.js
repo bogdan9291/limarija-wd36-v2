@@ -15,8 +15,7 @@ function lblBuild(o){
     const st=segTot({items:its});
     const body=combos.map(c=>`<div class="lp">${esc(c.vrsta)}${c.boja?" - "+esc(c.boja):""}</div>${c.rows.map(r=>`<div class="lr"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}`).join("");
     const tot=st.m?fmt(st.m)+" m²":(st.k?(Number.isInteger(st.k)?st.k:fmt(st.k))+" kom":"–");
-    return `<div class="lbl"><div class="lh"><b>${esc(f.brand)}</b>${f.tel?`<span>Tel: ${esc(f.tel)}</span>`:""}</div>
-<div class="ln"><span>Nalog ${esc(o.no)}/${esc(o.year)}${n>1?` · ${i+1}/${n}`:""}</span><span>${esc(fmtDate(o.date))}</span></div>
+    return `<div class="lbl"><div class="lh"><b>${esc(f.brand)}</b>${f.tel?`<span>${esc(f.tel)}</span>`:""}<span>Nalog ${esc(o.no)}/${esc(o.year)}${n>1?` · ${i+1}/${n}`:""} · ${esc(fmtDate(o.date))}</span></div>
 <div class="lk">${esc(o.customer||"")}</div>${body}
 <div class="lt"><span>UKUPNO</span><b>${esc(tot)}</b></div></div>`}).join("");
 }

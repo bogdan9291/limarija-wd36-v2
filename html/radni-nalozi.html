@@ -202,17 +202,16 @@ button.klik{animation:klikBtn .38s ease-out}
 .sxprev{margin-top:8px;max-width:640px}
 .sxno{color:#c0392b;font-size:12px;font-style:normal}
 #lblRoot{display:none}
-#lblRoot .lbl{width:62mm;box-sizing:border-box;padding:2mm 2.5mm;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;break-after:page;page-break-after:always;overflow:hidden}
+#lblRoot .lbl{width:62mm;box-sizing:border-box;padding:2mm 2.5mm;background:#fff;color:#000;font-family:"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Arial,sans-serif;break-after:page;page-break-after:always;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #lblRoot .lbl:last-child{break-after:auto;page-break-after:auto}
-#lblRoot .lh{border-bottom:.9mm solid #000;padding-bottom:1mm}
-#lblRoot .lh b{display:block;font-size:18pt;font-weight:900;line-height:1.1;white-space:nowrap}
-#lblRoot .lh span{display:block;font-size:10pt;margin-top:.5mm}
-#lblRoot .ln{display:flex;justify-content:space-between;font-size:10pt;margin-top:1.2mm}
-#lblRoot .lk{font-size:17pt;font-weight:900;line-height:1.12;margin-top:1.5mm;overflow-wrap:anywhere}
-#lblRoot .lp{font-size:12.5pt;font-weight:700;margin-top:2mm;border-top:.3mm solid #000;padding-top:1mm}
-#lblRoot .lr{display:flex;justify-content:space-between;font-size:13pt;line-height:1.35}
-#lblRoot .lt{display:flex;justify-content:space-between;align-items:baseline;border-top:.9mm solid #000;margin-top:2mm;padding-top:1mm}
-#lblRoot .lt span{font-size:11pt}#lblRoot .lt b{font-size:20pt;font-weight:900}
+#lblRoot .lh{text-align:center;border-bottom:.9mm solid #000;padding-bottom:1mm}
+#lblRoot .lh b{display:block;font-size:20pt;font-weight:700;line-height:1.05;white-space:nowrap}
+#lblRoot .lh span{display:block;font-size:10pt;line-height:1.25}
+#lblRoot .lk{font-size:22pt;font-weight:700;line-height:1.05;text-align:center;margin-top:2mm;overflow-wrap:anywhere}
+#lblRoot .lp{font-size:14pt;font-weight:700;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 1mm}
+#lblRoot .lr{display:flex;justify-content:space-between;font-size:19pt;font-weight:700;line-height:1.22;margin-top:.5mm}
+#lblRoot .lt{text-align:right;border-top:.9mm solid #000;margin-top:2mm;padding-top:.6mm}
+#lblRoot .lt span{font-size:10pt}#lblRoot .lt b{font-size:24pt;font-weight:700;margin-left:1.5mm}
 @media screen{
 #lblRoot.pv{display:block;position:fixed;inset:0;background:rgba(20,20,20,.6);z-index:99998;overflow:auto;padding:24px}
 #lblRoot .lpvbar{max-width:760px;margin:0 auto 18px;background:#fff;color:#000;padding:12px 16px;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
@@ -3597,8 +3596,7 @@ function lblBuild(o){
     const st=segTot({items:its});
     const body=combos.map(c=>`<div class="lp">${esc(c.vrsta)}${c.boja?" - "+esc(c.boja):""}</div>${c.rows.map(r=>`<div class="lr"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}`).join("");
     const tot=st.m?fmt(st.m)+" m²":(st.k?(Number.isInteger(st.k)?st.k:fmt(st.k))+" kom":"–");
-    return `<div class="lbl"><div class="lh"><b>${esc(f.brand)}</b>${f.tel?`<span>Tel: ${esc(f.tel)}</span>`:""}</div>
-<div class="ln"><span>Nalog ${esc(o.no)}/${esc(o.year)}${n>1?` · ${i+1}/${n}`:""}</span><span>${esc(fmtDate(o.date))}</span></div>
+    return `<div class="lbl"><div class="lh"><b>${esc(f.brand)}</b>${f.tel?`<span>${esc(f.tel)}</span>`:""}<span>Nalog ${esc(o.no)}/${esc(o.year)}${n>1?` · ${i+1}/${n}`:""} · ${esc(fmtDate(o.date))}</span></div>
 <div class="lk">${esc(o.customer||"")}</div>${body}
 <div class="lt"><span>UKUPNO</span><b>${esc(tot)}</b></div></div>`}).join("");
 }
