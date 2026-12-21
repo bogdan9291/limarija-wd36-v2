@@ -205,3 +205,9 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lr{display:flex;justify-content:space-between;font-size:13pt;line-height:1.35}
 #lblRoot .lt{display:flex;justify-content:space-between;align-items:baseline;border-top:.9mm solid #000;margin-top:2mm;padding-top:1mm}
 #lblRoot .lt span{font-size:11pt}#lblRoot .lt b{font-size:20pt;font-weight:900}
+@media screen{
+#lblRoot.pv{display:block;position:fixed;inset:0;background:rgba(20,20,20,.6);z-index:99998;overflow:auto;padding:24px}
+#lblRoot .lpvbar{max-width:760px;margin:0 auto 18px;background:#fff;color:#000;padding:12px 16px;border-radius:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
+#lblRoot .lpvbody{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-start;zoom:1.5}
+#lblRoot .lpvbody .lbl{box-shadow:0 0 0 1px #888,0 2px 10px rgba(0,0,0,.3)}
+}

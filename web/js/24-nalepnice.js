@@ -20,20 +20,31 @@ function lblBuild(o){
 <div class="lk">${esc(o.customer||"")}</div>${body}
 <div class="lt"><span>UKUPNO</span><b>${esc(tot)}</b></div></div>`}).join("");
 }
-function lblPrint(o,S){
+let lblH=0;
+function lblClose(){document.getElementById("lblRoot")?.remove();document.getElementById("lblStyle")?.remove();document.body.classList.remove("prtL")}
+/* Pregled: nalepnice se prikažu na ekranu u pravoj srazmeri; iz pregleda se štampa ili zatvara. */
+function lblOpen(o,S){
   const html=lblBuild(o);if(!html){if(S)S.textContent="Nalog nema stavki za nalepnicu.";return}
-  document.getElementById("lblRoot")?.remove();document.getElementById("lblStyle")?.remove();
+  lblClose();
   const root=document.createElement("div");root.id="lblRoot";root.innerHTML=html;
-  const st=document.createElement("style");st.id="lblStyle";
-  // merenje: nalepnice se na kratko prikažu van ekrana u tačnoj širini
   root.style.cssText="display:block;position:absolute;left:-9999px;top:0;width:"+LBL_W+"mm";document.body.appendChild(root);
-  const H=Math.ceil(Math.max(...[...root.querySelectorAll(".lbl")].map(e=>e.getBoundingClientRect().height))*25.4/96)+2;
-  root.removeAttribute("style");
-  st.textContent=`@media print{@page{size:${LBL_W}mm ${H}mm;margin:0}body.prtL{background:#fff}body.prtL>*:not(#lblRoot){display:none!important}body.prtL #lblRoot{display:block!important}#lblRoot .lbl{height:${H}mm}}`;
+  const labels=[...root.querySelectorAll(".lbl")];
+  lblH=Math.ceil(Math.max(...labels.map(e=>e.getBoundingClientRect().height))*25.4/96)+2;
+  root.removeAttribute("style");root.className="pv";
+  const n=labels.length;
+  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span>${n} ${n===1?"nalepnica":"nalepnice"} · ${LBL_W} × ${lblH} mm · jedna po grupi naloga</span><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button></div><div class="lpvbody">${html}</div>`;
+  root.querySelectorAll(".lbl").forEach(e=>{e.style.height=lblH+"mm"});
+  root.addEventListener("click",ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(a==="close")lblClose();else if(a==="print")lblDoPrint(S)});
+  document.body.appendChild(root);
+}
+function lblDoPrint(S){
+  const root=document.getElementById("lblRoot");if(!root)return;
+  document.getElementById("lblStyle")?.remove();
+  const st=document.createElement("style");st.id="lblStyle";
+  st.textContent=`@media print{@page{size:${LBL_W}mm ${lblH}mm;margin:0}body.prtL{background:#fff}body.prtL>*:not(#lblRoot){display:none!important}body.prtL #lblRoot{display:block!important;position:static!important;background:none!important;padding:0!important}#lblRoot .lbl{height:${lblH}mm}.lpvbar{display:none!important}}`;
   document.head.appendChild(st);document.body.classList.add("prtL");
-  const done=()=>{document.body.classList.remove("prtL");root.remove();st.remove();window.removeEventListener("afterprint",done)};
+  const done=()=>{document.body.classList.remove("prtL");st.remove();window.removeEventListener("afterprint",done)};
   window.addEventListener("afterprint",done);
-  if(S)S.textContent=root.querySelectorAll(".lbl").length+" nalepnic"+(root.querySelectorAll(".lbl").length===1?"a":"e")+" za štampu · visina "+H+" mm";
   setTimeout(()=>{try{window.print()}catch(e){done();if(S)S.textContent="Štampa nije dostupna u ovom prikazu."}},80);
 }
-(function(){const b=$("btnLbl");if(b)b.onclick=()=>{syncHead();lblPrint(cur,$("status"))}})();
+(function(){const b=$("btnLbl");if(b)b.onclick=()=>{syncHead();lblOpen(cur,$("status"))}})();
