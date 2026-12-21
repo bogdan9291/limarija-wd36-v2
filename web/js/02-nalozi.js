@@ -77,7 +77,7 @@ function cells(it,tip){
   const L=vl("",tip),legacy=!!it.vrsta&&!L.some(x=>x.toLowerCase()===String(it.vrsta).trim().toLowerCase()),all=legacy?[it.vrsta,...L]:L;
   const v=`<td><select data-f="vrsta">${all.length?opts(all,it.vrsta):'<option value="">Nema stavki u cenovniku</option>'}</select>${legacy?'<div style="font-size:11px;color:#c0392b">nije u cenovniku</div>':""}</td>`;
   const d=`<td><input data-f="duzina" inputmode="${mLen(it)?"decimal":"numeric"}" placeholder="${mLen(it)?"m":"mm"}" value="${esc(it.duzina||"")}" style="width:100px"${lenOf(it)?"":" disabled"}></td>`;
-  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...MAG_DEBS,...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
+  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...magDebList(),...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
   const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select>${dsel}</td>`;
   const k=`<td><input data-f="kom" inputmode="decimal" value="${esc(it.kom)}" style="width:80px"></td>`;
   if(K==="srafovska")return v+`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`+k;
@@ -117,7 +117,7 @@ function renderSheet(){
       return `<tr><td>${i+1}.</td><td>${esc(it.vrsta)}</td><td>${dv}</td>${ex}<td>${bj(it.boja)}${it.deb?" · "+debTxt(magDeb(it.deb))+" mm":""}</td><td>${esc(it.kom)}</td><td>${qtyTxt(it)}</td></tr>`}).join("");
     const cg=K==="srafovska"?CG4:CG7;
     return `<div class="sg"><div class="st">${TIPOVI[tip]}</div><table>${cg}<thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th>Ukupno</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td colspan="${n-2}" style="text-align:right">${multi?"Zbir:":"UKUPNO:"}</td><td>${st.k}</td><td>${st.m?fmt(st.m)+" m²":"–"}</td></tr></tfoot></table></div>`}).join("");
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Radni nalog</span><b class="no">${esc(cur.no)}/${esc(cur.year)}</b><span style="margin-top:10px">Datum</span><b>${fmtDate(cur.date)}</b></div><div style="flex:3"><span>Kupac</span><b>${esc(cur.customer)}</b>${custLine(cur.addr,cur.phone,cur.pib)}</div></div>
   ${parts}
   ${multi?`<table class="sg gt ns">${CG}<tbody><tr><td colspan="4" style="text-align:right;font-weight:700">UKUPNO (sve grupe):</td><td style="font-weight:700">${t.k}</td><td style="font-weight:700">${t.m?fmt(t.m)+" m²":"–"}</td></tr></tbody></table>`:""}

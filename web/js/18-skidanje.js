@@ -7,9 +7,10 @@ const magLoad={};let magRecT=null,magRecBusy=false,magRecAgain=false,magRecInfo=
 const MAG_NEED=["orders","prices","artikli","sastavnice","kretanja","settings","otpremnice"];
 function magRecSoon(){clearTimeout(magRecT);magRecT=setTimeout(magReconcile,1500)}
 const magHash=s=>{let h=5381;for(const c of String(s))h=((h<<5)+h+c.charCodeAt(0))>>>0;return h.toString(36)};
-function magWanted(list,anyStatus){
+function magWanted(list,anyStatus,force){
   const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[],noBom=new Set();let used=0;
-  if(!from)return{want,prob,noBom,used};
+  if(!from||(!force&&!mgOpt("nalog")))return{want,prob,noBom,used};
+  if(mgOpt("kad")==="rad")anyStatus=true;
   for(const o of (list||orders)){
     if(String(o.date||"")<from)continue;
     const segs=(o.segments&&o.segments.length)?o.segments:[{tip:"trapez",items:o.items||[]}];
@@ -45,7 +46,7 @@ function magWanted(list,anyStatus){
 const OJM={"komad":"kom","metar":"m","m²":"m²","set":"set","kg":"kg","pak":"pak"};
 function magWantedOtp(){
   const from=String((SET&&SET.mgAutoOd)||"");const want={},prob=[];
-  if(!from)return{want,prob};
+  if(!from||!mgOpt("otpr"))return{want,prob};
   for(const x of otpr){
     if(String(x.date||"")<from)continue;
     for(const l of (x.lines||[])){
@@ -113,8 +114,8 @@ function magRecShow(){
 /* Provera pri čuvanju naloga: da li ima dovoljno materijala (po boji i debljini) za ceo nalog.
    Slobodno stanje = trenutno stanje + materijal koji je ovaj nalog već skinuo. Samo upozorenje. */
 function magStockWarn(o){
-  if(!(SET&&SET.mgAutoOd)||!magArt.length)return[];
-  const W=magWanted([o],true),id=oid(o),by=magCalc(),out=[];
+  if(!(SET&&SET.mgAutoOd)||!magArt.length||!mgOpt("warn"))return[];
+  const W=magWanted([o],true,true),id=oid(o),by=magCalc(),out=[];
   for(const w of Object.values(W.want)){
     const a=magArt.find(x=>x.id===w.artikal);if(!a)continue;
     const own=magKret.filter(k=>k.auto==="nalog"&&k.nalogId===id&&k.artikal===w.artikal&&(k.boja||"")===w.boja&&(a.poDeb?magDeb(k.deb)===magDeb(w.deb):true)).reduce((t,k)=>t-magNum(k.kol),0);

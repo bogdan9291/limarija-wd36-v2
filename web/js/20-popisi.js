@@ -19,7 +19,7 @@ function qPre(l,datum,ts,exceptId){
 }
 const qTs=()=>qcur&&qcur.createdAt?(Date.parse(qcur.createdAt)||Date.now()):Date.now();
 const qLineOK=l=>{const a=magArt.find(x=>x.id===l.art);return a&&(!a.poBoji||l.boja)&&(!a.poDeb||magNum(l.deb)>0)};
-function qNextNo(datum){const y=String(datum||today()).slice(0,4);const n=magPopisi.filter(p=>String(p.datum||"").slice(0,4)===y).map(p=>parseInt(p.broj)||0);return (Math.max(0,...n)+1)+"/"+y}
+function qNextNo(datum){const y=String(datum||today()).slice(0,4);const n=magPopisi.filter(p=>String(p.datum||"").slice(0,4)===y).map(p=>parseInt(p.broj)||0);return nextBr("popis",n.filter(x=>x>0),Number(y))+"/"+y}
 
 function renderPopisi(){
   if(!$("pptb"))return;
@@ -72,11 +72,11 @@ function popisSheetHtml(d,R){
       return `<tr style="height:24px"><td>${++n}.</td><td style="text-align:left">${esc([r.naziv,r.boja,r.dtxt].filter(Boolean).join(" · "))}</td><td>${esc(r.jm)}</td><td>${r.pre==null?"":magQty(r.pre)}</td><td>${r.bro==null?"":magQty(r.bro)}</td><td>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td></tr>`}).join("")}).join("");
   const CG='<colgroup><col style="width:40px"><col><col style="width:9%"><col style="width:15%"><col style="width:15%"><col style="width:12%"></colgroup>';
   const sg='style="width:42%;border-top:1px solid #444;padding-top:4px;text-align:center;font-size:13px"';
-  return wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  return wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:2"><span>Popisna lista – magacin</span><b class="no">${esc(d.broj||"")}</b></div><div style="flex:3"><span>Datum popisa</span><b>${fmtDate(d.datum)}</b></div></div>
   <div class="sg pl"><table>${CG}<thead><tr><th>#</th><th>Artikal</th><th>Jed.</th><th>Knjižno stanje</th><th>Prebrojano</th><th>Razlika</th></tr></thead><tbody>${rows||`<tr><td colspan="8">Nema stavki.</td></tr>`}</tbody></table></div>
   ${d.note?`<div class="nt">${esc(d.note)}</div>`:""}
-  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>Popis izvršio</div><div ${sg}>Popis overio</div></div></div>`);
+  <div class="sigblock" style="display:flex;justify-content:space-between;margin-top:56px"><div ${sg}>${tx("potPopI","Popis izvršio")}</div><div ${sg}>${tx("potPopO","Popis overio")}</div></div></div>`);
 }
 function popisSheet(){$("sheet").innerHTML=popisSheetHtml(qcur,qRows())}
 

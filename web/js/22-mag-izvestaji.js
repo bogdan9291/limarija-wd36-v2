@@ -53,7 +53,7 @@ function mxXlsRows(){
 function mxSheet(){
   const {od,doo,rows}=mxFiltered(),G=mxGroups(rows),tot=rows.reduce((t,r)=>t+r.v,0);
   const body=G.map(g=>`<tr class="pgh"><td colspan="8">${esc(g.t)}</td></tr>`+g.L.map(r=>`<tr><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td>${od?magQty(r.o):"—"}</td><td>${magQty(r.ul)}</td><td>${magQty(r.iz)}</td><td>${magQty(r.kor)}</td><td><b>${magQty(r.e)}</b></td><td style="white-space:nowrap">${mR(r.v)}</td></tr>`).join("")).join("");
-  $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940<br>Tekući račun: 325-9500600059441-13</div></div></div><div class="bd">
+  $("sheet").innerHTML=wf(`${fHdr(true)}<div class="bd">
   <div class="hd"><div style="flex:1"><span>Izveštaj magacina</span><b>${esc(mxTitle(od,doo))}</b></div></div>
   <div class="sg pl" style="font-size:12px"><table><colgroup><col><col style="width:6%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:10%"><col style="width:11%"><col style="width:15%"></colgroup><thead><tr><th>Artikal</th><th>Jed.</th><th>Početno</th><th>Ulaz</th><th>Izlaz</th><th>Korekc.</th><th>Završno</th><th>Vrednost</th></tr></thead><tbody>${body||'<tr><td colspan="8">Nema podataka.</td></tr>'}<tr><td colspan="7" style="text-align:right"><b>Ukupna vrednost (RSD):</b></td><td style="white-space:nowrap;text-align:center"><b>${mR(tot)}</b></td></tr></tbody></table></div></div>`);
   $("mxBox").appendChild($("sheetbox"));
@@ -88,7 +88,7 @@ function cardRows(){
     xlsSave(out,[12,12,40,14,16,14,16],"Kartica","Kartica_"+mxFile(c.a.naziv)+"_"+today()+".xlsx",$("mcStatus"))};
   $("mcPdf").onclick=()=>{const c=cardRows();if(!c)return;
     const body=c.rows.map(r=>`<tr><td style="white-space:nowrap">${fmtDate(r.datum)}</td><td>${esc(r.tip)}</td><td style="text-align:left">${esc(r.opis)}</td><td>${magQty(r.q)}</td><td>${magQty(r.kol)}</td><td style="white-space:nowrap">${mR(r.vred)}</td></tr>`).join("");
-    $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940</div></div></div><div class="bd">
+    $("sheet").innerHTML=wf(`${fHdr(false)}<div class="bd">
     <div class="hd"><div style="flex:1"><span>Kartica artikla</span><b>${esc(mxName(c.a,c.s.boja,c.s.deb))}</b><span style="margin-top:6px">Stanje: ${magQty(c.s.kol)} ${esc(c.a.jm)} · Vrednost: ${mR(c.s.vred)} RSD</span></div></div>
     <div class="sg pl" style="font-size:12px"><table><colgroup><col style="width:14%"><col style="width:11%"><col><col style="width:13%"><col style="width:13%"><col style="width:17%"></colgroup><thead><tr><th>Datum</th><th>Vrsta</th><th>Dokument / napomena</th><th>Količina</th><th>Stanje posle</th><th>Vrednost posle</th></tr></thead><tbody>${body}</tbody></table></div></div>`);
     pdfOf("Kartica_"+mxFile(c.a.naziv)+"_"+today()+".pdf",$("mcStatus"))};
@@ -129,7 +129,7 @@ function odXlsRows(){
   $("odXls").onclick=()=>xlsSave(odXlsRows(),[22,38,7,16,12,10,12,10,14,16],"Skart i odstupanja","Skart_odstupanja_"+($("mxDo").value||today())+".xlsx",$("odStatus"));
   $("odPdf").onclick=()=>{const R=odRows(),od=$("mxOd").value,doo=$("mxDo").value,tv=R.reduce((t,r)=>t+r.v,0);
     const body=R.map(r=>`<tr><td style="text-align:left">${esc(r.naziv)}</td><td>${esc(r.jm)}</td><td>${magQty(r.ut)}</td><td>${magQty(r.sk)}</td><td>${odPct(r.skp)}</td><td>${r.po>0?"+":""}${magQty(r.po)}</td><td>${odPct(r.pop)}</td><td>${r.ko>0?"+":""}${magQty(r.ko)}</td><td style="white-space:nowrap">${mR(r.v)}</td></tr>`).join("");
-    $("sheet").innerHTML=wf(`<div class="bn"><div><h2>Limarija WD-36</h2><div class="ad"><b>Miloš Spasić PR Kovačka radionica WD-36</b><br>Lole Ribara 40, 25250 Odžaci<br>PIB: 110029026 · MB: 64594940</div></div></div><div class="bd">
+    $("sheet").innerHTML=wf(`${fHdr(false)}<div class="bd">
     <div class="hd"><div style="flex:1"><span>Škart i odstupanja</span><b>${od?fmtDate(od):"Od početka"} – ${fmtDate(doo||today())}</b></div></div>
     <div class="sg pl" style="font-size:11.5px"><table><colgroup><col><col style="width:6%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:14%"></colgroup><thead><tr><th>Artikal</th><th>Jed.</th><th>Utrošak</th><th>Škart</th><th>Škart %</th><th>Popis ±</th><th>Popis %</th><th>Korekc. ±</th><th>Vrednost</th></tr></thead><tbody>${body||'<tr><td colspan="9">Nema podataka.</td></tr>'}<tr><td colspan="8" style="text-align:right"><b>Ukupno (RSD):</b></td><td style="white-space:nowrap"><b>${mR(tv)}</b></td></tr></tbody></table></div></div>`);
     pdfOf("Skart_odstupanja_"+(doo||today())+".pdf",$("odStatus"))};

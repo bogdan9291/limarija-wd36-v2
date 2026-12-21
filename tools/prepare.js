@@ -9,21 +9,22 @@ function must(cond, what) { if (!cond) { console.error("PREPARE GREŠKA: ne nala
 
 // 1) sekcija "Pristup i uloge" -> "Korisnici i uloge"
 const a = h.indexOf('<div class="stl" style="margin-top:22px">Pristup i uloge</div>');
-const b = h.indexOf('<div class="stl" style="margin-top:22px">Podaci i rezervna kopija</div>');
+const b = h.indexOf('<div class="sgrp">Rezervna kopija i podaci</div>');
 must(a > 0 && b > a, "sekciju Pristup i uloge");
-const usersHtml = `<div class="stl" style="margin-top:22px">Korisnici i uloge</div>
+const usersHtml = `<div class="stl ssub">Korisnici i uloge</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5"><b style="color:var(--tx)">Vlasnik</b> ima pun pristup. <b style="color:var(--tx)">Radnik</b> vidi naloge, menja status naloga i grupa, ali ne vidi cene, predračune, proizvodnju, kupce ni cenovnik. <b style="color:var(--tx)">Samo pregled</b> (npr. knjigovođa) vidi sve osim osetljivih podataka i ne može da menja ništa. Ograničenja važe i na nivou baze u programu, ne samo u prikazu.</div>
   <div id="usrList" style="margin-top:10px"></div>
   <div class="row" style="margin-top:8px"><input id="uIme" placeholder="Korisničko ime" style="width:170px" autocomplete="off"><input id="uPw" type="password" placeholder="Lozinka (min. 6)" style="width:170px" autocomplete="new-password"><select id="uRole" style="width:150px"><option value="radnik">Radnik</option><option value="pregled">Samo pregled</option><option value="vlasnik">Vlasnik</option></select><button class="p" id="uAdd">+ Dodaj korisnika</button></div>
   <div class="msg" id="uSt" style="padding:6px 0;text-align:left"></div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5;margin-top:6px"><span id="appInfo"></span></div>
-  <div class="stl" style="margin-top:18px">Automatska rezervna kopija</div>
+  @@SPLIT@@<div class="stl ssub">Automatska rezervna kopija</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Program sam pravi kopiju podataka svakog dana pri pokretanju, zatim na svakih 30 minuta i pri zatvaranju (čuva se oko 30 dana unazad). Da kopije ne bi ostale samo na ovom računaru, izaberi dodatni folder (USB disk, OneDrive, mrežni disk) – kopije se upisuju i tamo.</div>
   <div id="bkAuto" style="margin-top:8px;font-size:13px"></div>
   <div class="row" style="margin-top:8px"><button class="p" id="bkNow">Napravi kopiju sada</button><button id="bkMir">Izaberi dodatni folder…</button><button id="bkMirX">Ukloni dodatni folder</button></div>
   <div class="row" style="margin-top:8px"><button id="appBk">Otvori folder sa automatskim kopijama</button><button id="appUp">Proveri ažuriranja</button><button id="appOut">Odjavi se</button></div>
   `;
-h = h.slice(0, a) + usersHtml + h.slice(b);
+{ const [uPart, bPart] = usersHtml.split("@@SPLIT@@"), hd = '<div class="sgrp">Rezervna kopija i podaci</div>';
+  h = h.slice(0, a) + uPart + hd + "\n  " + bPart + h.slice(b + hd.length); }
 
 // 2) Google Drive -> folder
 must(h.includes("Sačuvaj kopiju na Google Drive"), "dugme za Drive");
