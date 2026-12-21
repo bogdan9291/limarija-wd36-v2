@@ -21,6 +21,14 @@ function renderSetX(){
    ${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:48px;max-width:140px;border:1px solid var(--bd);padding:2px;background:#fff"><button id="sxLogoDel">Ukloni logo</button>`:`<span style="color:var(--mu);font-size:13px">Nema logoa.</span>`}</div>
   <div class="row sxsave"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg sxst" id="sxFirmaSt"></span></div>
 
+  ${G("Zaglavlje i podnožje dokumenata","Tekst u zaglavlju (ispod naziva na vrhu) i u podnožju svakog dokumenta. Dok je prazno, sastavlja se automatski iz podataka firme. Prvi red je podebljan.")}
+  ${S("Zaglavlje")}
+  <div style="margin-top:6px"><label>Tekst u zaglavlju (svaki red posebno)</label><textarea id="sxHdr" rows="4" style="width:100%">${esc(f.hdrTxt&&txLines(f.hdrTxt).length?f.hdrTxt:hdrLines(true,f).join("\n"))}</textarea></div>
+  ${S("Podnožje")}
+  ${sxTog("sxFoot","Prikaži podnožje na dokumentima","Isključeno: na dnu dokumenata nema linije sa podacima firme.",!f.noFoot)}
+  <div style="margin-top:6px"><label>Tekst u podnožju (svaki red posebno)</label><textarea id="sxFt" rows="3" style="width:100%">${esc(f.ftTxt&&txLines(f.ftTxt).length?f.ftTxt:ftText(f))}</textarea></div>
+  <div class="row sxsave"><button class="p" id="sxHfSave">Sačuvaj zaglavlje i podnožje</button><button id="sxHfDef">Vrati automatski tekst</button><span class="msg sxst" id="sxHfSt"></span></div>
+
   ${G("Tekstovi na dokumentima","Natpisi iznad linija za potpis i napomena na predračunu. Prazno polje vraća podrazumevani natpis (prikazan sivo).")}
   ${S("Predračuni")}
   <div style="margin-top:6px"><label>Napomena na dnu predračuna</label><textarea id="sxPredNap" rows="3" style="width:100%" placeholder="npr. Ponuda važi 15 dana. Plaćanje avansom 50%, ostatak pri preuzimanju.">${esc(T.predNap||"")}</textarea></div>
@@ -72,6 +80,9 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
   const e=$("setX");if(!e)return;
   e.addEventListener("click",async ev=>{const id=ev.target.id;
     if(id==="sxFirmaSave"){const o={};e.querySelectorAll("[data-fk]").forEach(i=>{o[i.dataset.fk]=i.value.trim()});if(!o.naziv)o.naziv=FIRMA_DEF.naziv;if(!o.brand)o.brand=o.naziv;await sxSave({firma:{...(SET.firma||{}),...o}},"sxFirmaSt")}
+    else if(id==="sxHfSave"){const f=firma(),h=$("sxHdr").value.trim(),ft=$("sxFt").value.trim();
+      await sxSave({firma:{...(SET.firma||{}),hdrTxt:h===hdrLines(true,f).join("\n")?"":h,ftTxt:ft===ftText(f)?"":ft}},"sxHfSt")}
+    else if(id==="sxHfDef"){await sxSave({firma:{...(SET.firma||{}),hdrTxt:"",ftTxt:""}},"sxHfSt");renderSetX()}
     else if(id==="sxFirmaDef"){if(await ask("Vratiti podatke firme na podrazumevane (uključujući brisanje logoa)?","Vrati")){await sxSave({firma:{}},"sxFirmaSt");renderSetX()}}
     else if(id==="sxLogoDel"){await sxSave({firma:{...(SET.firma||{}),logo:""}},"sxFirmaSt");renderSetX()}
     else if(id==="sxTekstSave"){const o={predNap:$("sxPredNap").value.trim()};e.querySelectorAll("[data-tk]").forEach(i=>{o[i.dataset.tk]=i.value.trim()});await sxSave({tekst:o},"sxTekstSt")}
@@ -82,6 +93,7 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
       await sxSave({mgDebs:l,mgDebDef:dd,mgDebBoja:m},"sxDebSt");renderSetX()}});
   e.addEventListener("change",async ev=>{const t=ev.target,id=t.id;
     if(id==="sxLogo"&&t.files&&t.files[0]){try{const d=await sxLogoFit(t.files[0]);await sxSave({firma:{...(SET.firma||{}),logo:d}},"sxFirmaSt");renderSetX()}catch(x){$("sxFirmaSt").textContent="Slika se ne može učitati."}}
+    else if(id==="sxFoot"){await saveSet({firma:{...(SET.firma||{}),noFoot:!t.checked}})}
     else if(id==="sxNalog"){if(!t.checked&&!(await ask("Isključivanje briše iz knjige sva automatska skidanja materijala sa naloga. Ponovnim uključivanjem se vraćaju. Isključiti?","Isključi"))){t.checked=true;return}
       await saveSet({mgOpt:{...(SET.mgOpt||{}),nalog:t.checked}});magRecInfo=null;magRecSoon()}
     else if(id==="sxOtpr"){if(!t.checked&&!(await ask("Isključivanje briše iz knjige sva automatska skidanja gotove robe sa otpremnica. Ponovnim uključivanjem se vraćaju. Isključiti?","Isključi"))){t.checked=true;return}
