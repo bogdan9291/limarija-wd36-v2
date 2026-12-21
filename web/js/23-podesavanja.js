@@ -49,6 +49,20 @@ function renderSetX(){
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${SX_BR.map(([k,l,g])=>{const n=g(),sl=Math.max(...n,0)+1,b=(SET.brojevi||{})[k];const cur=b&&Number(b.god)===y&&Number(b.no)>sl?Number(b.no):sl;return `<div style="min-width:150px"><label>${l}</label><input data-bk="${k}" inputmode="numeric" style="width:110px;text-align:right" value="${cur}" data-min="${sl}"><div style="color:var(--mu);font-size:12px;margin-top:2px">prvi slobodan: ${sl}</div></div>`}).join("")}</div>
   <div class="row sxsave"><button class="p" id="sxBrSave">Sačuvaj brojeve</button><span class="msg sxst" id="sxBrSt"></span></div>
 
+  ${G("Nalepnice","Štampa nalepnica za trapezni lim (dugme „Štampaj nalepnice“ na nalogu). Izmene se čuvaju odmah.")}
+  ${S("Izgled")}
+  <div class="setrow"><div><b>Veličina teksta</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Uvećava ili smanjuje sav tekst na nalepnici. Tekst koji ne stane u jedan red se i dalje sam skuplja.</div></div>
+   <select id="sxLbSize" style="width:auto">${[["m","Manje"],["n","Normalno"],["v","Veće"]].map(([k,l])=>`<option value="${k}" ${lblCfg().size===k?"selected":""}>${l}</option>`).join("")}</select></div>
+  <div class="setrow"><div><b>Font</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Ako izabrani font nije instaliran na računaru, koristi se sledeći sličan.</div></div>
+   <select id="sxLbFont" style="width:auto">${[["bahn","Bahnschrift (uska, podebljana)"],["narrow","Arial Narrow"],["arial","Arial"]].map(([k,l])=>`<option value="${k}" ${lblCfg().font===k?"selected":""}>${l}</option>`).join("")}</select></div>
+  ${sxTog("sxLbSame","Sve nalepnice istih dimenzija","Isključeno: svaka nalepnica je visoka koliko joj treba sadržaj (manje trake se troši). Uključeno: sve su visine najviše nalepnice u nalogu.",lblCfg().same)}
+  ${S("Šta se štampa na vrhu")}
+  ${sxTog("sxLbBrand","Naziv firme (ili preprodavca)","",lblCfg().brand)}
+  ${sxTog("sxLbTel","Telefon","",lblCfg().tel)}
+  ${sxTog("sxLbDate","Datum naloga (uz broj naloga)","Broj naloga se uvek štampa.",lblCfg().date)}
+  ${S("Štampa")}
+  ${sxTog("sxLbPrev","Prikaži pregled pre štampe","Isključeno: klik na „Štampaj nalepnice“ odmah otvara prozor za štampu.",lblCfg().prev)}
+
   ${G("Magacin","Prekidači se čuvaju odmah, čim ih promeniš.")}
   ${S("Automatsko skidanje sa stanja")}
   ${sxTog("sxNalog","Skidaj materijal sa radnih naloga","Utrošak sirovina po sastavnici knjiži se kao izlaz iz magacina. Isključivanjem se već knjižena skidanja sa naloga brišu iz knjige; ponovnim uključivanjem se vraćaju.",mgOpt("nalog"))}
@@ -104,5 +118,7 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
       await saveSet({mgOpt:{...(SET.mgOpt||{}),otpr:t.checked}});magRecInfo=null;magRecSoon()}
     else if(id==="sxWarn")await saveSet({mgOpt:{...(SET.mgOpt||{}),warn:t.checked}});
     else if(id==="sxKad"){await saveSet({mgOpt:{...(SET.mgOpt||{}),kad:t.value}});magRecInfo=null;magRecSoon()}
+    else if(id==="sxLbSize"||id==="sxLbFont"){await saveSet({lbl:{...(SET.lbl||{}),[id==="sxLbSize"?"size":"font"]:t.value}})}
+    else if(id==="sxLbSame"||id==="sxLbBrand"||id==="sxLbTel"||id==="sxLbDate"||id==="sxLbPrev"){const k={sxLbSame:"same",sxLbBrand:"brand",sxLbTel:"tel",sxLbDate:"date",sxLbPrev:"prev"}[id];await saveSet({lbl:{...(SET.lbl||{}),[k]:t.checked}})}
     else if(id==="sxVred"){await saveSet({mgVred:t.checked});magVal=t.checked;if($("magVal"))$("magVal").checked=magVal;try{renderMag()}catch(x){}}});
 })();
