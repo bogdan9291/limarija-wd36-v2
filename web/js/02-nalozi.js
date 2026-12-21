@@ -89,8 +89,8 @@ function cells(it,tip){
 const debOn=(it,tip)=>kindOf(tip)==="trapez"&&!!(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip)));
 const debGrp=sg=>sg.items.some(it=>debOn(it,sg.tip));
 function debSel(sg){if(!debGrp(sg))return"";
-  const vals=[...new Set(sg.items.map(it=>magDeb(it.deb)))],mixed=vals.length>1,cv=mixed?"__mix":(vals[0]||"");
-  const list=[...new Set([...magDebList(),...vals.filter(Boolean)])].sort((x,y)=>x-y);
+  const vals=[...new Set(sg.items.map(it=>{const d=magDeb(it.deb);return d&&Number(d)<=10?d:""}))],mixed=vals.length>1,cv=mixed?"__mix":(vals[0]||"");
+  const list=magDebOpts(vals);
   return `<div class="gdeb"><label>Debljina lima za ovu grupu</label><select data-gdeb title="Važi za sve table u grupi – utiče na skidanje materijala iz magacina">${mixed?'<option value="__mix" selected disabled>različito po stavkama</option>':""}<option value=""${cv===""?" selected":""}>auto</option>${list.map(d=>`<option value="${d}"${cv===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select></div>`}
 const newSid=()=>"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function updSegBadges(){
