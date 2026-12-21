@@ -227,3 +227,7 @@ button.lblbtn:hover{background:#000}
 .sxtabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;margin:0 0 -2px;font-weight:600;color:var(--mu);cursor:pointer}
 .sxtabs button:hover{color:var(--tx)}
 .sxtabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
+
+#segs th.debc{font-weight:600;color:var(--mu);text-align:center;white-space:nowrap}
+#segs td.debc{width:104px;padding-left:12px;border-left:1px dashed var(--bd)}
+#segs td.debc select{width:100%;font-size:13px;padding:6px 4px}
