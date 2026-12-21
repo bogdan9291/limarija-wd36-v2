@@ -51,7 +51,7 @@ function lblOpen(o,S){
   if(!lblBuild(o)){if(S)S.textContent="Nalepnice se prave samo za grupu „Trapezni lim“, a ovaj nalog je nema (ili nema stavki).";return}
   lblClose();lblSt={o,S,opt:lblOpts(o)};const opt=lblSt.opt;
   const root=document.createElement("div");root.id="lblRoot";root.className=lblCfg().prev?"pv":"lblhid";
-  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span id="lblInfo"></span><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button>
+  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button><span id="lblInfo" class="lpvinfo"></span>
 <div class="lpvopt"><label>Izgled <select id="lblTip"><option value="">Naša</option><option value="prep">Za preprodavca</option></select></label><span id="lblPf" class="${opt.prep?"":"hide"}"><input id="lblN" placeholder="Naziv na nalepnici" value="${esc(opt.naziv)}"><input id="lblT" placeholder="Telefon" value="${esc(opt.tel)}" style="width:140px"></span></div></div><div class="lpvbody"></div>`;
   root.querySelector("#lblTip").value=opt.prep?"prep":"";
   root.addEventListener("click",ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(a==="close")lblClose();else if(a==="print")lblDoPrint(S)});
