@@ -4,6 +4,8 @@ const SX_TEXT=[["potIzd","Otpremnica – levi potpis","Robu izdao"],["potPrim","
   ["potSast","Predračun – potpis","Sastavio"],["potPopI","Popis – levi potpis","Popis izvršio"],["potPopO","Popis – desni potpis","Popis overio"],["potNar","Narudžbenica – levi potpis","Naručio"],["potDob","Narudžbenica – desni potpis","Potvrdio dobavljač"]];
 const SX_BR=[["nalog","Radni nalozi",()=>orders.filter(o=>o.year===new Date().getFullYear()).map(o=>o.no)],["predracun","Predračuni",()=>proformas.filter(o=>o.year===new Date().getFullYear()).map(o=>o.no)],
   ["otpremnica","Otpremnice",()=>otpr.filter(o=>o.year===new Date().getFullYear()).map(o=>o.no)],["popis","Popisi (magacin)",()=>{const y=String(new Date().getFullYear());return magPopisi.filter(p=>String(p.datum||"").slice(0,4)===y).map(p=>parseInt(p.broj)||0).filter(x=>x>0)}]];
+const HS_L=[["adresa","Adresa"],["pib","PIB"],["mb","Matični broj"],["racun","Tekući račun"],["tel","Telefon"],["email","E-pošta"]],FS_L=[["naziv","Naziv firme"],["pib","PIB"],["adresa","Adresa"],["tel","Telefon"],["email","E-pošta"],["racun","Tekući račun"]];
+function sxPrev(){const h=$("sxPrevH"),f=$("sxPrevF");if(h)h.innerHTML=`<div style="font-size:12px;color:var(--mu);margin-bottom:4px">Pregled</div><div style="background:#fff;color:#000;padding:8px 12px;border:1px solid var(--bd)">${fHdr(true)}</div>`;if(f)f.innerHTML=`<div style="font-size:12px;color:var(--mu);margin-bottom:4px">Pregled</div><div style="background:#fff;color:#000;padding:8px 12px;border:1px solid var(--bd)">${fFoot()||"<i style=\"color:#777\">Bez podnožja</i>"}</div>`}
 const sxF=[["brand","Naziv na vrhu dokumenta","Limarija WD-36"],["naziv","Pun naziv firme"],["adresa","Adresa"],["pib","PIB"],["mb","Matični broj"],["racun","Tekući račun"],["tel","Telefon"],["email","E-pošta (neobavezno)"]];
 function sxTog(id,t,d,on){return `<div class="setrow"><div><b>${t}</b>${d?`<div style="color:var(--mu);font-size:13px;margin-top:4px">${d}</div>`:""}</div><label class="tgl"><input type="checkbox" id="${id}" ${on?"checked":""} aria-label="${esc(t)}"><i></i></label></div>`}
 function renderSetX(){
@@ -20,6 +22,17 @@ function renderSetX(){
   <div class="row" style="margin-top:6px;align-items:center;gap:10px"><div><input type="file" id="sxLogo" accept="image/png,image/jpeg,image/svg+xml"></div>
    ${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:48px;max-width:140px;border:1px solid var(--bd);padding:2px;background:#fff"><button id="sxLogoDel">Ukloni logo</button>`:`<span style="color:var(--mu);font-size:13px">Nema logoa.</span>`}</div>
   <div class="row sxsave"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg sxst" id="sxFirmaSt"></span></div>
+
+  ${G("Zaglavlje i podnožje dokumenata","Izaberi koja polja iz podataka firme se štampaju. Naziv i logo su uvek u zaglavlju. Izmene se čuvaju odmah, a ispod je pregled.")}
+  ${S("Zaglavlje")}
+  <div class="row" style="flex-wrap:wrap;gap:6px 18px;margin-top:6px">${HS_L.map(([k,l])=>`<label class="sxchk"><input type="checkbox" data-hs="${k}" ${hsOn(f,k)?"checked":""}> ${l}${f[k]?"":` <i class="sxno">nije upisano u podacima firme</i>`}</label>`).join("")}</div>
+  <div class="sxprev" id="sxPrevH"></div>
+  ${S("Podnožje")}
+  ${sxTog("sxFoot","Prikaži podnožje na dokumentima","Isključeno: na dnu dokumenata nema linije sa podacima firme.",!f.noFoot)}
+  <div class="row" style="flex-wrap:wrap;gap:6px 18px;margin-top:6px">${FS_L.map(([k,l])=>`<label class="sxchk"><input type="checkbox" data-fs="${k}" ${fsOn(f,k)?"checked":""}> ${l}${f[k]?"":` <i class="sxno">nije upisano u podacima firme</i>`}</label>`).join("")}</div>
+  <div style="margin-top:10px"><label>Dodatni red u podnožju (neobavezno)</label><input id="sxFtX" style="width:100%" placeholder="npr. Hvala na poverenju · www.primer.rs" value="${esc(f.ftExtra||"")}"></div>
+  <div class="row sxsave"><button class="p" id="sxFtXSave">Sačuvaj dodatni red</button><span class="msg sxst" id="sxHfSt"></span></div>
+  <div class="sxprev" id="sxPrevF"></div>
 
   ${G("Tekstovi na dokumentima","Natpisi iznad linija za potpis i napomena na predračunu. Prazno polje vraća podrazumevani natpis (prikazan sivo).")}
   ${S("Predračuni")}
@@ -53,7 +66,7 @@ function renderSetX(){
   <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema svoju debljinu, važi podrazumevana):</div>
   <div class="row" style="flex-wrap:wrap;gap:8px">${BOJE.map(b=>{const k=Object.keys(mb).find(x=>x.toLowerCase()===b.toLowerCase()),v=k?debNorm(mb[k]):"";return `<div style="min-width:150px"><label>${esc(b)}</label><select data-db="${esc(b)}"><option value="">podrazumevana</option>${dl.map(d=>`<option value="${d}" ${d===v?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div>`}).join("")}</div>
   <div class="row sxsave"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg sxst" id="sxDebSt"></span></div>`;
-  setNavBuild();sxMsgShow();
+  setNavBuild();sxMsgShow();sxPrev();
 }
 const SXMSG={};
 function sxMsgShow(){const n=Date.now();for(const id of Object.keys(SXMSG)){const s=$(id);if(!s)continue;if(n-SXMSG[id].t>6000){s.textContent="";s.classList.remove("ok");delete SXMSG[id]}else{s.textContent=SXMSG[id].m;s.classList.toggle("ok",!SXMSG[id].err)}}}
@@ -72,6 +85,7 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
   const e=$("setX");if(!e)return;
   e.addEventListener("click",async ev=>{const id=ev.target.id;
     if(id==="sxFirmaSave"){const o={};e.querySelectorAll("[data-fk]").forEach(i=>{o[i.dataset.fk]=i.value.trim()});if(!o.naziv)o.naziv=FIRMA_DEF.naziv;if(!o.brand)o.brand=o.naziv;await sxSave({firma:{...(SET.firma||{}),...o}},"sxFirmaSt")}
+    else if(id==="sxFtXSave"){await sxSave({firma:{...(SET.firma||{}),ftExtra:$("sxFtX").value.trim()}},"sxHfSt");sxPrev()}
     else if(id==="sxFirmaDef"){if(await ask("Vratiti podatke firme na podrazumevane (uključujući brisanje logoa)?","Vrati")){await sxSave({firma:{}},"sxFirmaSt");renderSetX()}}
     else if(id==="sxLogoDel"){await sxSave({firma:{...(SET.firma||{}),logo:""}},"sxFirmaSt");renderSetX()}
     else if(id==="sxTekstSave"){const o={predNap:$("sxPredNap").value.trim()};e.querySelectorAll("[data-tk]").forEach(i=>{o[i.dataset.tk]=i.value.trim()});await sxSave({tekst:o},"sxTekstSt")}
@@ -82,6 +96,8 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
       await sxSave({mgDebs:l,mgDebDef:dd,mgDebBoja:m},"sxDebSt");renderSetX()}});
   e.addEventListener("change",async ev=>{const t=ev.target,id=t.id;
     if(id==="sxLogo"&&t.files&&t.files[0]){try{const d=await sxLogoFit(t.files[0]);await sxSave({firma:{...(SET.firma||{}),logo:d}},"sxFirmaSt");renderSetX()}catch(x){$("sxFirmaSt").textContent="Slika se ne može učitati."}}
+    else if(t.dataset&&(t.dataset.hs||t.dataset.fs)){const k=t.dataset.hs?"hdrShow":"ftShow",a=t.dataset.hs?"data-hs":"data-fs",o={};e.querySelectorAll("["+a+"]").forEach(c=>{o[c.getAttribute(a)]=c.checked});await saveSet({firma:{...(SET.firma||{}),[k]:o}});sxPrev()}
+    else if(id==="sxFoot"){await saveSet({firma:{...(SET.firma||{}),noFoot:!t.checked}})}
     else if(id==="sxNalog"){if(!t.checked&&!(await ask("Isključivanje briše iz knjige sva automatska skidanja materijala sa naloga. Ponovnim uključivanjem se vraćaju. Isključiti?","Isključi"))){t.checked=true;return}
       await saveSet({mgOpt:{...(SET.mgOpt||{}),nalog:t.checked}});magRecInfo=null;magRecSoon()}
     else if(id==="sxOtpr"){if(!t.checked&&!(await ask("Isključivanje briše iz knjige sva automatska skidanja gotove robe sa otpremnica. Ponovnim uključivanjem se vraćaju. Isključiti?","Isključi"))){t.checked=true;return}

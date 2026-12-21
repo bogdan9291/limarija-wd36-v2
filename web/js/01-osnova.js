@@ -17,9 +17,16 @@ const tx=(k,def)=>{const t=(typeof SET!=="undefined"&&SET&&SET.tekst)||{};const 
 const nextBr=(tip,nums,y)=>{const m=(nums&&nums.length?Math.max(...nums):0)+1;const b=((typeof SET!=="undefined"&&SET&&SET.brojevi)||{})[tip];return b&&Number(b.god)===Number(y)&&Number(b.no)>m?Number(b.no):m};
 const MGOPT_DEF={nalog:true,otpr:true,warn:true,kad:"zavrsen"};
 const mgOpt=k=>{const o=(typeof SET!=="undefined"&&SET&&SET.mgOpt)||{};return o[k]==null?MGOPT_DEF[k]:o[k]};
-function fHdr(full){const f=firma();const L=[`<b>${esc(f.naziv)}</b>`];if(f.adresa)L.push(esc(f.adresa));const pm=[f.pib?"PIB: "+esc(f.pib):"",f.mb?"MB: "+esc(f.mb):""].filter(Boolean).join(" · ");if(pm)L.push(pm);if(full&&f.racun)L.push("Tekući račun: "+esc(f.racun));
+/* Zaglavlje i podnožje: koja polja firme se štampaju bira se u Podešavanjima (firma.hdrShow / firma.ftShow), uz dodatni red u podnožju (firma.ftExtra). */
+const HS_DEF={adresa:true,pib:true,mb:true,racun:true,tel:false,email:false},FS_DEF={naziv:true,pib:true,adresa:true,tel:true,email:true,racun:true};
+const hsOn=(f,k)=>{const s=f.hdrShow||{};return s[k]==null?HS_DEF[k]:!!s[k]},fsOn=(f,k)=>{const s=f.ftShow||{};return s[k]==null?FS_DEF[k]:!!s[k]};
+function hdrLines(full,f){f=f||firma();const L=[f.naziv];if(hsOn(f,"adresa")&&f.adresa)L.push(f.adresa);const pm=[hsOn(f,"pib")&&f.pib?"PIB: "+f.pib:"",hsOn(f,"mb")&&f.mb?"MB: "+f.mb:""].filter(Boolean).join(" · ");if(pm)L.push(pm);
+  const kt=[hsOn(f,"tel")&&f.tel?"Tel: "+f.tel:"",hsOn(f,"email")&&f.email?f.email:""].filter(Boolean).join(" · ");if(kt)L.push(kt);if(full&&hsOn(f,"racun")&&f.racun)L.push("Tekući račun: "+f.racun);return L}
+function ftText(f){f=f||firma();const a=[];if(fsOn(f,"naziv")&&f.naziv)a.push(f.naziv);if(fsOn(f,"pib")&&f.pib)a.push("PIB: "+f.pib);if(fsOn(f,"adresa")&&f.adresa)a.push(f.adresa);if(fsOn(f,"tel")&&f.tel)a.push("Tel: "+f.tel);if(fsOn(f,"email")&&f.email)a.push(f.email);if(fsOn(f,"racun")&&f.racun)a.push("Tekući račun: "+f.racun);return a.join(" · ")}
+function fHdr(full){const f=firma();const L=hdrLines(full,f).map((x,i)=>i===0?`<b>${esc(x)}</b>`:esc(x));
   return `<div class="bn"><div style="display:flex;align-items:center;gap:16px">${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:64px;max-width:160px;object-fit:contain">`:""}<div><h2>${esc(f.brand)}</h2><div class="ad">${L.join("<br>")}</div></div></div></div>`}
-function fFoot(){const f=firma();const a=[`<span class="f1">${esc(f.naziv)}</span>`];if(f.pib)a.push("PIB: "+esc(f.pib));if(f.adresa)a.push(esc(f.adresa));if(f.tel)a.push("Tel: "+esc(f.tel));if(f.email)a.push(esc(f.email));if(f.racun)a.push("Tekući račun: "+esc(f.racun));return `<div class="sfoot"><hr><div>${a.join(" · ")}</div></div>`}
+function fFoot(){const f=firma();if(f.noFoot)return"";const L=[];const m=ftText(f);if(m)L.push(`<span class="f1">${esc(f.naziv&&fsOn(f,"naziv")?f.naziv:"")}</span>`+esc(m.slice(fsOn(f,"naziv")&&f.naziv?f.naziv.length:0)));if(String(f.ftExtra||"").trim())L.push(esc(String(f.ftExtra).trim()));
+  return L.length?`<div class="sfoot"><hr><div>${L.join("<br>")}</div></div>`:""}
 const wf=h=>h+fFoot();
 const BHEX={"antracit":"#3b3f44","crna":"#111","bordo":"#6d1a2a","braon":"#6b4226","plava":"#1f4e9c","bela":"#fff","zelena":"#2e6b3a","silver":"#b8bcc2","drvo dekor":"#9a6a3a","pocink.":"#d3d6da"};
 const bj=b=>{const t=String(b||"").trim();if(!t)return"–";const h=BHEX[t.toLowerCase()];return esc(t)};
