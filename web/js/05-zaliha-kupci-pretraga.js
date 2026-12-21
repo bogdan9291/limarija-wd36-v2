@@ -110,7 +110,7 @@ function renderKupci(){
 }
 function openKupac(c){
   kcur=c?{...c}:{id:"",name:"",addr:"",phone:"",pib:"",email:"",_new:true};
-  $("kName").value=kcur.name;$("kAddr").value=kcur.addr||"";$("kPhone").value=kcur.phone||"";$("kPib").value=kcur.pib||"";$("kMail").value=kcur.email||"";$("kOtpOdv").checked=!!kcur.otpOdv;
+  $("kName").value=kcur.name;$("kAddr").value=kcur.addr||"";$("kPhone").value=kcur.phone||"";$("kPib").value=kcur.pib||"";$("kMail").value=kcur.email||"";$("kOtpOdv").checked=!!kcur.otpOdv;$("kLbl").value=kcur.lblTip==="prep"?"prep":"";$("kLblN").value=kcur.lblNaziv||"";$("kLblT").value=kcur.lblTel||"";$("kLblF").classList.toggle("hide",$("kLbl").value!=="prep");
   $("kDel").classList.toggle("hide",!!kcur._new);$("kStatus").textContent="";
   $("kList").classList.add("hide");$("kDet").classList.remove("hide");kTab("p");renderKHist();kpDirty=false;renderKPrc();window.scrollTo(0,0);
 }
@@ -133,9 +133,10 @@ $("kHist").addEventListener("click",e=>{
   else if(tr.dataset.kp){const q=proformas.find(x=>x.year+"_"+x.no===tr.dataset.kp);if(q)openPro(q)}
   else{const t=otpr.find(x=>x.year+"_"+x.no===tr.dataset.kt);if(t)openOtp(t)}
 });
+$("kLbl").onchange=()=>$("kLblF").classList.toggle("hide",$("kLbl").value!=="prep");
 $("kSave").onclick=async()=>{
   const S=$("kStatus"),name=$("kName").value.trim();if(!name){S.textContent="Unesi ime kupca.";return}
-  const d={name,addr:$("kAddr").value.trim(),phone:$("kPhone").value.trim(),pib:$("kPib").value.trim(),email:$("kMail").value.trim(),...($("kOtpOdv").checked?{otpOdv:true}:{}),...(kcur.cene&&Object.keys(kcur.cene).length?{cene:kcur.cene}:kcur.cenaOd?{cenaOd:kcur.cenaOd}:{})},id=kcur._new?custId(name):kcur.id;
+  const d={name,addr:$("kAddr").value.trim(),phone:$("kPhone").value.trim(),pib:$("kPib").value.trim(),email:$("kMail").value.trim(),...($("kOtpOdv").checked?{otpOdv:true}:{}),...($("kLbl").value==="prep"?{lblTip:"prep",lblNaziv:$("kLblN").value.trim(),lblTel:$("kLblT").value.trim()}:{}),...(kcur.cene&&Object.keys(kcur.cene).length?{cene:kcur.cene}:kcur.cenaOd?{cenaOd:kcur.cenaOd}:{})},id=kcur._new?custId(name):kcur.id;
   if(kcur._new&&customers.some(c=>c.id===id)){S.textContent="Kupac sa tim imenom već postoji.";return}
   try{
     if(!kcur._new&&nrm(kcur.name)!==nrm(name)&&custDocs(kcur.name).o.length+custDocs(kcur.name).p.length+custDocs(kcur.name).t.length){

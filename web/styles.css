@@ -201,7 +201,7 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lh span{display:block;font-size:10pt;line-height:1.25}
 #lblRoot .lk{font-size:22pt;font-weight:700;line-height:1.05;text-align:center;margin-top:2mm;overflow-wrap:anywhere}
 #lblRoot .lp{font-size:14pt;font-weight:700;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 1mm}
-#lblRoot .lr{display:flex;justify-content:space-between;font-size:19pt;font-weight:700;line-height:1.22;margin-top:.5mm}
+#lblRoot .lr{display:flex;justify-content:space-between;gap:2mm;font-size:19pt;font-weight:700;line-height:1.22;margin-top:.5mm}
 #lblRoot .lt{text-align:right;border-top:.9mm solid #000;margin-top:2mm;padding-top:.6mm}
 #lblRoot .lt span{font-size:10pt}#lblRoot .lt b{font-size:24pt;font-weight:700;margin-left:1.5mm}
 @media screen{
@@ -210,3 +210,4 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lpvbody{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-start;zoom:1.5}
 #lblRoot .lpvbody .lbl{box-shadow:0 0 0 1px #888,0 2px 10px rgba(0,0,0,.3)}
 }
+@media screen{#lblRoot .lpvopt{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ddd;padding-top:8px}#lblRoot .lpvopt select,#lblRoot .lpvopt input{width:auto}#lblRoot .lpvopt .hide{display:none}}

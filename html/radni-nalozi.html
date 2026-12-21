@@ -209,7 +209,7 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lh span{display:block;font-size:10pt;line-height:1.25}
 #lblRoot .lk{font-size:22pt;font-weight:700;line-height:1.05;text-align:center;margin-top:2mm;overflow-wrap:anywhere}
 #lblRoot .lp{font-size:14pt;font-weight:700;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 1mm}
-#lblRoot .lr{display:flex;justify-content:space-between;font-size:19pt;font-weight:700;line-height:1.22;margin-top:.5mm}
+#lblRoot .lr{display:flex;justify-content:space-between;gap:2mm;font-size:19pt;font-weight:700;line-height:1.22;margin-top:.5mm}
 #lblRoot .lt{text-align:right;border-top:.9mm solid #000;margin-top:2mm;padding-top:.6mm}
 #lblRoot .lt span{font-size:10pt}#lblRoot .lt b{font-size:24pt;font-weight:700;margin-left:1.5mm}
 @media screen{
@@ -218,6 +218,7 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lpvbody{display:flex;gap:22px;flex-wrap:wrap;justify-content:center;align-items:flex-start;zoom:1.5}
 #lblRoot .lpvbody .lbl{box-shadow:0 0 0 1px #888,0 2px 10px rgba(0,0,0,.3)}
 }
+@media screen{#lblRoot .lpvopt{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ddd;padding-top:8px}#lblRoot .lpvopt select,#lblRoot .lpvopt input{width:auto}#lblRoot .lpvopt .hide{display:none}}
 </style>
 </head>
 <body>
@@ -314,6 +315,8 @@ button.klik{animation:klikBtn .38s ease-out}
      <div><label>PIB (pravna lica)</label><input id="kPib" inputmode="numeric"></div>
      <div><label>E-pošta (za slanje dokumenata)</label><input id="kMail" inputmode="email"></div></div></div>
     <div style="margin:4px 0 14px"><label style="display:flex;gap:8px;align-items:flex-start;text-transform:none;letter-spacing:0;font-size:13px;color:inherit"><input type="checkbox" id="kOtpOdv" style="width:auto;margin-top:2px">Ne sabiraj grupe sa istom vrstom i bojom</label></div>
+    <div style="margin:4px 0 14px"><label>Izgled nalepnice za trapezni lim</label><select id="kLbl" style="max-width:360px"><option value="">Naša (Limarija WD-36)</option><option value="prep">Za preprodavca (njihov naziv i telefon)</option></select>
+     <div class="row hide" id="kLblF" style="margin-top:8px"><div style="flex:1;min-width:200px"><label>Naziv na nalepnici</label><input id="kLblN"></div><div style="flex:1;min-width:160px"><label>Telefon na nalepnici</label><input id="kLblT" inputmode="tel"></div></div></div>
     <div class="row bar" style="margin-bottom:0"><button class="p" id="kSave">Sačuvaj</button><button id="kBack">← Lista kupaca</button><button class="d" id="kDel">Obriši</button><span id="kStatus" style="color:var(--mu);font-size:13px"></span></div>
    </div>
    </div>
@@ -1215,7 +1218,7 @@ function renderKupci(){
 }
 function openKupac(c){
   kcur=c?{...c}:{id:"",name:"",addr:"",phone:"",pib:"",email:"",_new:true};
-  $("kName").value=kcur.name;$("kAddr").value=kcur.addr||"";$("kPhone").value=kcur.phone||"";$("kPib").value=kcur.pib||"";$("kMail").value=kcur.email||"";$("kOtpOdv").checked=!!kcur.otpOdv;
+  $("kName").value=kcur.name;$("kAddr").value=kcur.addr||"";$("kPhone").value=kcur.phone||"";$("kPib").value=kcur.pib||"";$("kMail").value=kcur.email||"";$("kOtpOdv").checked=!!kcur.otpOdv;$("kLbl").value=kcur.lblTip==="prep"?"prep":"";$("kLblN").value=kcur.lblNaziv||"";$("kLblT").value=kcur.lblTel||"";$("kLblF").classList.toggle("hide",$("kLbl").value!=="prep");
   $("kDel").classList.toggle("hide",!!kcur._new);$("kStatus").textContent="";
   $("kList").classList.add("hide");$("kDet").classList.remove("hide");kTab("p");renderKHist();kpDirty=false;renderKPrc();window.scrollTo(0,0);
 }
@@ -1238,9 +1241,10 @@ $("kHist").addEventListener("click",e=>{
   else if(tr.dataset.kp){const q=proformas.find(x=>x.year+"_"+x.no===tr.dataset.kp);if(q)openPro(q)}
   else{const t=otpr.find(x=>x.year+"_"+x.no===tr.dataset.kt);if(t)openOtp(t)}
 });
+$("kLbl").onchange=()=>$("kLblF").classList.toggle("hide",$("kLbl").value!=="prep");
 $("kSave").onclick=async()=>{
   const S=$("kStatus"),name=$("kName").value.trim();if(!name){S.textContent="Unesi ime kupca.";return}
-  const d={name,addr:$("kAddr").value.trim(),phone:$("kPhone").value.trim(),pib:$("kPib").value.trim(),email:$("kMail").value.trim(),...($("kOtpOdv").checked?{otpOdv:true}:{}),...(kcur.cene&&Object.keys(kcur.cene).length?{cene:kcur.cene}:kcur.cenaOd?{cenaOd:kcur.cenaOd}:{})},id=kcur._new?custId(name):kcur.id;
+  const d={name,addr:$("kAddr").value.trim(),phone:$("kPhone").value.trim(),pib:$("kPib").value.trim(),email:$("kMail").value.trim(),...($("kOtpOdv").checked?{otpOdv:true}:{}),...($("kLbl").value==="prep"?{lblTip:"prep",lblNaziv:$("kLblN").value.trim(),lblTel:$("kLblT").value.trim()}:{}),...(kcur.cene&&Object.keys(kcur.cene).length?{cene:kcur.cene}:kcur.cenaOd?{cenaOd:kcur.cenaOd}:{})},id=kcur._new?custId(name):kcur.id;
   if(kcur._new&&customers.some(c=>c.id===id)){S.textContent="Kupac sa tim imenom već postoji.";return}
   try{
     if(!kcur._new&&nrm(kcur.name)!==nrm(name)&&custDocs(kcur.name).o.length+custDocs(kcur.name).p.length+custDocs(kcur.name).t.length){
@@ -3588,7 +3592,7 @@ function lblRowTxt(it){const u=rowUnit(it),k=num(it.kom);let len="";
   const un=u==="komad"?"kom":u;const q=(u==="komad"||u==="set")||!len?(Number.isInteger(k)?String(k):fmt(k))+" "+un:(Number.isInteger(k)?String(k):fmt(k))+" kom";
   return len?[len,"× "+q]:["",q]}
 /* Vraća listu nalepnica {html} za dati nalog (jedna po grupi sa stavkama). */
-function lblBuild(o){
+function lblBuild(o,opt){opt=opt||{};
   const f=firma(),segs=(o.segments||[]).filter(sg=>(sg.tip||"trapez")==="trapez").map(sg=>({sg,its:(sg.items||[]).filter(it=>it.duzina||it.kom||it.sirina).map(it=>({...it,tip:sg.tip||it.tip||"trapez"}))})).filter(x=>x.its.length);
   const n=segs.length;
   return segs.map(({sg,its},i)=>{
@@ -3596,26 +3600,44 @@ function lblBuild(o){
     const st=segTot({items:its});
     const body=combos.map(c=>`<div class="lp">${esc(c.vrsta)}${c.boja?" - "+esc(c.boja):""}</div>${c.rows.map(r=>`<div class="lr"><span>${esc(r[0])}</span><span>${esc(r[1])}</span></div>`).join("")}`).join("");
     const tot=st.m?fmt(st.m)+" m²":(st.k?(Number.isInteger(st.k)?st.k:fmt(st.k))+" kom":"–");
-    return `<div class="lbl"><div class="lh"><b>${esc(f.brand)}</b>${f.tel?`<span>${esc(f.tel)}</span>`:""}<span>Nalog ${esc(o.no)}/${esc(o.year)}${n>1?` · ${i+1}/${n}`:""} · ${esc(fmtDate(o.date))}</span></div>
-<div class="lk">${esc(o.customer||"")}</div>${body}
+    return `<div class="lbl"><div class="lh"><b>${esc(opt.prep?opt.naziv||"":f.brand)}</b>${(opt.prep?opt.tel:f.tel)?`<span>${esc(opt.prep?opt.tel:f.tel)}</span>`:""}<span>Nalog ${esc(o.no)}/${esc(o.year)}${n>1?` · ${i+1}/${n}`:""} · ${esc(fmtDate(o.date))}</span></div>
+${opt.prep?"":`<div class="lk">${esc(o.customer||"")}</div>`}${body}
 <div class="lt"><span>UKUPNO</span><b>${esc(tot)}</b></div></div>`}).join("");
 }
 let lblH=0;
+/* Tekst koji ne sme da se lomi (firma, tip lima i boja, dimenzije, ukupno) se skuplja dok ne stane u jedan red. */
+function lblFit(root){
+  const fit=(el,tgt)=>{tgt=tgt||el;el.style.whiteSpace="nowrap";let s=parseFloat(getComputedStyle(tgt).fontSize);while(el.scrollWidth>el.clientWidth+0.5&&s>9){s-=0.5;tgt.style.fontSize=s+"px"}};
+  root.querySelectorAll(".lh b,.lp,.lr").forEach(e=>fit(e));
+  root.querySelectorAll(".lbl").forEach(l=>{const r=[...l.querySelectorAll(".lr")];if(r.length>1){const m=Math.min(...r.map(e=>parseFloat(getComputedStyle(e).fontSize)));r.forEach(e=>{e.style.fontSize=m+"px"})}});
+  root.querySelectorAll(".lt").forEach(e=>fit(e,e.querySelector("b")));
+}
 function lblClose(){document.getElementById("lblRoot")?.remove();document.getElementById("lblStyle")?.remove();document.body.classList.remove("prtL")}
 /* Pregled: nalepnice se prikažu na ekranu u pravoj srazmeri; iz pregleda se štampa ili zatvara. */
+let lblSt=null;
+function lblOpts(o){const c=typeof custBy==="function"?custBy(o.customer):null;return{prep:!!(c&&c.lblTip==="prep"),naziv:(c&&c.lblNaziv)||"",tel:(c&&c.lblTel)||""}}
+/* Crtanje nalepnica u pregledu: meri se visina, a tekst se skuplja da stane u jedan red. */
+function lblDraw(){
+  const root=document.getElementById("lblRoot");if(!root||!lblSt)return;const opt=lblSt.opt;
+  const tmp=document.createElement("div");tmp.style.cssText="position:absolute;left:-9999px;top:0;width:"+LBL_W+"mm";tmp.innerHTML=lblBuild(lblSt.o,opt);root.appendChild(tmp);
+  lblFit(tmp);const h2=tmp.innerHTML,labels=[...tmp.querySelectorAll(".lbl")];
+  lblH=Math.ceil(Math.max(...labels.map(e=>e.getBoundingClientRect().height))*25.4/96)+2;tmp.remove();
+  const bd=root.querySelector(".lpvbody");bd.innerHTML=h2;bd.querySelectorAll(".lbl").forEach(e=>{e.style.height=lblH+"mm"});
+  const n=labels.length,w=opt.prep&&!opt.naziv?` <b style="color:#c0392b">Upiši naziv preprodavca.</b>`:"";
+  root.querySelector("#lblInfo").innerHTML=`${n} ${n===1?"nalepnica":"nalepnice"} · ${LBL_W} × ${lblH} mm · jedna po grupi naloga${w}`;
+}
+/* Pregled: nalepnice se prikažu na ekranu u pravoj srazmeri; iz pregleda se štampa ili zatvara. */
 function lblOpen(o,S){
-  const html=lblBuild(o);if(!html){if(S)S.textContent="Nalepnice se prave samo za grupu „Trapezni lim“, a ovaj nalog je nema (ili nema stavki).";return}
-  lblClose();
-  const root=document.createElement("div");root.id="lblRoot";root.innerHTML=html;
-  root.style.cssText="display:block;position:absolute;left:-9999px;top:0;width:"+LBL_W+"mm";document.body.appendChild(root);
-  const labels=[...root.querySelectorAll(".lbl")];
-  lblH=Math.ceil(Math.max(...labels.map(e=>e.getBoundingClientRect().height))*25.4/96)+2;
-  root.removeAttribute("style");root.className="pv";
-  const n=labels.length;
-  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span>${n} ${n===1?"nalepnica":"nalepnice"} · ${LBL_W} × ${lblH} mm · jedna po grupi naloga</span><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button></div><div class="lpvbody">${html}</div>`;
-  root.querySelectorAll(".lbl").forEach(e=>{e.style.height=lblH+"mm"});
+  if(!lblBuild(o)){if(S)S.textContent="Nalepnice se prave samo za grupu „Trapezni lim“, a ovaj nalog je nema (ili nema stavki).";return}
+  lblClose();lblSt={o,S,opt:lblOpts(o)};const opt=lblSt.opt;
+  const root=document.createElement("div");root.id="lblRoot";root.className="pv";
+  root.innerHTML=`<div class="lpvbar"><b>Pregled nalepnica</b><span id="lblInfo"></span><span style="flex:1"></span><button class="p" data-a="print">Štampaj</button><button data-a="close">Zatvori</button>
+<div class="lpvopt"><label>Izgled <select id="lblTip"><option value="">Naša</option><option value="prep">Za preprodavca</option></select></label><span id="lblPf" class="${opt.prep?"":"hide"}"><input id="lblN" placeholder="Naziv na nalepnici" value="${esc(opt.naziv)}"><input id="lblT" placeholder="Telefon" value="${esc(opt.tel)}" style="width:140px"></span></div></div><div class="lpvbody"></div>`;
+  root.querySelector("#lblTip").value=opt.prep?"prep":"";
   root.addEventListener("click",ev=>{const a=ev.target.dataset&&ev.target.dataset.a;if(a==="close")lblClose();else if(a==="print")lblDoPrint(S)});
-  document.body.appendChild(root);
+  root.addEventListener("change",ev=>{if(ev.target.id==="lblTip"){opt.prep=ev.target.value==="prep";root.querySelector("#lblPf").classList.toggle("hide",!opt.prep);lblDraw();if(opt.prep&&!opt.naziv)root.querySelector("#lblN").focus()}});
+  root.addEventListener("input",ev=>{if(ev.target.id==="lblN"){opt.naziv=ev.target.value.trim();lblDraw()}else if(ev.target.id==="lblT"){opt.tel=ev.target.value.trim();lblDraw()}});
+  document.body.appendChild(root);lblDraw();
 }
 function lblDoPrint(S){
   const root=document.getElementById("lblRoot");if(!root)return;
