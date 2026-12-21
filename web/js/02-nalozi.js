@@ -77,14 +77,21 @@ function cells(it,tip){
   const L=vl("",tip),legacy=!!it.vrsta&&!L.some(x=>x.toLowerCase()===String(it.vrsta).trim().toLowerCase()),all=legacy?[it.vrsta,...L]:L;
   const v=`<td><select data-f="vrsta">${all.length?opts(all,it.vrsta):'<option value="">Nema stavki u cenovniku</option>'}</select>${legacy?'<div style="font-size:11px;color:#c0392b">nije u cenovniku</div>':""}</td>`;
   const d=`<td><input data-f="duzina" inputmode="${mLen(it)?"decimal":"numeric"}" placeholder="${mLen(it)?"m":"mm"}" value="${esc(it.duzina||"")}" style="width:100px"${lenOf(it)?"":" disabled"}></td>`;
-  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...magDebList(),...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
-  const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select>${dsel}</td>`;
+  const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`;
   const k=`<td><input data-f="kom" inputmode="decimal" value="${esc(it.kom)}" style="width:80px"></td>`;
   if(K==="srafovska")return v+`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`+k;
   if(K==="opsiv")return v+d+`<td><input data-f="sirina" inputmode="numeric" value="${esc(it.sirina||"")}" style="width:110px"></td>`+b+k;
   const ju=`<td><select data-f="jm">${opts(K==="oluk"?["metar","komad"]:UNITS,rowUnit(it))}</select></td>`;
   return v+d+ju+b+k;
 }
+/* Debljina lima važi za celu grupu: bira se jednom, ispod redova sa tablama, i upisuje se u sve stavke grupe.
+   Prikazuje se samo u grupi gde bar jedna stavka ima sastavnicu sa debljinom ili već ima izabranu debljinu. */
+const debOn=(it,tip)=>kindOf(tip)==="trapez"&&!!(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip)));
+const debGrp=sg=>sg.items.some(it=>debOn(it,sg.tip));
+function debSel(sg){if(!debGrp(sg))return"";
+  const vals=[...new Set(sg.items.map(it=>{const d=magDeb(it.deb);return d&&Number(d)<=10?d:""}))],mixed=vals.length>1,cv=mixed?"__mix":(vals[0]||"");
+  const list=magDebOpts(vals);
+  return `<div class="gdeb"><label>Debljina lima za ovu grupu</label><select data-gdeb title="Važi za sve table u grupi – utiče na skidanje materijala iz magacina">${mixed?'<option value="__mix" selected disabled>različito po stavkama</option>':""}<option value=""${cv===""?" selected":""}>auto</option>${list.map(d=>`<option value="${d}"${cv===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select></div>`}
 const newSid=()=>"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function updSegBadges(){
   try{if(!cur||cur._new||cur._pro)return;const o=orders.find(x=>oid(x)===oid(cur));
@@ -100,7 +107,7 @@ function renderItems(){
    <div class="sc"><table><thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th class="n">Ukupno</th><th></th></tr></thead><tbody>`+
    sg.items.map((it,i)=>`<tr data-i="${i}"><td style="white-space:nowrap"><span class="dh" data-drag="row" title="Prevuci za promenu redosleda">⠿</span>${i+1}.</td>${cells(it,tip)}<td class="n" data-m2>${qtyTxt(it)}</td><td><button class="d" data-del title="Ukloni stavku">✕</button></td></tr>`).join("")+
    `</tbody><tfoot><tr><td colspan="${(TH[kindOf(tip)]||TH.trapez).length}" class="n"><b>Zbir grupe:</b></td><td data-sk><b>${t.k}</b></td><td class="n" data-sm><b>${t.m?fmt(t.m)+" m²":"–"}</b></td><td></td></tr></tfoot></table></div>
-   <div class="row" style="margin-top:8px"><button data-add>+ Dodaj stavku</button></div></div>`}).join("");
+   <div class="row" style="margin-top:8px;align-items:flex-end;justify-content:space-between"><button data-add>+ Dodaj stavku</button>${debSel(sg)}</div></div>`}).join("");
   renderSheet();applyOrderLock();updSegBadges();
 }
 function renderSheet(){
@@ -173,6 +180,8 @@ $("fSt").addEventListener("input",()=>{if(!cur)return;const v=$("fSt").value;cur
 ["fNo","fYr","fCust","fAddr","fPhone","fPib","fDate","fSt","fNote"].forEach(id=>$(id).addEventListener("input",()=>{syncHead();dirty=true;renderSheet()}));
 $("btnSeg").onclick=()=>{const l=cur.segments[cur.segments.length-1];cur.segments.push({tip:"trapez",items:[blank(l.items[l.items.length-1],"trapez")]});dirty=true;renderItems()};
 $("segs").addEventListener("change",e=>{
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-gdeb")){const sg=cur.segments[+e.target.closest(".seg").dataset.s],v=e.target.value;if(v==="__mix")return;
+    sg.items.forEach(it=>{if(v)it.deb=v;else delete it.deb});dirty=true;renderItems();return}
   const seg=e.target.closest(".seg");if(!seg||e.target.dataset.f!=="duzina")return;const sg=cur.segments[+seg.dataset.s];
   const it=sg.items[+e.target.closest("tr[data-i]").dataset.i];if(!mLen(it)||kindOf(sg.tip)==="oluk")return;const v=num(e.target.value);
   const t=v>0?mTxt(v):"";it.um="m";e.target.value=t;e.target.dispatchEvent(new Event("input",{bubbles:true}));
@@ -224,7 +233,7 @@ $("segs").addEventListener("pointerup",e=>{
 $("segs").addEventListener("pointercancel",dragClear);
 $("segs").addEventListener("click",async e=>{
   const seg=e.target.closest(".seg");if(!seg)return;const si=+seg.dataset.s,sg=cur.segments[si],d=e.target.dataset;
-  if(d.add!==undefined){sg.items.push(blank(sg.items[sg.items.length-1],sg.tip));dirty=true;renderItems()}
+  if(d.add!==undefined){const l=sg.items[sg.items.length-1],nb=blank(l,sg.tip);if(l&&l.deb&&kindOf(sg.tip)==="trapez")nb.deb=l.deb;sg.items.push(nb);dirty=true;renderItems()}
   else if(d.del!==undefined){sg.items.splice(+e.target.closest("tr").dataset.i,1);if(!sg.items.length)sg.items.push(blank(null,sg.tip));dirty=true;renderItems()}
   else if(d.delseg!==undefined&&cur.segments.length>1&&await ask("Ukloniti celu grupu?")){cur.segments.splice(si,1);dirty=true;renderItems()}
 });

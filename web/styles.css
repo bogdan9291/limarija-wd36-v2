@@ -227,3 +227,7 @@ button.lblbtn:hover{background:#000}
 .sxtabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;margin:0 0 -2px;font-weight:600;color:var(--mu);cursor:pointer}
 .sxtabs button:hover{color:var(--tx)}
 .sxtabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
+
+#segs .gdeb{display:flex;align-items:center;gap:10px;margin-left:auto}
+#segs .gdeb label{margin:0;white-space:nowrap;color:var(--mu);font-size:13px;font-weight:600}
+#segs .gdeb select{width:auto;min-width:150px}

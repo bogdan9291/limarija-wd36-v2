@@ -74,7 +74,7 @@ function renderSetX(){
   ${S("Prikaz")}
   ${sxTog("sxVred","Prikaži vrednosti (cene) u tabu Stanje odmah pri otvaranju","Isključeno: vrednosti se vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
   ${S("Debljine lima")}
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Debljine koje se nude u prijemnicama, popisima, sastavnicama i nalozima. Debljine koje su već upotrebljene u dokumentima ostaju u izboru i kad ih ovde izbrišeš.</div>
+  <div style="color:var(--mu);font-size:13px;line-height:1.5">Samo ove debljine se nude u izboru u celoj aplikaciji (prijemnice, popisi, sastavnice, nalozi, magacin). Ako izbrišeš debljinu koja je već upotrebljena u nekom dokumentu, u tom dokumentu ostaje prikazana dok je ne promeniš.</div>
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><div style="flex:1;min-width:260px"><label>Ponuđene debljine (mm), razdvojene tačka-zarezom ili razmakom, npr. 0,4; 0,45; 0,5</label><input id="sxDebs" value="${esc((Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).map(d=>d.replace(".",",")).join("; "))}"></div>
    <div><label>Podrazumevana debljina</label><select id="sxDebDef">${dl.map(d=>`<option value="${d}" ${d===(debNorm(SET.mgDebDef)||"0.5")?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div></div>
   <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema svoju debljinu, važi podrazumevana):</div>

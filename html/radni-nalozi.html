@@ -235,6 +235,10 @@ button.lblbtn:hover{background:#000}
 .sxtabs button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 14px;margin:0 0 -2px;font-weight:600;color:var(--mu);cursor:pointer}
 .sxtabs button:hover{color:var(--tx)}
 .sxtabs button.on{color:var(--tx);border-bottom-color:var(--ac)}
+
+#segs .gdeb{display:flex;align-items:center;gap:10px;margin-left:auto}
+#segs .gdeb label{margin:0;white-space:nowrap;color:var(--mu);font-size:13px;font-weight:600}
+#segs .gdeb select{width:auto;min-width:150px}
 </style>
 </head>
 <body>
@@ -738,14 +742,21 @@ function cells(it,tip){
   const L=vl("",tip),legacy=!!it.vrsta&&!L.some(x=>x.toLowerCase()===String(it.vrsta).trim().toLowerCase()),all=legacy?[it.vrsta,...L]:L;
   const v=`<td><select data-f="vrsta">${all.length?opts(all,it.vrsta):'<option value="">Nema stavki u cenovniku</option>'}</select>${legacy?'<div style="font-size:11px;color:#c0392b">nije u cenovniku</div>':""}</td>`;
   const d=`<td><input data-f="duzina" inputmode="${mLen(it)?"decimal":"numeric"}" placeholder="${mLen(it)?"m":"mm"}" value="${esc(it.duzina||"")}" style="width:100px"${lenOf(it)?"":" disabled"}></td>`;
-  const dsel=(K==="trapez"&&(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip))))?`<select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina" style="display:block;width:100%;margin-top:6px;font-size:12px"><option value="">debljina: auto</option>${[...new Set([...magDebList(),...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select>`:"";
-  const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select>${dsel}</td>`;
+  const b=`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`;
   const k=`<td><input data-f="kom" inputmode="decimal" value="${esc(it.kom)}" style="width:80px"></td>`;
   if(K==="srafovska")return v+`<td><select data-f="boja">${bopts(["",...BOJE],it.boja||"")}</select></td>`+k;
   if(K==="opsiv")return v+d+`<td><input data-f="sirina" inputmode="numeric" value="${esc(it.sirina||"")}" style="width:110px"></td>`+b+k;
   const ju=`<td><select data-f="jm">${opts(K==="oluk"?["metar","komad"]:UNITS,rowUnit(it))}</select></td>`;
   return v+d+ju+b+k;
 }
+/* Debljina lima važi za celu grupu: bira se jednom, ispod redova sa tablama, i upisuje se u sve stavke grupe.
+   Prikazuje se samo u grupi gde bar jedna stavka ima sastavnicu sa debljinom ili već ima izabranu debljinu. */
+const debOn=(it,tip)=>kindOf(tip)==="trapez"&&!!(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip)));
+const debGrp=sg=>sg.items.some(it=>debOn(it,sg.tip));
+function debSel(sg){if(!debGrp(sg))return"";
+  const vals=[...new Set(sg.items.map(it=>{const d=magDeb(it.deb);return d&&Number(d)<=10?d:""}))],mixed=vals.length>1,cv=mixed?"__mix":(vals[0]||"");
+  const list=magDebOpts(vals);
+  return `<div class="gdeb"><label>Debljina lima za ovu grupu</label><select data-gdeb title="Važi za sve table u grupi – utiče na skidanje materijala iz magacina">${mixed?'<option value="__mix" selected disabled>različito po stavkama</option>':""}<option value=""${cv===""?" selected":""}>auto</option>${list.map(d=>`<option value="${d}"${cv===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select></div>`}
 const newSid=()=>"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function updSegBadges(){
   try{if(!cur||cur._new||cur._pro)return;const o=orders.find(x=>oid(x)===oid(cur));
@@ -761,7 +772,7 @@ function renderItems(){
    <div class="sc"><table><thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th class="n">Ukupno</th><th></th></tr></thead><tbody>`+
    sg.items.map((it,i)=>`<tr data-i="${i}"><td style="white-space:nowrap"><span class="dh" data-drag="row" title="Prevuci za promenu redosleda">⠿</span>${i+1}.</td>${cells(it,tip)}<td class="n" data-m2>${qtyTxt(it)}</td><td><button class="d" data-del title="Ukloni stavku">✕</button></td></tr>`).join("")+
    `</tbody><tfoot><tr><td colspan="${(TH[kindOf(tip)]||TH.trapez).length}" class="n"><b>Zbir grupe:</b></td><td data-sk><b>${t.k}</b></td><td class="n" data-sm><b>${t.m?fmt(t.m)+" m²":"–"}</b></td><td></td></tr></tfoot></table></div>
-   <div class="row" style="margin-top:8px"><button data-add>+ Dodaj stavku</button></div></div>`}).join("");
+   <div class="row" style="margin-top:8px;align-items:flex-end;justify-content:space-between"><button data-add>+ Dodaj stavku</button>${debSel(sg)}</div></div>`}).join("");
   renderSheet();applyOrderLock();updSegBadges();
 }
 function renderSheet(){
@@ -834,6 +845,8 @@ $("fSt").addEventListener("input",()=>{if(!cur)return;const v=$("fSt").value;cur
 ["fNo","fYr","fCust","fAddr","fPhone","fPib","fDate","fSt","fNote"].forEach(id=>$(id).addEventListener("input",()=>{syncHead();dirty=true;renderSheet()}));
 $("btnSeg").onclick=()=>{const l=cur.segments[cur.segments.length-1];cur.segments.push({tip:"trapez",items:[blank(l.items[l.items.length-1],"trapez")]});dirty=true;renderItems()};
 $("segs").addEventListener("change",e=>{
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-gdeb")){const sg=cur.segments[+e.target.closest(".seg").dataset.s],v=e.target.value;if(v==="__mix")return;
+    sg.items.forEach(it=>{if(v)it.deb=v;else delete it.deb});dirty=true;renderItems();return}
   const seg=e.target.closest(".seg");if(!seg||e.target.dataset.f!=="duzina")return;const sg=cur.segments[+seg.dataset.s];
   const it=sg.items[+e.target.closest("tr[data-i]").dataset.i];if(!mLen(it)||kindOf(sg.tip)==="oluk")return;const v=num(e.target.value);
   const t=v>0?mTxt(v):"";it.um="m";e.target.value=t;e.target.dispatchEvent(new Event("input",{bubbles:true}));
@@ -885,7 +898,7 @@ $("segs").addEventListener("pointerup",e=>{
 $("segs").addEventListener("pointercancel",dragClear);
 $("segs").addEventListener("click",async e=>{
   const seg=e.target.closest(".seg");if(!seg)return;const si=+seg.dataset.s,sg=cur.segments[si],d=e.target.dataset;
-  if(d.add!==undefined){sg.items.push(blank(sg.items[sg.items.length-1],sg.tip));dirty=true;renderItems()}
+  if(d.add!==undefined){const l=sg.items[sg.items.length-1],nb=blank(l,sg.tip);if(l&&l.deb&&kindOf(sg.tip)==="trapez")nb.deb=l.deb;sg.items.push(nb);dirty=true;renderItems()}
   else if(d.del!==undefined){sg.items.splice(+e.target.closest("tr").dataset.i,1);if(!sg.items.length)sg.items.push(blank(null,sg.tip));dirty=true;renderItems()}
   else if(d.delseg!==undefined&&cur.segments.length>1&&await ask("Ukloniti celu grupu?")){cur.segments.splice(si,1);dirty=true;renderItems()}
 });
@@ -2332,13 +2345,14 @@ const debTxt=d=>d?String(d).replace(".",","):"";
 const MAG_DEBS_DEF=["0.4","0.45","0.5","0.55","0.6","0.7"],MAG_DEF_BOJA={"drvo dekor":"0.4"};
 const debNorm=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)&&n>0?String(Math.round(n*1000)/1000):""};
 function magDebBase(){return (Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).slice().sort((a,b)=>a-b)}
-function magDebList(){const base=magDebBase();const used=new Set(base);
-  try{for(const k of magKret)if(k&&k.deb){const d=debNorm(k.deb);if(d&&Number(d)<=10)used.add(d)}for(const a of magArt)if(a&&a.deb){const d=debNorm(a.deb);if(d)used.add(d)}}catch(e){}
-  return [...used].sort((a,b)=>a-b)}
+/* Debljine koje se nude u izboru su ISKLJUČIVO one iz Podešavanja → Magacin → Debljine lima. */
+function magDebList(){return magDebBase()}
 function magDefDeb(b){const m=SET.mgDebBoja||MAG_DEF_BOJA,t=String(b||"").trim().toLowerCase();if(t){for(const k of Object.keys(m))if(k.toLowerCase()===t&&debNorm(m[k]))return debNorm(m[k])}return debNorm(SET.mgDebDef)||"0.5"}
 const magVar=a=>({naz:"Debljina",jed:"mm",opts:magDebList()}); // gramaža filca se ne vodi (uvek 95 g/m²)
 const magVTxt=(a,d)=>d?debTxt(d)+" "+magVar(a).jed:"";
-const magDebOpts=(extra,art)=>{const a=[...magVar(art).opts];(extra||[]).forEach(x=>{x=magDeb(x);if(x&&!a.includes(x))a.push(x)});return a.sort((x,y)=>x-y)};
+/* Lista za izbor = debljine iz podešavanja; samo već izabrana vrednost (ako je ispravna debljina do 10 mm) ostaje prikazana da se ne izgubi. */
+const magDebOpts=(extra,art)=>{const a=[...magVar(art).opts];(extra||[]).forEach(x=>{x=magDeb(x);if(x&&Number(x)<=10&&!a.includes(x))a.push(x)});return a.sort((x,y)=>x-y)};
+const magDebSelHtml=(cur,dis,sty)=>{const v=magDeb(cur);return `<select data-f="deb" style="${sty||"width:84px;padding-left:4px;padding-right:4px"}"${dis?" disabled":""}><option value="">—</option>${magDebOpts([v]).map(d=>`<option value="${d}"${v===d?" selected":""}>${debTxt(d)}</option>`).join("")}</select>`};
 const magBoje=(extra)=>{const a=[...BOJE];(extra||[]).forEach(b=>{if(b&&!a.includes(b))a.push(b)});return a};
 
 function magCalc(src){
@@ -2398,7 +2412,7 @@ function renderMag(){
 function fillMpBoja(){
   const a0=mpArtObj(),ed=$("mpDeb"),dv=ed.value;$("mpNewBojW").classList.toggle("hide",!(a0&&a0.virtual));
   if(!a0||!a0.poDeb){$("mpDebL").textContent="Debljina";ed.innerHTML=`<option value="">—</option>`;ed.disabled=true}
-  else{ed.disabled=false;const have=Object.values(magBy).filter(s=>s.a.id===a0.id&&s.deb).map(s=>s.deb);$("mpDebL").textContent=magVar(a0).naz;ed.innerHTML=`<option value="">— ${magVar(a0).naz.toLowerCase()} —</option>`+magDebOpts(have,a0).map(d=>`<option value="${d}">${debTxt(d)} ${magVar(a0).jed}</option>`).join("");if(dv)ed.value=dv}
+  else{ed.disabled=false;const have=Object.values(magBy).filter(s=>s.a.id===a0.id&&s.deb).map(s=>s.deb);$("mpDebL").textContent=magVar(a0).naz;ed.innerHTML=`<option value="">— ${magVar(a0).naz.toLowerCase()} —</option>`+magDebOpts([dv],a0).map(d=>`<option value="${d}">${debTxt(d)} ${magVar(a0).jed}</option>`).join("");if(dv)ed.value=dv}
   const a=a0,e=$("mpBoja"),v=e.value;
   if(!a||!a.poBoji){e.innerHTML=`<option value="">—</option>`;e.disabled=true;return}
   e.disabled=false;const have=Object.values(magBy).filter(s=>s.a.id===a.id&&s.boja).map(s=>s.boja);
@@ -2694,7 +2708,7 @@ function prLine(l,i){
   const a=magArt.find(x=>x.id===l.art),amt=prAmt(l);
   return `<tr data-i="${i}"><td><select data-f="art"><option value=""></option>${magGroupsAll().map(g=>{const L=magSorted().filter(x=>x.grupa===g.k&&(magTracked(x)||x.id===l.art));return L.length?`<optgroup label="${esc(g.t)}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===l.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</optgroup>`:""}).join("")}</select></td>
   <td><select data-f="boja"${a&&a.poBoji?"":" disabled"}>${a&&a.poBoji?`<option value="">— boja —</option>`+magBoje([l.boja]).map(b=>`<option${b===l.boja?" selected":""}>${esc(b)}</option>`).join(""):`<option value="">—</option>`}</select></td>
-  <td style="white-space:nowrap"><input data-f="deb" inputmode="decimal" value="${esc(debTxt(l.deb))}" style="width:64px;padding-left:4px;padding-right:4px;text-align:center"${a&&a.poDeb?"":" disabled"}> <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
+  <td style="white-space:nowrap">${magDebSelHtml(l.deb,!(a&&a.poDeb))} <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
   <td>${a?esc(a.jm):""}</td>
   <td><input data-f="kol" inputmode="decimal" value="${esc(l.kol??"")}" style="width:100px"></td>
   <td><input data-f="cena" inputmode="decimal" value="${esc(l.cena??"")}" style="width:110px"></td>
@@ -3137,7 +3151,7 @@ function qLine(l,i){
   const a=magArt.find(x=>x.id===l.art),ok=qLineOK(l),pre=ok?qPre(l,qcur.datum||today(),qTs(),qcur.id):null,has=String(l.kol??"").trim()!=="",raz=ok&&has?r3(magNum(l.kol)-pre):null;
   return `<tr data-i="${i}"><td><select data-f="art"><option value=""></option>${magGroupsAll().map(g=>{const L=magSorted().filter(x=>x.grupa===g.k&&(magTracked(x)||x.id===l.art));return L.length?`<optgroup label="${esc(g.t)}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===l.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</optgroup>`:""}).join("")}</select></td>
   <td><select data-f="boja"${a&&a.poBoji?"":" disabled"}>${a&&a.poBoji?`<option value="">— boja —</option>`+magBoje([l.boja]).map(b=>`<option${b===l.boja?" selected":""}>${esc(b)}</option>`).join(""):`<option value="">—</option>`}</select></td>
-  <td style="white-space:nowrap"><input data-f="deb" inputmode="decimal" value="${esc(debTxt(l.deb))}" style="width:64px;padding-left:4px;padding-right:4px;text-align:center"${a&&a.poDeb?"":" disabled"}> <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
+  <td style="white-space:nowrap">${magDebSelHtml(l.deb,!(a&&a.poDeb))} <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
   <td>${a?esc(a.jm):""}</td><td class="n" data-pre>${ok?magQty(pre):""}</td>
   <td><input data-f="kol" inputmode="decimal" value="${esc(l.kol??"")}" style="width:100px"></td>
   <td class="n" data-raz>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td><td><button data-del="${i}" title="Ukloni stavku">✕</button></td></tr>`;
@@ -3568,7 +3582,7 @@ function renderSetX(){
   ${S("Prikaz")}
   ${sxTog("sxVred","Prikaži vrednosti (cene) u tabu Stanje odmah pri otvaranju","Isključeno: vrednosti se vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
   ${S("Debljine lima")}
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Debljine koje se nude u prijemnicama, popisima, sastavnicama i nalozima. Debljine koje su već upotrebljene u dokumentima ostaju u izboru i kad ih ovde izbrišeš.</div>
+  <div style="color:var(--mu);font-size:13px;line-height:1.5">Samo ove debljine se nude u izboru u celoj aplikaciji (prijemnice, popisi, sastavnice, nalozi, magacin). Ako izbrišeš debljinu koja je već upotrebljena u nekom dokumentu, u tom dokumentu ostaje prikazana dok je ne promeniš.</div>
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><div style="flex:1;min-width:260px"><label>Ponuđene debljine (mm), razdvojene tačka-zarezom ili razmakom, npr. 0,4; 0,45; 0,5</label><input id="sxDebs" value="${esc((Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).map(d=>d.replace(".",",")).join("; "))}"></div>
    <div><label>Podrazumevana debljina</label><select id="sxDebDef">${dl.map(d=>`<option value="${d}" ${d===(debNorm(SET.mgDebDef)||"0.5")?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div></div>
   <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema svoju debljinu, važi podrazumevana):</div>
