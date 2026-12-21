@@ -192,3 +192,4 @@ button.klik{animation:klikBtn .38s ease-out}
 #sxToast.err{background:#c0392b}#sxToast.on{opacity:1;transform:translate(-50%,0)}
 .sxchk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.sxchk input{width:auto}
 .sxprev{margin-top:8px;max-width:640px}
+.sxno{color:#c0392b;font-size:12px;font-style:normal}

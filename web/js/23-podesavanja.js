@@ -25,11 +25,11 @@ function renderSetX(){
 
   ${G("Zaglavlje i podnožje dokumenata","Izaberi koja polja iz podataka firme se štampaju. Naziv i logo su uvek u zaglavlju. Izmene se čuvaju odmah, a ispod je pregled.")}
   ${S("Zaglavlje")}
-  <div class="row" style="flex-wrap:wrap;gap:6px 18px;margin-top:6px">${HS_L.map(([k,l])=>`<label class="sxchk"><input type="checkbox" data-hs="${k}" ${hsOn(f,k)?"checked":""}> ${l}</label>`).join("")}</div>
+  <div class="row" style="flex-wrap:wrap;gap:6px 18px;margin-top:6px">${HS_L.map(([k,l])=>`<label class="sxchk"><input type="checkbox" data-hs="${k}" ${hsOn(f,k)?"checked":""}> ${l}${f[k]?"":` <i class="sxno">nije upisano u podacima firme</i>`}</label>`).join("")}</div>
   <div class="sxprev" id="sxPrevH"></div>
   ${S("Podnožje")}
   ${sxTog("sxFoot","Prikaži podnožje na dokumentima","Isključeno: na dnu dokumenata nema linije sa podacima firme.",!f.noFoot)}
-  <div class="row" style="flex-wrap:wrap;gap:6px 18px;margin-top:6px">${FS_L.map(([k,l])=>`<label class="sxchk"><input type="checkbox" data-fs="${k}" ${fsOn(f,k)?"checked":""}> ${l}</label>`).join("")}</div>
+  <div class="row" style="flex-wrap:wrap;gap:6px 18px;margin-top:6px">${FS_L.map(([k,l])=>`<label class="sxchk"><input type="checkbox" data-fs="${k}" ${fsOn(f,k)?"checked":""}> ${l}${f[k]?"":` <i class="sxno">nije upisano u podacima firme</i>`}</label>`).join("")}</div>
   <div style="margin-top:10px"><label>Dodatni red u podnožju (neobavezno)</label><input id="sxFtX" style="width:100%" placeholder="npr. Hvala na poverenju · www.primer.rs" value="${esc(f.ftExtra||"")}"></div>
   <div class="row sxsave"><button class="p" id="sxFtXSave">Sačuvaj dodatni red</button><span class="msg sxst" id="sxHfSt"></span></div>
   <div class="sxprev" id="sxPrevF"></div>
