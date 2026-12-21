@@ -84,11 +84,14 @@ function cells(it,tip){
   const ju=`<td><select data-f="jm">${opts(K==="oluk"?["metar","komad"]:UNITS,rowUnit(it))}</select></td>`;
   return v+d+ju+b+k;
 }
-/* Debljina lima je zasebna kolona sa strane (ne u redu gde se kucaju table); prikazuje se samo u grupi gde bar jedna stavka ima sastavnicu sa debljinom ili već ima izabranu debljinu. */
+/* Debljina lima važi za celu grupu: bira se jednom, ispod redova sa tablama, i upisuje se u sve stavke grupe.
+   Prikazuje se samo u grupi gde bar jedna stavka ima sastavnicu sa debljinom ili već ima izabranu debljinu. */
 const debOn=(it,tip)=>kindOf(tip)==="trapez"&&!!(it.deb||(typeof bomHasDeb==="function"&&bomHasDeb(it.vrsta,tip)));
 const debGrp=sg=>sg.items.some(it=>debOn(it,sg.tip));
-function debCell(it,tip){if(!debOn(it,tip))return'<td class="debc"></td>';
-  return `<td class="debc"><select data-f="deb" title="Debljina lima za ovu stavku – utiče na skidanje materijala iz magacina"><option value="">auto</option>${[...new Set([...magDebList(),...(it.deb?[magDeb(it.deb)]:[])])].sort((x,y)=>x-y).map(d=>`<option value="${d}"${magDeb(it.deb)===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select></td>`}
+function debSel(sg){if(!debGrp(sg))return"";
+  const vals=[...new Set(sg.items.map(it=>magDeb(it.deb)))],mixed=vals.length>1,cv=mixed?"__mix":(vals[0]||"");
+  const list=[...new Set([...magDebList(),...vals.filter(Boolean)])].sort((x,y)=>x-y);
+  return `<div class="gdeb"><label>Debljina lima za ovu grupu</label><select data-gdeb title="Važi za sve table u grupi – utiče na skidanje materijala iz magacina">${mixed?'<option value="__mix" selected disabled>različito po stavkama</option>':""}<option value=""${cv===""?" selected":""}>auto</option>${list.map(d=>`<option value="${d}"${cv===d?" selected":""}>${debTxt(d)} mm</option>`).join("")}</select></div>`}
 const newSid=()=>"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 function updSegBadges(){
   try{if(!cur||cur._new||cur._pro)return;const o=orders.find(x=>oid(x)===oid(cur));
@@ -101,10 +104,10 @@ function renderItems(){
   cur.segments.forEach(sg=>{sg.tip=sg.tip||"trapez";sg.items.forEach(i=>{i.tip=sg.tip;if(!i.vrsta){const L=vl("",sg.tip);if(L.length)i.vrsta=L[0]}if(i.boja===undefined&&kindOf(sg.tip)!=="srafovska")i.boja=defBoja();if(mLen(i)&&kindOf(sg.tip)!=="oluk"&&i.um!=="m"){const d=num(i.duzina);if(d>=50)i.duzina=mTxt(d/1000);i.um="m"}})});
   $("segs").innerHTML=cur.segments.map((sg,si)=>{const t=segTot(sg),tip=sg.tip;return `<div class="seg" data-s="${si}">
    <div class="row" style="margin-bottom:6px;align-items:flex-end"><span class="dh" data-drag="seg" title="Prevuci grupu za promenu redosleda" style="font-size:22px;padding-bottom:8px">⠿</span><div style="flex:1;min-width:160px"><label>Vrsta grupe</label><select data-st="1" style="font-weight:600">${Object.keys(TIPOVI).map(k=>`<option value="${k}"${k===tip?" selected":""}>${TIPOVI[k]}</option>`).join("")}</select></div><div class="gstw" style="width:150px"><label>Status grupe</label><select data-gst><option value="u_radu"${sg.status!=="zavrsen"?" selected":""}>U radu</option><option value="zavrsen"${sg.status==="zavrsen"?" selected":""}>Završena</option></select></div><span class="tag segbadge" data-sb="${sg.sid}"></span><button class="d" data-delseg${cur.segments.length<2?" disabled":""}>Ukloni grupu</button></div>
-   <div class="sc"><table><thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th class="n">Ukupno</th>${debGrp(sg)?'<th class="debc">Debljina</th>':""}<th></th></tr></thead><tbody>`+
-   sg.items.map((it,i)=>`<tr data-i="${i}"><td style="white-space:nowrap"><span class="dh" data-drag="row" title="Prevuci za promenu redosleda">⠿</span>${i+1}.</td>${cells(it,tip)}<td class="n" data-m2>${qtyTxt(it)}</td>${debGrp(sg)?debCell(it,tip):""}<td><button class="d" data-del title="Ukloni stavku">✕</button></td></tr>`).join("")+
-   `</tbody><tfoot><tr><td colspan="${(TH[kindOf(tip)]||TH.trapez).length}" class="n"><b>Zbir grupe:</b></td><td data-sk><b>${t.k}</b></td><td class="n" data-sm><b>${t.m?fmt(t.m)+" m²":"–"}</b></td>${debGrp(sg)?"<td></td>":""}<td></td></tr></tfoot></table></div>
-   <div class="row" style="margin-top:8px"><button data-add>+ Dodaj stavku</button></div></div>`}).join("");
+   <div class="sc"><table><thead><tr><th>#</th>${thOf(sg).map(h=>`<th>${h}</th>`).join("")}<th class="n">Ukupno</th><th></th></tr></thead><tbody>`+
+   sg.items.map((it,i)=>`<tr data-i="${i}"><td style="white-space:nowrap"><span class="dh" data-drag="row" title="Prevuci za promenu redosleda">⠿</span>${i+1}.</td>${cells(it,tip)}<td class="n" data-m2>${qtyTxt(it)}</td><td><button class="d" data-del title="Ukloni stavku">✕</button></td></tr>`).join("")+
+   `</tbody><tfoot><tr><td colspan="${(TH[kindOf(tip)]||TH.trapez).length}" class="n"><b>Zbir grupe:</b></td><td data-sk><b>${t.k}</b></td><td class="n" data-sm><b>${t.m?fmt(t.m)+" m²":"–"}</b></td><td></td></tr></tfoot></table></div>
+   <div class="row" style="margin-top:8px;align-items:flex-end;justify-content:space-between"><button data-add>+ Dodaj stavku</button>${debSel(sg)}</div></div>`}).join("");
   renderSheet();applyOrderLock();updSegBadges();
 }
 function renderSheet(){
@@ -177,6 +180,8 @@ $("fSt").addEventListener("input",()=>{if(!cur)return;const v=$("fSt").value;cur
 ["fNo","fYr","fCust","fAddr","fPhone","fPib","fDate","fSt","fNote"].forEach(id=>$(id).addEventListener("input",()=>{syncHead();dirty=true;renderSheet()}));
 $("btnSeg").onclick=()=>{const l=cur.segments[cur.segments.length-1];cur.segments.push({tip:"trapez",items:[blank(l.items[l.items.length-1],"trapez")]});dirty=true;renderItems()};
 $("segs").addEventListener("change",e=>{
+  if(e.target.hasAttribute&&e.target.hasAttribute("data-gdeb")){const sg=cur.segments[+e.target.closest(".seg").dataset.s],v=e.target.value;if(v==="__mix")return;
+    sg.items.forEach(it=>{if(v)it.deb=v;else delete it.deb});dirty=true;renderItems();return}
   const seg=e.target.closest(".seg");if(!seg||e.target.dataset.f!=="duzina")return;const sg=cur.segments[+seg.dataset.s];
   const it=sg.items[+e.target.closest("tr[data-i]").dataset.i];if(!mLen(it)||kindOf(sg.tip)==="oluk")return;const v=num(e.target.value);
   const t=v>0?mTxt(v):"";it.um="m";e.target.value=t;e.target.dispatchEvent(new Event("input",{bubbles:true}));
@@ -228,7 +233,7 @@ $("segs").addEventListener("pointerup",e=>{
 $("segs").addEventListener("pointercancel",dragClear);
 $("segs").addEventListener("click",async e=>{
   const seg=e.target.closest(".seg");if(!seg)return;const si=+seg.dataset.s,sg=cur.segments[si],d=e.target.dataset;
-  if(d.add!==undefined){sg.items.push(blank(sg.items[sg.items.length-1],sg.tip));dirty=true;renderItems()}
+  if(d.add!==undefined){const l=sg.items[sg.items.length-1],nb=blank(l,sg.tip);if(l&&l.deb&&kindOf(sg.tip)==="trapez")nb.deb=l.deb;sg.items.push(nb);dirty=true;renderItems()}
   else if(d.del!==undefined){sg.items.splice(+e.target.closest("tr").dataset.i,1);if(!sg.items.length)sg.items.push(blank(null,sg.tip));dirty=true;renderItems()}
   else if(d.delseg!==undefined&&cur.segments.length>1&&await ask("Ukloniti celu grupu?")){cur.segments.splice(si,1);dirty=true;renderItems()}
 });
