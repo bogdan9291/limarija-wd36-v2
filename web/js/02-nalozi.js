@@ -131,7 +131,7 @@ function openForm(o,isNew){
   cur=JSON.parse(JSON.stringify(o));cur._new=isNew;dirty=false;
   if(!cur.segments)cur.segments=[{tip:"trapez",items:cur.items||[blank(null,"trapez")]}];cur.segments.forEach((sg,i)=>{sg.tip=sg.tip||"trapez";if(!sg.sid&&!isNew)sg.sid="s"+i});delete cur.items;
   $("fNo").value=cur.no;$("fYr").value=cur.year;$("fCust").value=cur.customer;$("fAddr").value=cur.addr||"";$("fPhone").value=cur.phone||"";$("fPib").value=cur.pib||"";$("fDate").value=cur.date;$("fSt").value=cur.status;$("fNote").value=cur.note||"";
-  $("btnDel").classList.toggle("hide",isNew);$("btnCopy").classList.toggle("hide",isNew);$("status").textContent="";{const w=$("stockWarn");if(w){w.innerHTML="";w.classList.add("hide")}}
+  $("status").textContent="";{const w=$("stockWarn");if(w){w.innerHTML="";w.classList.add("hide")}}
   $("list").classList.add("hide");$("view").classList.remove("hide");$("btnNew").classList.add("hide");
   renderItems();applyOrderLock();window.scrollTo(0,0);
 }
@@ -251,7 +251,7 @@ async function save(){
   const now=new Date().toISOString();
   const doc={no:cur.no,year:cur.year,customer:cur.customer.trim(),addr:(cur.addr||"").trim(),phone:(cur.phone||"").trim(),pib:(cur.pib||"").trim(),date:cur.date,status:cur.status,note:cur.note||"",segments,items:flat,
     totalKom:cntK(flat),totalM2:sumM(flat),updatedAt:now,createdAt:cur._new?now:((orders.find(o=>oid(o)===id)||{}).createdAt||now)};
-  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm,...(i.deb?{deb:i.deb}:{})}))}));renderItems();$("btnDel").classList.remove("hide");$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
+  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm,...(i.deb?{deb:i.deb}:{})}))}));renderItems();$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";if(!(dropped>0))saveToast();lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
   catch(e){$("status").textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata");return false}
 }
 

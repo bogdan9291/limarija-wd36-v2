@@ -10,7 +10,7 @@ function lockNums(o){const id=oid(o);return otpr.filter(x=>otpOrderIds(x).has(id
 function applyOrderLock(){
   const lk=!!cur&&!cur._new&&!cur._pro&&isOrderLocked(cur),rl=ROLE==="radnik",ro=ROLE==="pregled";
   document.querySelectorAll("#view > .card input,#view > .card select,#view > .card textarea,#view > .card button").forEach(el=>{el.disabled=ro||(rl?!(el.id==="fSt"||el.dataset.gst!==undefined):(lk&&el.id!=="fSt"&&el.dataset.gst===undefined))});
-  $("btnDel").disabled=lk||rl||ro;$("btnSave").disabled=ro;
+  $("btnSave").disabled=ro;
   const m=$("lockMsg");m.classList.toggle("hide",!(lk||rl||ro));if(rl)m.textContent="Radnik: možeš da menjaš samo status.";else if(ro)m.textContent="Samo pregled – izmene nisu dozvoljene.";else if(lk)m.textContent="🔒 Nalog je zaključan jer je izdata otpremnica "+lockNums(cur)+". Menjati možeš samo status. Podešavanje možeš da promeniš u tabu Podešavanja.";
 }
 function applyProLock(){

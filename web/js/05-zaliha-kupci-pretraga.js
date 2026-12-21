@@ -12,7 +12,7 @@ function copyPro(src){
   {const so=orders.find(x=>oid(x)===c.orderId),sg=(c.segments&&c.segments.length)?c.segments:(so&&so.segments)||null;if(sg){d.segments=editSegs(sg).map(g=>({...g,items:g.items.map(i=>({...i,m2:Math.round(rowM2(i)*100)/100,jm:rowUnit(i)}))}));d.samostalan=true}}
   openPro(d);pdirty=true;$("pstatus").textContent="Kopija predračuna "+(src.no?src.no+"/"+src.year:"")+" – nije povezana sa radnim nalogom. Proveri i sačuvaj.";
 }
-$("btnCopy").onclick=()=>{syncHead();copyOrder(cur)};
+
 $("pCopy").onclick=()=>copyPro(pcur);
 /* ---------- zaliha ---------- */
 let zaliha=[];

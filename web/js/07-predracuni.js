@@ -86,7 +86,7 @@ async function savePro(){
   const doc={no:pcur.no,year:pcur.year,orderId:pcur.orderId||"",orderNo:pcur.orderNo||"",customer:pcur.customer.trim(),addr:(pcur.addr||"").trim(),phone:(pcur.phone||"").trim(),pib:(pcur.pib||"").trim(),kupac:kupacOf(pcur),date:pcur.date,note:pcur.note||"",odvojeno:!!pcur.odvojeno,pdv:t.rate,placeno:t.paid,ostalo:t.left,uplate:(pcur.uplate||[]).filter(u=>num(u.iznos)>0).map(u=>({date:u.date||"",iznos:r2(num(u.iznos)),nap:u.nap||""})),
    lines:lines.map(l=>({vrsta:String(l.vrsta).trim(),boja:l.boja||"",duzina:l.duzina,kom:l.kom,m2:num(l.m2),jm:l.jm||"m²",cena:cn(l),iznos:lineAmt(l,t.rate,kupacOf(pcur)),...(l.sid?{sid:l.sid}:{})})),osnovica:t.b,pdvIznos:t.p,ukupno:t.t,createdAt:old?old.createdAt:now,updatedAt:now};
   if(!pcur.orderId&&pcur.segments&&pcur.segments.length){doc.segments=pcur.segments;doc.samostalan=true}
-  try{await db.collection("proformas").doc(pcur.year+"_"+pcur.no).set(doc);custSync(doc);pcur._new=false;pdirty=false;$("pNo").disabled=$("pYr").disabled=true;$("pDel").classList.remove("hide");S.textContent="Sačuvano ✓";return true}
+  try{await db.collection("proformas").doc(pcur.year+"_"+pcur.no).set(doc);custSync(doc);pcur._new=false;pdirty=false;$("pNo").disabled=$("pYr").disabled=true;$("pDel").classList.remove("hide");S.textContent="Sačuvano ✓";saveToast();return true}
   catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata");return false}
 }
 $("pSave").onclick=savePro;
