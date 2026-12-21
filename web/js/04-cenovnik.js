@@ -1,6 +1,6 @@
 /* ---------- cenovnik i predračuni ---------- */
 let lockOn=true,SET={pdv:20,lockAfterDelivery:true};
-async function saveSet(p){SET={...SET,...p};await db.doc("settings/main").set(SET)}
+async function saveSet(p){SET={...SET,...p};try{await db.doc("settings/main").set(SET)}catch(e){try{saveToast("Greška pri čuvanju",1)}catch(x){}throw e}try{saveToast()}catch(x){}}
 function lineOid(x,l){return l.oid||x.orderId||(x.izvorTip==="nalog"?x.izvorId:"")||""}
 function otpOrderIds(x){const s=new Set();(x.lines||[]).forEach(l=>{const i=lineOid(x,l);if(i)s.add(i)});const i=x.orderId||(x.izvorTip==="nalog"?x.izvorId:"");if(i)s.add(i);return s}
 function lockedOrderIds(){const s=new Set();if(!lockOn)return s;otpr.forEach(x=>otpOrderIds(x).forEach(i=>s.add(i)));return s}

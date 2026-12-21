@@ -46,27 +46,34 @@
  </div></div>
 
  <div id="sett" class="hide"><div class="card">
+  <div id="setNav" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+  <div class="sgrp" style="margin-top:14px;border-top:0;padding-top:0">Opšta pravila</div>
+  <div class="stl ssub">Zaključavanje dokumenata</div>
   <div class="setrow"><div><b>Nakon izdavanja otpremnice zaključati povezani nalog i predračun</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Zaključani nalog i predračun ne mogu da se menjaju ni brišu. Izuzeci: status naloga i uplaćeni iznos na predračunu ostaju izmenjivi. Ako obrišeš otpremnicu, dokumenti se ponovo otključavaju.</div></div>
    <label class="tgl"><input type="checkbox" id="setLock" aria-label="Zaključavanje nakon otpremnice"><i></i></label></div>
-  <div class="setrow" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--bd)"><div><b>Visina PDV-a (%)</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Koristi se u cenovniku (maloprodajna cena) i kao podrazumevana stopa na novim predračunima.</div></div>
+  <div class="stl ssub">PDV</div>
+  <div class="setrow"><div><b>Visina PDV-a (%)</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Koristi se u cenovniku (maloprodajna cena) i kao podrazumevana stopa na novim predračunima.</div></div>
    <input id="pdv" inputmode="decimal" style="width:80px;text-align:right" aria-label="Visina PDV-a"></div>
   <div id="setX"></div>
-  <div class="stl" style="margin-top:22px">Boje</div>
+  <div class="sgrp">Boje</div>
+  <div class="stl ssub">Boje u nalozima i otpremnicama</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Boje koje se nude u nalozima i otpremnicama. U izboru uvek postoji i prazno polje: tada se boja ne dodaje na naziv robe. Promena naziva menja ga i u svim postojećim nalozima, predračunima i otpremnicama. Uklanjanje samo skida boju iz ponude, a postojeći dokumenti je zadržavaju.</div>
   <div id="bojeList" style="margin-top:10px"></div>
   <div class="row" style="margin-top:8px"><input id="bojeNew" placeholder="Nova boja" style="width:200px"><button class="p" id="bojeAdd">+ Dodaj boju</button></div>
   <div class="msg" id="bojeSt" style="padding:6px 0;text-align:left"></div>
+  <div class="sgrp">Korisnici i pristup</div>
   <div class="stl" style="margin-top:22px">Pristup i uloge</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Prijava i lozinke rade preko claude.ai naloga: aplikaciju ne može da otvori niko ko nema pristup. Novog korisnika dodaješ dugmetom <b style="color:var(--tx)">Share</b> (iznad aplikacije): uneseš njegovu e-adresu i izabereš ulogu. Korisnik se prijavljuje svojim claude.ai nalogom (sopstveno korisničko ime i lozinka), a pristup možeš da mu oduzmeš u istom meniju. Dobijaju ga samo osobe koje ti izričito dodaš, dok je link privatan.</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5;margin-top:10px"><b style="color:var(--tx)">Editor</b> ima pun pristup (vlasnik). <b style="color:var(--tx)">Contributor</b> je „radnik“: vidi naloge, menja status naloga i grupa, ali ne vidi cene, predračune, proizvodnju, kupce ni cenovnik. <b style="color:var(--tx)">Viewer</b> je „samo pregled“ (npr. knjigovođa): vidi sve, ali ne može da menja ništa. Osetljivi podaci (cene, predračuni, kupci) i na nivou baze su dostupni samo Editorima.</div>
-  <div class="stl" style="margin-top:22px">Podaci i rezervna kopija</div>
+  <div class="sgrp">Rezervna kopija i podaci</div>
+  <div class="stl ssub">Ručna kopija i izvoz podataka</div>
   <div class="setrow"><div style="color:var(--mu);font-size:13px">Rezervna kopija čuva sve naloge, predračune, otpremnice, cenovnik, kupce i ostale podatke u jedan fajl. Preporuka: jednom nedeljno. <span id="bkInfo"></span></div></div>
   <div class="setrow" style="margin-top:10px"><div><b>Podsetnik za rezervnu kopiju</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Pri otvaranju aplikacije dobijaš podsetnik ako je od poslednje kopije prošlo toliko dana. Upiši 0 da isključiš podsetnik.</div></div><div class="row" style="flex-wrap:nowrap"><input id="bkDays" inputmode="numeric" style="width:70px;text-align:right" aria-label="Podsetnik za kopiju u danima"><span style="color:var(--mu)">dana</span></div></div>
   <div class="row" style="margin-top:6px"><button class="p" id="bkJson">Preuzmi sve podatke (JSON)</button><button id="bkDrive">Sačuvaj kopiju na Google Drive</button><button id="bkCsv">Preuzmi pregled dokumenata (CSV za Excel)</button><button id="bkRestore">Vrati podatke iz fajla…</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
   <div class="setrow" style="margin-top:16px"><div><b>Izvoz pojedinačnih delova</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Preuzmi samo jedan deo podataka (npr. cenovnik) da ga preneseš u drugi program. Uvoz radiš dugmetom „Vrati podatke iz fajla…“ – menja se samo taj deo, a nalozi, predračuni i ostalo što nije u fajlu ostaju netaknuti. Kod cenovnika uvoz ZAMENJUJE postojeći cenovnik.</div></div></div>
   <div class="row" id="bkParts" style="margin-top:6px"></div>
   <div class="msg" id="bkStatus"></div>
-  <div class="stl" style="margin-top:22px">Opasna zona</div>
+  <div class="sgrp" style="color:var(--rd,#c0392b)">Opasna zona</div>
   <div class="setrow"><div style="color:var(--mu);font-size:13px;line-height:1.5"><b style="color:var(--tx)">RESET</b> briše naloge, predračune, otpremnice, nabavne cene i zalihu. Cenovnik, kupci i podešavanja (PDV, boje…) ostaju. Brisanje ne može da se opozove, pa pre toga preuzmi rezervnu kopiju.</div><button class="btn-reset" id="btnReset">RESET</button></div>
   <div style="color:var(--mu);font-size:13px;margin:12px 0 8px">Pojedinačno brisanje po kategorijama:</div>
   <div class="row" id="resetCats">

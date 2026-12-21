@@ -189,6 +189,15 @@ button.klik{animation:klikBtn .38s ease-out}
 #sheet .pl tbody tr:first-child.pgh td{border-top:0}
 
 .acl{position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--card,#fff);border:1px solid var(--bd,#cfd3d9);border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.14);margin-top:2px;max-height:260px;overflow:auto}.acl div{padding:8px 12px;cursor:pointer;font-size:14px}.acl div:hover,.acl div.on{background:var(--bg2,#eef0f4)}
+
+.sgrp{font-size:19px;font-weight:700;margin:40px 0 4px;padding-top:18px;border-top:2px solid var(--bd);color:var(--tx)}
+.sdesc{color:var(--mu);font-size:13px;line-height:1.5;margin-bottom:4px}
+.ssub{margin-top:18px;margin-bottom:2px;color:var(--ac,#b9770e)}
+.sxsave{margin-top:14px;align-items:center}
+.sxst{padding:0 8px!important;text-align:left;font-weight:700}.sxst.ok{color:#1f7a3d}
+#sett .row button{transition:transform .12s}
+#sxToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#1f7a3d;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999}
+#sxToast.err{background:#c0392b}#sxToast.on{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 <body>
@@ -230,27 +239,34 @@ button.klik{animation:klikBtn .38s ease-out}
  </div></div>
 
  <div id="sett" class="hide"><div class="card">
+  <div id="setNav" class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:6px"></div>
+  <div class="sgrp" style="margin-top:14px;border-top:0;padding-top:0">Opšta pravila</div>
+  <div class="stl ssub">Zaključavanje dokumenata</div>
   <div class="setrow"><div><b>Nakon izdavanja otpremnice zaključati povezani nalog i predračun</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Zaključani nalog i predračun ne mogu da se menjaju ni brišu. Izuzeci: status naloga i uplaćeni iznos na predračunu ostaju izmenjivi. Ako obrišeš otpremnicu, dokumenti se ponovo otključavaju.</div></div>
    <label class="tgl"><input type="checkbox" id="setLock" aria-label="Zaključavanje nakon otpremnice"><i></i></label></div>
-  <div class="setrow" style="margin-top:14px;padding-top:14px;border-top:1px solid var(--bd)"><div><b>Visina PDV-a (%)</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Koristi se u cenovniku (maloprodajna cena) i kao podrazumevana stopa na novim predračunima.</div></div>
+  <div class="stl ssub">PDV</div>
+  <div class="setrow"><div><b>Visina PDV-a (%)</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Koristi se u cenovniku (maloprodajna cena) i kao podrazumevana stopa na novim predračunima.</div></div>
    <input id="pdv" inputmode="decimal" style="width:80px;text-align:right" aria-label="Visina PDV-a"></div>
   <div id="setX"></div>
-  <div class="stl" style="margin-top:22px">Boje</div>
+  <div class="sgrp">Boje</div>
+  <div class="stl ssub">Boje u nalozima i otpremnicama</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Boje koje se nude u nalozima i otpremnicama. U izboru uvek postoji i prazno polje: tada se boja ne dodaje na naziv robe. Promena naziva menja ga i u svim postojećim nalozima, predračunima i otpremnicama. Uklanjanje samo skida boju iz ponude, a postojeći dokumenti je zadržavaju.</div>
   <div id="bojeList" style="margin-top:10px"></div>
   <div class="row" style="margin-top:8px"><input id="bojeNew" placeholder="Nova boja" style="width:200px"><button class="p" id="bojeAdd">+ Dodaj boju</button></div>
   <div class="msg" id="bojeSt" style="padding:6px 0;text-align:left"></div>
+  <div class="sgrp">Korisnici i pristup</div>
   <div class="stl" style="margin-top:22px">Pristup i uloge</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Prijava i lozinke rade preko claude.ai naloga: aplikaciju ne može da otvori niko ko nema pristup. Novog korisnika dodaješ dugmetom <b style="color:var(--tx)">Share</b> (iznad aplikacije): uneseš njegovu e-adresu i izabereš ulogu. Korisnik se prijavljuje svojim claude.ai nalogom (sopstveno korisničko ime i lozinka), a pristup možeš da mu oduzmeš u istom meniju. Dobijaju ga samo osobe koje ti izričito dodaš, dok je link privatan.</div>
   <div style="color:var(--mu);font-size:13px;line-height:1.5;margin-top:10px"><b style="color:var(--tx)">Editor</b> ima pun pristup (vlasnik). <b style="color:var(--tx)">Contributor</b> je „radnik“: vidi naloge, menja status naloga i grupa, ali ne vidi cene, predračune, proizvodnju, kupce ni cenovnik. <b style="color:var(--tx)">Viewer</b> je „samo pregled“ (npr. knjigovođa): vidi sve, ali ne može da menja ništa. Osetljivi podaci (cene, predračuni, kupci) i na nivou baze su dostupni samo Editorima.</div>
-  <div class="stl" style="margin-top:22px">Podaci i rezervna kopija</div>
+  <div class="sgrp">Rezervna kopija i podaci</div>
+  <div class="stl ssub">Ručna kopija i izvoz podataka</div>
   <div class="setrow"><div style="color:var(--mu);font-size:13px">Rezervna kopija čuva sve naloge, predračune, otpremnice, cenovnik, kupce i ostale podatke u jedan fajl. Preporuka: jednom nedeljno. <span id="bkInfo"></span></div></div>
   <div class="setrow" style="margin-top:10px"><div><b>Podsetnik za rezervnu kopiju</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Pri otvaranju aplikacije dobijaš podsetnik ako je od poslednje kopije prošlo toliko dana. Upiši 0 da isključiš podsetnik.</div></div><div class="row" style="flex-wrap:nowrap"><input id="bkDays" inputmode="numeric" style="width:70px;text-align:right" aria-label="Podsetnik za kopiju u danima"><span style="color:var(--mu)">dana</span></div></div>
   <div class="row" style="margin-top:6px"><button class="p" id="bkJson">Preuzmi sve podatke (JSON)</button><button id="bkDrive">Sačuvaj kopiju na Google Drive</button><button id="bkCsv">Preuzmi pregled dokumenata (CSV za Excel)</button><button id="bkRestore">Vrati podatke iz fajla…</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
   <div class="setrow" style="margin-top:16px"><div><b>Izvoz pojedinačnih delova</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Preuzmi samo jedan deo podataka (npr. cenovnik) da ga preneseš u drugi program. Uvoz radiš dugmetom „Vrati podatke iz fajla…“ – menja se samo taj deo, a nalozi, predračuni i ostalo što nije u fajlu ostaju netaknuti. Kod cenovnika uvoz ZAMENJUJE postojeći cenovnik.</div></div></div>
   <div class="row" id="bkParts" style="margin-top:6px"></div>
   <div class="msg" id="bkStatus"></div>
-  <div class="stl" style="margin-top:22px">Opasna zona</div>
+  <div class="sgrp" style="color:var(--rd,#c0392b)">Opasna zona</div>
   <div class="setrow"><div style="color:var(--mu);font-size:13px;line-height:1.5"><b style="color:var(--tx)">RESET</b> briše naloge, predračune, otpremnice, nabavne cene i zalihu. Cenovnik, kupci i podešavanja (PDV, boje…) ostaju. Brisanje ne može da se opozove, pa pre toga preuzmi rezervnu kopiju.</div><button class="btn-reset" id="btnReset">RESET</button></div>
   <div style="color:var(--mu);font-size:13px;margin:12px 0 8px">Pojedinačno brisanje po kategorijama:</div>
   <div class="row" id="resetCats">
@@ -948,7 +964,7 @@ $("btnPdf").onclick=()=>{syncHead();renderSheet();pdfOf("Radni_nalog_"+cur.no+"-
 
 /* ---------- cenovnik i predračuni ---------- */
 let lockOn=true,SET={pdv:20,lockAfterDelivery:true};
-async function saveSet(p){SET={...SET,...p};await db.doc("settings/main").set(SET)}
+async function saveSet(p){SET={...SET,...p};try{await db.doc("settings/main").set(SET)}catch(e){try{saveToast("Greška pri čuvanju",1)}catch(x){}throw e}try{saveToast()}catch(x){}}
 function lineOid(x,l){return l.oid||x.orderId||(x.izvorTip==="nalog"?x.izvorId:"")||""}
 function otpOrderIds(x){const s=new Set();(x.lines||[]).forEach(l=>{const i=lineOid(x,l);if(i)s.add(i)});const i=x.orderId||(x.izvorTip==="nalog"?x.izvorId:"");if(i)s.add(i);return s}
 function lockedOrderIds(){const s=new Set();if(!lockOn)return s;otpr.forEach(x=>otpOrderIds(x).forEach(i=>s.add(i)));return s}
@@ -3439,45 +3455,65 @@ function renderSetX(){
   const e=$("setX");if(!e)return;
   if(e.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox")return;
   const f=firma(),T=SET.tekst||{},y=new Date().getFullYear(),dl=magDebList(),mb=SET.mgDebBoja||MAG_DEF_BOJA;
-  const st="margin-top:22px";
+  const G=(n,d)=>`<div class="sgrp">${n}</div>${d?`<div class="sdesc">${d}</div>`:""}`,S=n=>`<div class="stl ssub">${n}</div>`;
+  const TI=k=>{const r=SX_TEXT.find(x=>x[0]===k);return `<div style="flex:1;min-width:210px"><label>${r[1]}</label><input data-tk="${k}" placeholder="${esc(r[2])}" value="${esc(T[k]||"")}"></div>`};
   e.innerHTML=`
-  <div class="stl" style="${st}">Podaci firme na dokumentima</div>
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Ovi podaci se štampaju u zaglavlju i podnožju svih dokumenata (nalog, predračun, otpremnica, prijemnica, popis, narudžbenica, izveštaji) i u tekstu e-pošte. Promena važi odmah, i za dokumente koji se kasnije ponovo štampaju.</div>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${sxF.map(([k,l])=>`<div style="flex:1;min-width:${k==="naziv"||k==="adresa"?"260":"170"}px"><label>${l}</label><input data-fk="${k}" value="${esc(f[k]||"")}"></div>`).join("")}</div>
-  <div class="row" style="margin-top:10px;align-items:center;gap:10px"><div><label>Logo (neobavezno)</label><input type="file" id="sxLogo" accept="image/png,image/jpeg,image/svg+xml"></div>
+  ${G("Podaci firme","Ovi podaci se štampaju u zaglavlju i podnožju svih dokumenata (nalog, predračun, otpremnica, prijemnica, popis, narudžbenica, izveštaji) i u tekstu e-pošte. Promena važi odmah.")}
+  ${S("Naziv, adresa i kontakt")}
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${sxF.map(([k,l])=>`<div style="flex:1;min-width:${k==="naziv"||k==="adresa"?"260":"170"}px"><label>${l}</label><input data-fk="${k}" value="${esc(f[k]||"")}"></div>`).join("")}</div>
+  ${S("Logo")}
+  <div class="row" style="margin-top:6px;align-items:center;gap:10px"><div><input type="file" id="sxLogo" accept="image/png,image/jpeg,image/svg+xml"></div>
    ${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:48px;max-width:140px;border:1px solid var(--bd);padding:2px;background:#fff"><button id="sxLogoDel">Ukloni logo</button>`:`<span style="color:var(--mu);font-size:13px">Nema logoa.</span>`}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg" id="sxFirmaSt" style="padding:0 6px"></span></div>
+  <div class="row sxsave"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg sxst" id="sxFirmaSt"></span></div>
 
-  <div class="stl" style="${st}">Tekstovi na dokumentima</div>
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Napomena se štampa na dnu svakog predračuna (npr. rok važenja ponude, uslovi plaćanja). Natpisi iznad linija za potpis mogu da se promene; prazno polje vraća podrazumevani natpis.</div>
-  <div style="margin-top:10px"><label>Napomena na predračunu</label><textarea id="sxPredNap" rows="3" style="width:100%" placeholder="npr. Ponuda važi 15 dana. Plaćanje avansom 50%, ostatak pri preuzimanju.">${esc(T.predNap||"")}</textarea></div>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${SX_TEXT.map(([k,l,d])=>`<div style="flex:1;min-width:190px"><label>${l}</label><input data-tk="${k}" placeholder="${esc(d)}" value="${esc(T[k]||"")}"></div>`).join("")}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxTekstSave">Sačuvaj tekstove</button><span class="msg" id="sxTekstSt" style="padding:0 6px"></span></div>
+  ${G("Tekstovi na dokumentima","Natpisi iznad linija za potpis i napomena na predračunu. Prazno polje vraća podrazumevani natpis (prikazan sivo).")}
+  ${S("Predračuni")}
+  <div style="margin-top:6px"><label>Napomena na dnu predračuna</label><textarea id="sxPredNap" rows="3" style="width:100%" placeholder="npr. Ponuda važi 15 dana. Plaćanje avansom 50%, ostatak pri preuzimanju.">${esc(T.predNap||"")}</textarea></div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">${TI("potSast")}</div>
+  ${S("Otpremnice")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potIzd")}${TI("potPrim")}</div>
+  ${S("Prijemnice")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potPred")}${TI("potPrimP")}</div>
+  ${S("Popisi")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potPopI")}${TI("potPopO")}</div>
+  ${S("Narudžbenice")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potNar")}${TI("potDob")}</div>
+  <div class="row sxsave"><button class="p" id="sxTekstSave">Sačuvaj tekstove</button><span class="msg sxst" id="sxTekstSt"></span></div>
 
-  <div class="stl" style="${st}">Numeracija dokumenata</div>
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Brojevi počinju iznova svake godine. Ako u ${y}. godini već imaš dokumenata sa papira ili iz drugog programa, upiši broj koji treba da dobije <b style="color:var(--tx)">sledeći</b> dokument. Broj ne može da bude manji od prvog slobodnog.</div>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${SX_BR.map(([k,l,g])=>{const n=g(),sl=Math.max(...n,0)+1,b=(SET.brojevi||{})[k];const cur=b&&Number(b.god)===y&&Number(b.no)>sl?Number(b.no):sl;return `<div style="min-width:150px"><label>${l}</label><input data-bk="${k}" inputmode="numeric" style="width:110px;text-align:right" value="${cur}" data-min="${sl}"><div style="color:var(--mu);font-size:12px;margin-top:2px">prvi slobodan: ${sl}</div></div>`}).join("")}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxBrSave">Sačuvaj brojeve</button><span class="msg" id="sxBrSt" style="padding:0 6px"></span></div>
+  ${G("Numeracija dokumenata","Brojevi počinju iznova svake godine. Ako u "+y+". godini već imaš dokumenata sa papira ili iz drugog programa, upiši broj koji treba da dobije <b style='color:var(--tx)'>sledeći</b> dokument. Broj ne može da bude manji od prvog slobodnog.")}
+  ${S("Sledeći broj u "+y+". godini")}
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${SX_BR.map(([k,l,g])=>{const n=g(),sl=Math.max(...n,0)+1,b=(SET.brojevi||{})[k];const cur=b&&Number(b.god)===y&&Number(b.no)>sl?Number(b.no):sl;return `<div style="min-width:150px"><label>${l}</label><input data-bk="${k}" inputmode="numeric" style="width:110px;text-align:right" value="${cur}" data-min="${sl}"><div style="color:var(--mu);font-size:12px;margin-top:2px">prvi slobodan: ${sl}</div></div>`}).join("")}</div>
+  <div class="row sxsave"><button class="p" id="sxBrSave">Sačuvaj brojeve</button><span class="msg sxst" id="sxBrSt"></span></div>
 
-  <div class="stl" style="${st}">Magacin – automatsko skidanje i upozorenja</div>
-  ${sxTog("sxNalog","Automatski skidaj materijal sa radnih naloga","Utrošak sirovina po sastavnici knjiži se kao izlaz iz magacina. Isključivanjem se već knjižena automatska skidanja sa naloga brišu iz knjige; ponovnim uključivanjem se vraćaju.",mgOpt("nalog"))}
-  <div class="setrow" style="padding-left:0"><div><b>Kada se materijal skida sa naloga</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Čim je grupa naloga u radu, ili tek kada je završena.</div></div>
-   <select id="sxKad"><option value="zavrsen" ${mgOpt("kad")==="zavrsen"?"selected":""}>Kada je grupa završena</option><option value="rad" ${mgOpt("kad")==="rad"?"selected":""}>Čim je nalog u radu</option></select></div>
-  ${sxTog("sxOtpr","Automatski skidaj gotovu robu sa otpremnica","Gotova roba koja je povezana sa artiklom u magacinu skida se sa stanja kad se izda otpremnica.",mgOpt("otpr"))}
+  ${G("Magacin","Prekidači se čuvaju odmah, čim ih promeniš.")}
+  ${S("Automatsko skidanje sa stanja")}
+  ${sxTog("sxNalog","Skidaj materijal sa radnih naloga","Utrošak sirovina po sastavnici knjiži se kao izlaz iz magacina. Isključivanjem se već knjižena skidanja sa naloga brišu iz knjige; ponovnim uključivanjem se vraćaju.",mgOpt("nalog"))}
+  <div class="setrow"><div><b>Kada se materijal skida sa naloga</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Čim je grupa naloga u radu, ili tek kada je završena.</div></div>
+   <select id="sxKad" style="width:auto"><option value="zavrsen" ${mgOpt("kad")==="zavrsen"?"selected":""}>Kada je grupa završena</option><option value="rad" ${mgOpt("kad")==="rad"?"selected":""}>Čim je nalog u radu</option></select></div>
+  ${sxTog("sxOtpr","Skidaj gotovu robu sa otpremnica","Gotova roba povezana sa artiklom u magacinu skida se sa stanja kad se izda otpremnica.",mgOpt("otpr"))}
+  ${S("Upozorenja")}
   ${sxTog("sxWarn","Upozori pri čuvanju naloga ako nema dovoljno materijala","Nalog se uvek sačuva; upozorenje samo prikaže šta nedostaje.",mgOpt("warn"))}
-  ${sxTog("sxVred","Vrednosti (cene, prosečna cena) u Stanju prikazane odmah pri otvaranju","Isključeno: u tabu Stanje se vrednosti vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
-  <div class="stl" style="${st}">Magacin – debljine lima</div>
+  ${S("Prikaz")}
+  ${sxTog("sxVred","Prikaži vrednosti (cene) u tabu Stanje odmah pri otvaranju","Isključeno: vrednosti se vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
+  ${S("Debljine lima")}
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Debljine koje se nude u prijemnicama, popisima, sastavnicama i nalozima. Debljine koje su već upotrebljene u dokumentima ostaju u izboru i kad ih ovde izbrišeš.</div>
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><div style="flex:1;min-width:260px"><label>Ponuđene debljine (mm), razdvojene tačka-zarezom ili razmakom, npr. 0,4; 0,45; 0,5</label><input id="sxDebs" value="${esc((Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).map(d=>d.replace(".",",")).join("; "))}"></div>
    <div><label>Podrazumevana debljina</label><select id="sxDebDef">${dl.map(d=>`<option value="${d}" ${d===(debNorm(SET.mgDebDef)||"0.5")?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div></div>
-  <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema podrazumevanu debljinu, važi gornja):</div>
+  <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema svoju debljinu, važi podrazumevana):</div>
   <div class="row" style="flex-wrap:wrap;gap:8px">${BOJE.map(b=>{const k=Object.keys(mb).find(x=>x.toLowerCase()===b.toLowerCase()),v=k?debNorm(mb[k]):"";return `<div style="min-width:150px"><label>${esc(b)}</label><select data-db="${esc(b)}"><option value="">podrazumevana</option>${dl.map(d=>`<option value="${d}" ${d===v?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div>`}).join("")}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg" id="sxDebSt" style="padding:0 6px"></span></div>`;
+  <div class="row sxsave"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg sxst" id="sxDebSt"></span></div>`;
+  setNavBuild();sxMsgShow();
 }
-async function sxSave(p,id,okTxt){const s=$(id);try{await saveSet(p);if(s){s.textContent=okTxt||"Sačuvano ✓";setTimeout(()=>{if(s.textContent===(okTxt||"Sačuvano ✓"))s.textContent=""},3000)}}catch(x){if(s)s.textContent="Greška pri čuvanju"}}
+const SXMSG={};
+function sxMsgShow(){const n=Date.now();for(const id of Object.keys(SXMSG)){const s=$(id);if(!s)continue;if(n-SXMSG[id].t>6000){s.textContent="";s.classList.remove("ok");delete SXMSG[id]}else{s.textContent=SXMSG[id].m;s.classList.toggle("ok",!SXMSG[id].err)}}}
+async function sxSave(p,id,okTxt){const ok=okTxt||"✓ Sačuvano";
+  try{await saveSet(p);SXMSG[id]={m:ok,t:Date.now()};sxMsgShow();setTimeout(sxMsgShow,6100);return true}
+  catch(x){SXMSG[id]={m:"Greška pri čuvanju",t:Date.now(),err:1};sxMsgShow();return false}}
+/* Brza navigacija na vrhu Podešavanja: dugme po grupi */
+function setNavBuild(){const n=$("setNav");if(!n)return;const gs=[...document.querySelectorAll("#sett .sgrp")];
+  gs.forEach((g,i)=>g.id="sg"+i);n.innerHTML=gs.map((g,i)=>`<button data-go="sg${i}">${esc(g.textContent)}</button>`).join("")}
+function saveToast(msg,err){const s=$("sett");if(!s||s.classList.contains("hide"))return;let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
+  t.textContent=msg||"✓ Sačuvano";t.className=err?"err on":"on";clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
 function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/svg+xml"){const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file);return}
   const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/png"))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 (function(){
+  const nv=$("setNav");if(nv)nv.addEventListener("click",ev=>{const g=ev.target.dataset&&ev.target.dataset.go;if(g){const el=$(g);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}});
   const e=$("setX");if(!e)return;
   e.addEventListener("click",async ev=>{const id=ev.target.id;
     if(id==="sxFirmaSave"){const o={};e.querySelectorAll("[data-fk]").forEach(i=>{o[i.dataset.fk]=i.value.trim()});if(!o.naziv)o.naziv=FIRMA_DEF.naziv;if(!o.brand)o.brand=o.naziv;await sxSave({firma:{...(SET.firma||{}),...o}},"sxFirmaSt")}

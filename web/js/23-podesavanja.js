@@ -10,45 +10,65 @@ function renderSetX(){
   const e=$("setX");if(!e)return;
   if(e.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox")return;
   const f=firma(),T=SET.tekst||{},y=new Date().getFullYear(),dl=magDebList(),mb=SET.mgDebBoja||MAG_DEF_BOJA;
-  const st="margin-top:22px";
+  const G=(n,d)=>`<div class="sgrp">${n}</div>${d?`<div class="sdesc">${d}</div>`:""}`,S=n=>`<div class="stl ssub">${n}</div>`;
+  const TI=k=>{const r=SX_TEXT.find(x=>x[0]===k);return `<div style="flex:1;min-width:210px"><label>${r[1]}</label><input data-tk="${k}" placeholder="${esc(r[2])}" value="${esc(T[k]||"")}"></div>`};
   e.innerHTML=`
-  <div class="stl" style="${st}">Podaci firme na dokumentima</div>
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Ovi podaci se štampaju u zaglavlju i podnožju svih dokumenata (nalog, predračun, otpremnica, prijemnica, popis, narudžbenica, izveštaji) i u tekstu e-pošte. Promena važi odmah, i za dokumente koji se kasnije ponovo štampaju.</div>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${sxF.map(([k,l])=>`<div style="flex:1;min-width:${k==="naziv"||k==="adresa"?"260":"170"}px"><label>${l}</label><input data-fk="${k}" value="${esc(f[k]||"")}"></div>`).join("")}</div>
-  <div class="row" style="margin-top:10px;align-items:center;gap:10px"><div><label>Logo (neobavezno)</label><input type="file" id="sxLogo" accept="image/png,image/jpeg,image/svg+xml"></div>
+  ${G("Podaci firme","Ovi podaci se štampaju u zaglavlju i podnožju svih dokumenata (nalog, predračun, otpremnica, prijemnica, popis, narudžbenica, izveštaji) i u tekstu e-pošte. Promena važi odmah.")}
+  ${S("Naziv, adresa i kontakt")}
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${sxF.map(([k,l])=>`<div style="flex:1;min-width:${k==="naziv"||k==="adresa"?"260":"170"}px"><label>${l}</label><input data-fk="${k}" value="${esc(f[k]||"")}"></div>`).join("")}</div>
+  ${S("Logo")}
+  <div class="row" style="margin-top:6px;align-items:center;gap:10px"><div><input type="file" id="sxLogo" accept="image/png,image/jpeg,image/svg+xml"></div>
    ${f.logo?`<img src="${esc(f.logo)}" alt="" style="max-height:48px;max-width:140px;border:1px solid var(--bd);padding:2px;background:#fff"><button id="sxLogoDel">Ukloni logo</button>`:`<span style="color:var(--mu);font-size:13px">Nema logoa.</span>`}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg" id="sxFirmaSt" style="padding:0 6px"></span></div>
+  <div class="row sxsave"><button class="p" id="sxFirmaSave">Sačuvaj podatke firme</button><button id="sxFirmaDef">Vrati podrazumevane</button><span class="msg sxst" id="sxFirmaSt"></span></div>
 
-  <div class="stl" style="${st}">Tekstovi na dokumentima</div>
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Napomena se štampa na dnu svakog predračuna (npr. rok važenja ponude, uslovi plaćanja). Natpisi iznad linija za potpis mogu da se promene; prazno polje vraća podrazumevani natpis.</div>
-  <div style="margin-top:10px"><label>Napomena na predračunu</label><textarea id="sxPredNap" rows="3" style="width:100%" placeholder="npr. Ponuda važi 15 dana. Plaćanje avansom 50%, ostatak pri preuzimanju.">${esc(T.predNap||"")}</textarea></div>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${SX_TEXT.map(([k,l,d])=>`<div style="flex:1;min-width:190px"><label>${l}</label><input data-tk="${k}" placeholder="${esc(d)}" value="${esc(T[k]||"")}"></div>`).join("")}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxTekstSave">Sačuvaj tekstove</button><span class="msg" id="sxTekstSt" style="padding:0 6px"></span></div>
+  ${G("Tekstovi na dokumentima","Natpisi iznad linija za potpis i napomena na predračunu. Prazno polje vraća podrazumevani natpis (prikazan sivo).")}
+  ${S("Predračuni")}
+  <div style="margin-top:6px"><label>Napomena na dnu predračuna</label><textarea id="sxPredNap" rows="3" style="width:100%" placeholder="npr. Ponuda važi 15 dana. Plaćanje avansom 50%, ostatak pri preuzimanju.">${esc(T.predNap||"")}</textarea></div>
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:8px">${TI("potSast")}</div>
+  ${S("Otpremnice")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potIzd")}${TI("potPrim")}</div>
+  ${S("Prijemnice")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potPred")}${TI("potPrimP")}</div>
+  ${S("Popisi")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potPopI")}${TI("potPopO")}</div>
+  ${S("Narudžbenice")}<div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${TI("potNar")}${TI("potDob")}</div>
+  <div class="row sxsave"><button class="p" id="sxTekstSave">Sačuvaj tekstove</button><span class="msg sxst" id="sxTekstSt"></span></div>
 
-  <div class="stl" style="${st}">Numeracija dokumenata</div>
-  <div style="color:var(--mu);font-size:13px;line-height:1.5">Brojevi počinju iznova svake godine. Ako u ${y}. godini već imaš dokumenata sa papira ili iz drugog programa, upiši broj koji treba da dobije <b style="color:var(--tx)">sledeći</b> dokument. Broj ne može da bude manji od prvog slobodnog.</div>
-  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px">${SX_BR.map(([k,l,g])=>{const n=g(),sl=Math.max(...n,0)+1,b=(SET.brojevi||{})[k];const cur=b&&Number(b.god)===y&&Number(b.no)>sl?Number(b.no):sl;return `<div style="min-width:150px"><label>${l}</label><input data-bk="${k}" inputmode="numeric" style="width:110px;text-align:right" value="${cur}" data-min="${sl}"><div style="color:var(--mu);font-size:12px;margin-top:2px">prvi slobodan: ${sl}</div></div>`}).join("")}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxBrSave">Sačuvaj brojeve</button><span class="msg" id="sxBrSt" style="padding:0 6px"></span></div>
+  ${G("Numeracija dokumenata","Brojevi počinju iznova svake godine. Ako u "+y+". godini već imaš dokumenata sa papira ili iz drugog programa, upiši broj koji treba da dobije <b style='color:var(--tx)'>sledeći</b> dokument. Broj ne može da bude manji od prvog slobodnog.")}
+  ${S("Sledeći broj u "+y+". godini")}
+  <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:6px">${SX_BR.map(([k,l,g])=>{const n=g(),sl=Math.max(...n,0)+1,b=(SET.brojevi||{})[k];const cur=b&&Number(b.god)===y&&Number(b.no)>sl?Number(b.no):sl;return `<div style="min-width:150px"><label>${l}</label><input data-bk="${k}" inputmode="numeric" style="width:110px;text-align:right" value="${cur}" data-min="${sl}"><div style="color:var(--mu);font-size:12px;margin-top:2px">prvi slobodan: ${sl}</div></div>`}).join("")}</div>
+  <div class="row sxsave"><button class="p" id="sxBrSave">Sačuvaj brojeve</button><span class="msg sxst" id="sxBrSt"></span></div>
 
-  <div class="stl" style="${st}">Magacin – automatsko skidanje i upozorenja</div>
-  ${sxTog("sxNalog","Automatski skidaj materijal sa radnih naloga","Utrošak sirovina po sastavnici knjiži se kao izlaz iz magacina. Isključivanjem se već knjižena automatska skidanja sa naloga brišu iz knjige; ponovnim uključivanjem se vraćaju.",mgOpt("nalog"))}
-  <div class="setrow" style="padding-left:0"><div><b>Kada se materijal skida sa naloga</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Čim je grupa naloga u radu, ili tek kada je završena.</div></div>
-   <select id="sxKad"><option value="zavrsen" ${mgOpt("kad")==="zavrsen"?"selected":""}>Kada je grupa završena</option><option value="rad" ${mgOpt("kad")==="rad"?"selected":""}>Čim je nalog u radu</option></select></div>
-  ${sxTog("sxOtpr","Automatski skidaj gotovu robu sa otpremnica","Gotova roba koja je povezana sa artiklom u magacinu skida se sa stanja kad se izda otpremnica.",mgOpt("otpr"))}
+  ${G("Magacin","Prekidači se čuvaju odmah, čim ih promeniš.")}
+  ${S("Automatsko skidanje sa stanja")}
+  ${sxTog("sxNalog","Skidaj materijal sa radnih naloga","Utrošak sirovina po sastavnici knjiži se kao izlaz iz magacina. Isključivanjem se već knjižena skidanja sa naloga brišu iz knjige; ponovnim uključivanjem se vraćaju.",mgOpt("nalog"))}
+  <div class="setrow"><div><b>Kada se materijal skida sa naloga</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Čim je grupa naloga u radu, ili tek kada je završena.</div></div>
+   <select id="sxKad" style="width:auto"><option value="zavrsen" ${mgOpt("kad")==="zavrsen"?"selected":""}>Kada je grupa završena</option><option value="rad" ${mgOpt("kad")==="rad"?"selected":""}>Čim je nalog u radu</option></select></div>
+  ${sxTog("sxOtpr","Skidaj gotovu robu sa otpremnica","Gotova roba povezana sa artiklom u magacinu skida se sa stanja kad se izda otpremnica.",mgOpt("otpr"))}
+  ${S("Upozorenja")}
   ${sxTog("sxWarn","Upozori pri čuvanju naloga ako nema dovoljno materijala","Nalog se uvek sačuva; upozorenje samo prikaže šta nedostaje.",mgOpt("warn"))}
-  ${sxTog("sxVred","Vrednosti (cene, prosečna cena) u Stanju prikazane odmah pri otvaranju","Isključeno: u tabu Stanje se vrednosti vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
-  <div class="stl" style="${st}">Magacin – debljine lima</div>
+  ${S("Prikaz")}
+  ${sxTog("sxVred","Prikaži vrednosti (cene) u tabu Stanje odmah pri otvaranju","Isključeno: vrednosti se vide tek kada se uključi kvačica „Prikaži vrednosti“.",!!SET.mgVred)}
+  ${S("Debljine lima")}
   <div style="color:var(--mu);font-size:13px;line-height:1.5">Debljine koje se nude u prijemnicama, popisima, sastavnicama i nalozima. Debljine koje su već upotrebljene u dokumentima ostaju u izboru i kad ih ovde izbrišeš.</div>
   <div class="row" style="flex-wrap:wrap;gap:10px;margin-top:10px;align-items:flex-end"><div style="flex:1;min-width:260px"><label>Ponuđene debljine (mm), razdvojene tačka-zarezom ili razmakom, npr. 0,4; 0,45; 0,5</label><input id="sxDebs" value="${esc((Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).map(d=>d.replace(".",",")).join("; "))}"></div>
    <div><label>Podrazumevana debljina</label><select id="sxDebDef">${dl.map(d=>`<option value="${d}" ${d===(debNorm(SET.mgDebDef)||"0.5")?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div></div>
-  <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema podrazumevanu debljinu, važi gornja):</div>
+  <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema svoju debljinu, važi podrazumevana):</div>
   <div class="row" style="flex-wrap:wrap;gap:8px">${BOJE.map(b=>{const k=Object.keys(mb).find(x=>x.toLowerCase()===b.toLowerCase()),v=k?debNorm(mb[k]):"";return `<div style="min-width:150px"><label>${esc(b)}</label><select data-db="${esc(b)}"><option value="">podrazumevana</option>${dl.map(d=>`<option value="${d}" ${d===v?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div>`}).join("")}</div>
-  <div class="row" style="margin-top:10px"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg" id="sxDebSt" style="padding:0 6px"></span></div>`;
+  <div class="row sxsave"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg sxst" id="sxDebSt"></span></div>`;
+  setNavBuild();sxMsgShow();
 }
-async function sxSave(p,id,okTxt){const s=$(id);try{await saveSet(p);if(s){s.textContent=okTxt||"Sačuvano ✓";setTimeout(()=>{if(s.textContent===(okTxt||"Sačuvano ✓"))s.textContent=""},3000)}}catch(x){if(s)s.textContent="Greška pri čuvanju"}}
+const SXMSG={};
+function sxMsgShow(){const n=Date.now();for(const id of Object.keys(SXMSG)){const s=$(id);if(!s)continue;if(n-SXMSG[id].t>6000){s.textContent="";s.classList.remove("ok");delete SXMSG[id]}else{s.textContent=SXMSG[id].m;s.classList.toggle("ok",!SXMSG[id].err)}}}
+async function sxSave(p,id,okTxt){const ok=okTxt||"✓ Sačuvano";
+  try{await saveSet(p);SXMSG[id]={m:ok,t:Date.now()};sxMsgShow();setTimeout(sxMsgShow,6100);return true}
+  catch(x){SXMSG[id]={m:"Greška pri čuvanju",t:Date.now(),err:1};sxMsgShow();return false}}
+/* Brza navigacija na vrhu Podešavanja: dugme po grupi */
+function setNavBuild(){const n=$("setNav");if(!n)return;const gs=[...document.querySelectorAll("#sett .sgrp")];
+  gs.forEach((g,i)=>g.id="sg"+i);n.innerHTML=gs.map((g,i)=>`<button data-go="sg${i}">${esc(g.textContent)}</button>`).join("")}
+function saveToast(msg,err){const s=$("sett");if(!s||s.classList.contains("hide"))return;let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
+  t.textContent=msg||"✓ Sačuvano";t.className=err?"err on":"on";clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
 function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/svg+xml"){const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file);return}
   const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/png"))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}
 (function(){
+  const nv=$("setNav");if(nv)nv.addEventListener("click",ev=>{const g=ev.target.dataset&&ev.target.dataset.go;if(g){const el=$(g);if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}});
   const e=$("setX");if(!e)return;
   e.addEventListener("click",async ev=>{const id=ev.target.id;
     if(id==="sxFirmaSave"){const o={};e.querySelectorAll("[data-fk]").forEach(i=>{o[i.dataset.fk]=i.value.trim()});if(!o.naziv)o.naziv=FIRMA_DEF.naziv;if(!o.brand)o.brand=o.naziv;await sxSave({firma:{...(SET.firma||{}),...o}},"sxFirmaSt")}
