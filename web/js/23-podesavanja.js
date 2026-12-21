@@ -76,7 +76,7 @@ async function sxSave(p,id,okTxt){const ok=okTxt||"✓ Sačuvano";
 /* Brza navigacija na vrhu Podešavanja: dugme po grupi */
 function setNavBuild(){const n=$("setNav");if(!n)return;const gs=[...document.querySelectorAll("#sett .sgrp")];
   gs.forEach((g,i)=>g.id="sg"+i);n.innerHTML=gs.map((g,i)=>`<button data-go="sg${i}">${esc(g.textContent)}</button>`).join("")}
-function saveToast(msg,err){const s=$("sett");if(!s||s.classList.contains("hide"))return;let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
+function saveToast(msg,err){let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
   t.textContent=msg||"✓ Sačuvano";t.className=err?"err on":"on";clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
 function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/svg+xml"){const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file);return}
   const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/png"))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}

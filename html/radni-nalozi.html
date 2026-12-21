@@ -196,7 +196,7 @@ button.klik{animation:klikBtn .38s ease-out}
 .sxsave{margin-top:14px;align-items:center}
 .sxst{padding:0 8px!important;text-align:left;font-weight:700}.sxst.ok{color:#1f7a3d}
 #sett .row button{transition:transform .12s}
-#sxToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#1f7a3d;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999}
+#sxToast{position:fixed;left:50%;bottom:130px;transform:translate(-50%,20px);background:#1f7a3d;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999}
 #sxToast.err{background:#c0392b}#sxToast.on{opacity:1;transform:translate(-50%,0)}
 .sxchk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.sxchk input{width:auto}
 .sxprev{margin-top:8px;max-width:640px}
@@ -221,11 +221,11 @@ button.klik{animation:klikBtn .38s ease-out}
 @media screen{#lblRoot .lpvopt{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ddd;padding-top:8px}#lblRoot .lpvopt select,#lblRoot .lpvopt input{width:auto}#lblRoot .lpvopt .hide{display:none}}
 
 .bargrp{flex-basis:100%;margin-top:6px;padding:8px 0 0;border-top:1px dashed var(--bd,#ccc)}
-.bargt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+
 .bargrp .row{margin:0}
 button.lblbtn{background:#23272e;color:#fff;border-color:#23272e;display:inline-flex;align-items:center;gap:8px;font-weight:700;margin-right:10px}
 button.lblbtn:hover{background:#000}
-#view.promode #barMag .bargt{display:none}
+#view.promode #barMag 
 </style>
 </head>
 <body>
@@ -579,11 +579,9 @@ button.lblbtn:hover{background:#000}
   <div class="row bar">
    <button class="p" id="btnSave">Sačuvaj</button>
    <button id="btnPdf">Preuzmi PDF za štampu</button><button id="btnPrint">Štampaj</button>
-   <button id="btnCopy">Kopiraj</button>
    <button id="btnBack">← Nazad na listu</button>
-   <button class="d" id="btnDel">Obriši</button>
    <span id="status" style="color:var(--mu);font-size:13px"></span>
-   <div class="bargrp" id="barMag"><div class="bargt">Magacin i otprema</div><div class="row">
+   <div class="bargrp" id="barMag"><div class="row">
    <button class="lblbtn" id="btnLbl" title="Nalepnice se prave za grupu „Trapezni lim“"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 5h18v10l-6 6H3z"/><path d="M15 21v-6h6"/><path d="M7 10h10"/></svg>Štampaj nalepnice</button>
    <button id="btnPro">Predračun</button>
    <button id="btnOtp">Otpremnica</button>
@@ -785,7 +783,7 @@ function openForm(o,isNew){
   cur=JSON.parse(JSON.stringify(o));cur._new=isNew;dirty=false;
   if(!cur.segments)cur.segments=[{tip:"trapez",items:cur.items||[blank(null,"trapez")]}];cur.segments.forEach((sg,i)=>{sg.tip=sg.tip||"trapez";if(!sg.sid&&!isNew)sg.sid="s"+i});delete cur.items;
   $("fNo").value=cur.no;$("fYr").value=cur.year;$("fCust").value=cur.customer;$("fAddr").value=cur.addr||"";$("fPhone").value=cur.phone||"";$("fPib").value=cur.pib||"";$("fDate").value=cur.date;$("fSt").value=cur.status;$("fNote").value=cur.note||"";
-  $("btnDel").classList.toggle("hide",isNew);$("btnCopy").classList.toggle("hide",isNew);$("status").textContent="";{const w=$("stockWarn");if(w){w.innerHTML="";w.classList.add("hide")}}
+  $("status").textContent="";{const w=$("stockWarn");if(w){w.innerHTML="";w.classList.add("hide")}}
   $("list").classList.add("hide");$("view").classList.remove("hide");$("btnNew").classList.add("hide");
   renderItems();applyOrderLock();window.scrollTo(0,0);
 }
@@ -905,7 +903,7 @@ async function save(){
   const now=new Date().toISOString();
   const doc={no:cur.no,year:cur.year,customer:cur.customer.trim(),addr:(cur.addr||"").trim(),phone:(cur.phone||"").trim(),pib:(cur.pib||"").trim(),date:cur.date,status:cur.status,note:cur.note||"",segments,items:flat,
     totalKom:cntK(flat),totalM2:sumM(flat),updatedAt:now,createdAt:cur._new?now:((orders.find(o=>oid(o)===id)||{}).createdAt||now)};
-  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm,...(i.deb?{deb:i.deb}:{})}))}));renderItems();$("btnDel").classList.remove("hide");$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
+  try{await db.collection("orders").doc(id).set(doc);custSync(doc);cur._new=false;dirty=false;if(dropped>0){dirty=true}else cur.segments=segments.map(sg=>({tip:sg.tip,sid:sg.sid,status:sg.status,items:sg.items.map(i=>({vrsta:i.vrsta,tip:sg.tip,duzina:i.duzina||"",um:i.um,sirina:i.sirina||"",boja:i.boja,kom:i.kom,jm:i.jm,...(i.deb?{deb:i.deb}:{})}))}));renderItems();$("status").textContent=dropped>0?"Sačuvano, ali "+dropped+" nepotpunih redova NIJE sačuvano (nedostaje vrsta, dužina ili količina) – ostali su u formi, dopuni ih i sačuvaj ponovo.":"Sačuvano ✓";if(!(dropped>0))saveToast();lastDoc=doc;stockWarnShow(doc);try{const d=await syncProformas(doc);if(d.length)$("status").textContent="Sačuvano ✓ – ažuriran i predračun "+d.join(", ")}catch(e){}return true}
   catch(e){$("status").textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata");return false}
 }
 
@@ -948,7 +946,7 @@ async function syncProformas(doc){
   return done;
 }
 $("btnSave").onclick=save;
-$("btnDel").onclick=async()=>{
+const _bd=$("btnDel");if(_bd)_bd.onclick=async()=>{
   if(!(await ask("Obrisati radni nalog "+cur.no+"/"+cur.year+" ("+cur.customer+")? Brisanje se ne može poništiti.","Obriši")))return;
   try{await db.collection("orders").doc(oid(cur)).delete();dirty=false;closeForm()}catch(e){$("status").textContent="Brisanje nije uspelo."}
 };
@@ -1014,7 +1012,7 @@ function lockNums(o){const id=oid(o);return otpr.filter(x=>otpOrderIds(x).has(id
 function applyOrderLock(){
   const lk=!!cur&&!cur._new&&!cur._pro&&isOrderLocked(cur),rl=ROLE==="radnik",ro=ROLE==="pregled";
   document.querySelectorAll("#view > .card input,#view > .card select,#view > .card textarea,#view > .card button").forEach(el=>{el.disabled=ro||(rl?!(el.id==="fSt"||el.dataset.gst!==undefined):(lk&&el.id!=="fSt"&&el.dataset.gst===undefined))});
-  $("btnDel").disabled=lk||rl||ro;$("btnSave").disabled=ro;
+  $("btnSave").disabled=ro;
   const m=$("lockMsg");m.classList.toggle("hide",!(lk||rl||ro));if(rl)m.textContent="Radnik: možeš da menjaš samo status.";else if(ro)m.textContent="Samo pregled – izmene nisu dozvoljene.";else if(lk)m.textContent="🔒 Nalog je zaključan jer je izdata otpremnica "+lockNums(cur)+". Menjati možeš samo status. Podešavanje možeš da promeniš u tabu Podešavanja.";
 }
 function applyProLock(){
@@ -1130,7 +1128,7 @@ function copyPro(src){
   {const so=orders.find(x=>oid(x)===c.orderId),sg=(c.segments&&c.segments.length)?c.segments:(so&&so.segments)||null;if(sg){d.segments=editSegs(sg).map(g=>({...g,items:g.items.map(i=>({...i,m2:Math.round(rowM2(i)*100)/100,jm:rowUnit(i)}))}));d.samostalan=true}}
   openPro(d);pdirty=true;$("pstatus").textContent="Kopija predračuna "+(src.no?src.no+"/"+src.year:"")+" – nije povezana sa radnim nalogom. Proveri i sačuvaj.";
 }
-$("btnCopy").onclick=()=>{syncHead();copyOrder(cur)};
+
 $("pCopy").onclick=()=>copyPro(pcur);
 /* ---------- zaliha ---------- */
 let zaliha=[];
@@ -1558,7 +1556,7 @@ async function savePro(){
   const doc={no:pcur.no,year:pcur.year,orderId:pcur.orderId||"",orderNo:pcur.orderNo||"",customer:pcur.customer.trim(),addr:(pcur.addr||"").trim(),phone:(pcur.phone||"").trim(),pib:(pcur.pib||"").trim(),kupac:kupacOf(pcur),date:pcur.date,note:pcur.note||"",odvojeno:!!pcur.odvojeno,pdv:t.rate,placeno:t.paid,ostalo:t.left,uplate:(pcur.uplate||[]).filter(u=>num(u.iznos)>0).map(u=>({date:u.date||"",iznos:r2(num(u.iznos)),nap:u.nap||""})),
    lines:lines.map(l=>({vrsta:String(l.vrsta).trim(),boja:l.boja||"",duzina:l.duzina,kom:l.kom,m2:num(l.m2),jm:l.jm||"m²",cena:cn(l),iznos:lineAmt(l,t.rate,kupacOf(pcur)),...(l.sid?{sid:l.sid}:{})})),osnovica:t.b,pdvIznos:t.p,ukupno:t.t,createdAt:old?old.createdAt:now,updatedAt:now};
   if(!pcur.orderId&&pcur.segments&&pcur.segments.length){doc.segments=pcur.segments;doc.samostalan=true}
-  try{await db.collection("proformas").doc(pcur.year+"_"+pcur.no).set(doc);custSync(doc);pcur._new=false;pdirty=false;$("pNo").disabled=$("pYr").disabled=true;$("pDel").classList.remove("hide");S.textContent="Sačuvano ✓";return true}
+  try{await db.collection("proformas").doc(pcur.year+"_"+pcur.no).set(doc);custSync(doc);pcur._new=false;pdirty=false;$("pNo").disabled=$("pYr").disabled=true;$("pDel").classList.remove("hide");S.textContent="Sačuvano ✓";saveToast();return true}
   catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata");return false}
 }
 $("pSave").onclick=savePro;
@@ -1980,7 +1978,7 @@ $("oSave").onclick=async()=>{
       const segs=oo.segments?oo.segments.map((sg,i)=>({...sg,sid:sg.sid||"s"+i,status:(ds[i]&&ds[i].del>0.005)?"zavrsen":(sg.status||(oo.status==="u_radu"?"u_radu":"zavrsen"))})):oo.segments;
       const ns=full?"isporucen":((oo.status==="u_radu"&&segs&&segs.every(g=>g.status==="zavrsen"))?"zavrsen":(oo.status==="isporucen"?"zavrsen":oo.status));
       if(ns!==oo.status||JSON.stringify(segs)!==JSON.stringify(oo.segments)){try{await db.collection("orders").doc(id).set({...oo,segments:segs,status:ns,updatedAt:now})}catch(e){}}}
-    ocur._new=false;odirty=false;$("oNo").disabled=$("oYr").disabled=true;$("oDel").classList.remove("hide");S.textContent="Sačuvano ✓"}
+    ocur._new=false;odirty=false;$("oNo").disabled=$("oYr").disabled=true;$("oDel").classList.remove("hide");S.textContent="Sačuvano ✓";saveToast()}
   catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata")}
 };
 $("oDel").onclick=async()=>{
@@ -3563,7 +3561,7 @@ async function sxSave(p,id,okTxt){const ok=okTxt||"✓ Sačuvano";
 /* Brza navigacija na vrhu Podešavanja: dugme po grupi */
 function setNavBuild(){const n=$("setNav");if(!n)return;const gs=[...document.querySelectorAll("#sett .sgrp")];
   gs.forEach((g,i)=>g.id="sg"+i);n.innerHTML=gs.map((g,i)=>`<button data-go="sg${i}">${esc(g.textContent)}</button>`).join("")}
-function saveToast(msg,err){const s=$("sett");if(!s||s.classList.contains("hide"))return;let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
+function saveToast(msg,err){let t=$("sxToast");if(!t){t=document.createElement("div");t.id="sxToast";document.body.appendChild(t)}
   t.textContent=msg||"✓ Sačuvano";t.className=err?"err on":"on";clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2600)}
 function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/svg+xml"){const r=new FileReader();r.onload=()=>res(String(r.result));r.onerror=rej;r.readAsDataURL(file);return}
   const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{const k=Math.min(1,400/img.width,160/img.height),c=document.createElement("canvas");c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/png"))};img.onerror=()=>{URL.revokeObjectURL(u);rej()};img.src=u})}

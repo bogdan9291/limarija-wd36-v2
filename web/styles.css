@@ -188,7 +188,7 @@ button.klik{animation:klikBtn .38s ease-out}
 .sxsave{margin-top:14px;align-items:center}
 .sxst{padding:0 8px!important;text-align:left;font-weight:700}.sxst.ok{color:#1f7a3d}
 #sett .row button{transition:transform .12s}
-#sxToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#1f7a3d;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999}
+#sxToast{position:fixed;left:50%;bottom:130px;transform:translate(-50%,20px);background:#1f7a3d;color:#fff;padding:12px 22px;border-radius:8px;font-weight:700;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:99999}
 #sxToast.err{background:#c0392b}#sxToast.on{opacity:1;transform:translate(-50%,0)}
 .sxchk{display:inline-flex;align-items:center;gap:6px;font-size:14px;cursor:pointer}.sxchk input{width:auto}
 .sxprev{margin-top:8px;max-width:640px}
@@ -213,8 +213,8 @@ button.klik{animation:klikBtn .38s ease-out}
 @media screen{#lblRoot .lpvopt{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ddd;padding-top:8px}#lblRoot .lpvopt select,#lblRoot .lpvopt input{width:auto}#lblRoot .lpvopt .hide{display:none}}
 
 .bargrp{flex-basis:100%;margin-top:6px;padding:8px 0 0;border-top:1px dashed var(--bd,#ccc)}
-.bargt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+
 .bargrp .row{margin:0}
 button.lblbtn{background:#23272e;color:#fff;border-color:#23272e;display:inline-flex;align-items:center;gap:8px;font-weight:700;margin-right:10px}
 button.lblbtn:hover{background:#000}
-#view.promode #barMag .bargt{display:none}
+#view.promode #barMag 

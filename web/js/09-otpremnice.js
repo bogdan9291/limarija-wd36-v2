@@ -193,7 +193,7 @@ $("oSave").onclick=async()=>{
       const segs=oo.segments?oo.segments.map((sg,i)=>({...sg,sid:sg.sid||"s"+i,status:(ds[i]&&ds[i].del>0.005)?"zavrsen":(sg.status||(oo.status==="u_radu"?"u_radu":"zavrsen"))})):oo.segments;
       const ns=full?"isporucen":((oo.status==="u_radu"&&segs&&segs.every(g=>g.status==="zavrsen"))?"zavrsen":(oo.status==="isporucen"?"zavrsen":oo.status));
       if(ns!==oo.status||JSON.stringify(segs)!==JSON.stringify(oo.segments)){try{await db.collection("orders").doc(id).set({...oo,segments:segs,status:ns,updatedAt:now})}catch(e){}}}
-    ocur._new=false;odirty=false;$("oNo").disabled=$("oYr").disabled=true;$("oDel").classList.remove("hide");S.textContent="Sačuvano ✓"}
+    ocur._new=false;odirty=false;$("oNo").disabled=$("oYr").disabled=true;$("oDel").classList.remove("hide");S.textContent="Sačuvano ✓";saveToast()}
   catch(e){S.textContent="Greška pri čuvanju: "+(e.message||e.code||"nepoznata")}
 };
 $("oDel").onclick=async()=>{
