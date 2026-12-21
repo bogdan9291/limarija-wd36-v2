@@ -41,8 +41,9 @@ const debTxt=d=>d?String(d).replace(".",","):"";
 /* Debljine: lista i podrazumevane vrednosti po boji dolaze iz Podešavanja (SET.mgDebs, SET.mgDebDef, SET.mgDebBoja). */
 const MAG_DEBS_DEF=["0.4","0.45","0.5","0.55","0.6","0.7"],MAG_DEF_BOJA={"drvo dekor":"0.4"};
 const debNorm=v=>{const n=parseFloat(String(v).replace(",","."));return isFinite(n)&&n>0?String(Math.round(n*1000)/1000):""};
-function magDebList(){const base=Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF;const used=new Set(base);
-  try{for(const k of magKret)if(k&&k.deb){const d=debNorm(k.deb);if(d)used.add(d)}for(const a of magArt)if(a&&a.deb){const d=debNorm(a.deb);if(d)used.add(d)}}catch(e){}
+function magDebBase(){return (Array.isArray(SET.mgDebs)&&SET.mgDebs.length?SET.mgDebs.map(debNorm).filter(Boolean):MAG_DEBS_DEF).slice().sort((a,b)=>a-b)}
+function magDebList(){const base=magDebBase();const used=new Set(base);
+  try{for(const k of magKret)if(k&&k.deb){const d=debNorm(k.deb);if(d&&Number(d)<=10)used.add(d)}for(const a of magArt)if(a&&a.deb){const d=debNorm(a.deb);if(d)used.add(d)}}catch(e){}
   return [...used].sort((a,b)=>a-b)}
 function magDefDeb(b){const m=SET.mgDebBoja||MAG_DEF_BOJA,t=String(b||"").trim().toLowerCase();if(t){for(const k of Object.keys(m))if(k.toLowerCase()===t&&debNorm(m[k]))return debNorm(m[k])}return debNorm(SET.mgDebDef)||"0.5"}
 const magVar=a=>({naz:"Debljina",jed:"mm",opts:magDebList()}); // gramaža filca se ne vodi (uvek 95 g/m²)

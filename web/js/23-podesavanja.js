@@ -9,7 +9,7 @@ function sxTog(id,t,d,on){return `<div class="setrow"><div><b>${t}</b>${d?`<div 
 function renderSetX(){
   const e=$("setX");if(!e)return;
   if(e.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox")return;
-  const f=firma(),T=SET.tekst||{},y=new Date().getFullYear(),dl=magDebList(),mb=SET.mgDebBoja||MAG_DEF_BOJA;
+  const f=firma(),T=SET.tekst||{},y=new Date().getFullYear(),dl=magDebBase(),mb=SET.mgDebBoja||MAG_DEF_BOJA;
   const G=(n,d)=>`<div class="sgrp">${n}</div>${d?`<div class="sdesc">${d}</div>`:""}`,S=n=>`<div class="stl ssub">${n}</div>`;
   const TI=k=>{const r=SX_TEXT.find(x=>x[0]===k);return `<div style="flex:1;min-width:210px"><label>${r[1]}</label><input data-tk="${k}" placeholder="${esc(r[2])}" value="${esc(T[k]||"")}"></div>`};
   e.innerHTML=`
