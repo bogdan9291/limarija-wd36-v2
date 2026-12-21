@@ -211,3 +211,10 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lpvbody .lbl{box-shadow:0 0 0 1px #888,0 2px 10px rgba(0,0,0,.3)}
 }
 @media screen{#lblRoot .lpvopt{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid #ddd;padding-top:8px}#lblRoot .lpvopt select,#lblRoot .lpvopt input{width:auto}#lblRoot .lpvopt .hide{display:none}}
+
+.bargrp{flex-basis:100%;margin-top:6px;padding:8px 0 0;border-top:1px dashed var(--bd,#ccc)}
+.bargt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin-bottom:6px}
+.bargrp .row{margin:0}
+button.lblbtn{background:#23272e;color:#fff;border-color:#23272e;display:inline-flex;align-items:center;gap:8px;font-weight:700;margin-right:10px}
+button.lblbtn:hover{background:#000}
+#view.promode #barMag .bargt{display:none}
