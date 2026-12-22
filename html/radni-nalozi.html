@@ -3516,6 +3516,9 @@ const HS_L=[["adresa","Adresa"],["pib","PIB"],["mb","Matični broj"],["racun","T
 function sxPrev(){const h=$("sxPrevH"),f=$("sxPrevF");if(h)h.innerHTML=`<div style="font-size:12px;color:var(--mu);margin-bottom:4px">Pregled</div><div style="background:#fff;color:#000;padding:8px 12px;border:1px solid var(--bd)">${fHdr(true)}</div>`;if(f)f.innerHTML=`<div style="font-size:12px;color:var(--mu);margin-bottom:4px">Pregled</div><div style="background:#fff;color:#000;padding:8px 12px;border:1px solid var(--bd)">${fFoot()||"<i style=\"color:#777\">Bez podnožja</i>"}</div>`}
 const sxF=[["brand","Naziv na vrhu dokumenta","Limarija WD-36"],["naziv","Pun naziv firme"],["adresa","Adresa"],["pib","PIB"],["mb","Matični broj"],["racun","Tekući račun"],["tel","Telefon"],["email","E-pošta (neobavezno)"]];
 function sxTog(id,t,d,on){return `<div class="setrow"><div><b>${t}</b>${d?`<div style="color:var(--mu);font-size:13px;margin-top:4px">${d}</div>`:""}</div><label class="tgl"><input type="checkbox" id="${id}" ${on?"checked":""} aria-label="${esc(t)}"><i></i></label></div>`}
+/* Spisak štampača (samo u instaliranom programu); učitava se jednom, pa se podešavanja ponovo iscrtaju. */
+let LBL_PRN=null;
+async function lblLoadPrinters(){if(LBL_PRN!==null)return;LBL_PRN=[];try{const a=await claude.use("app");if(a&&a.printers){LBL_PRN=await a.printers();renderSetX()}}catch(e){}}
 function renderSetX(){
   const e=$("setX");if(!e)return;
   if(e.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)&&document.activeElement.type!=="checkbox")return;
@@ -3564,6 +3567,8 @@ function renderSetX(){
   <div class="setrow"><div><b>Font</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Ako izabrani font nije instaliran na računaru, koristi se sledeći sličan.</div></div>
    <select id="sxLbFont" style="width:auto">${[["bahn","Bahnschrift (uska, podebljana)"],["narrow","Arial Narrow"],["arial","Arial"]].map(([k,l])=>`<option value="${k}" ${lblCfg().font===k?"selected":""}>${l}</option>`).join("")}</select></div>
   ${sxTog("sxLbSame","Sve nalepnice istih dimenzija","Isključeno: svaka nalepnica je visoka koliko joj treba sadržaj (manje trake se troši). Uključeno: sve su visine najviše nalepnice u nalogu.",lblCfg().same)}
+  <div class="setrow"><div><b>Štampač za nalepnice</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Kad izabereš štampač, klik na „Štampaj“ šalje svaku nalepnicu odmah, tačne veličine (62 mm × visina), uspravno i bez prozora za štampu. Ako nešto ne radi, vrati na „Otvori prozor za štampu“.</div></div>
+   <select id="sxLbPrn" style="width:auto;max-width:280px"><option value="">Otvori prozor za štampu</option>${(LBL_PRN||[]).map(x=>`<option value="${esc(x.name)}" ${lblCfg().printer===x.name?"selected":""}>${esc(x.name)}</option>`).join("")}${lblCfg().printer&&!(LBL_PRN||[]).some(x=>x.name===lblCfg().printer)?`<option value="${esc(lblCfg().printer)}" selected>${esc(lblCfg().printer)}</option>`:""}</select></div>
   <div class="setrow"><div><b>Okretanje pri štampi</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Ako štampač štampa nalepnicu ležeće umesto uspravno, probaj 90° udesno, a ako je okrenuta naopako, 90° ulevo. Pregled na ekranu ostaje isti.</div></div>
    <select id="sxLbRot" style="width:auto">${[["0","Bez okretanja"],["90","90° udesno"],["270","90° ulevo"]].map(([k,l])=>`<option value="${k}" ${lblCfg().rot===k?"selected":""}>${l}</option>`).join("")}</select></div>
   ${S("Šta se štampa na vrhu")}
@@ -3590,7 +3595,7 @@ function renderSetX(){
   <div style="color:var(--mu);font-size:13px;margin:12px 0 6px">Izuzeci po boji (kada boja nema svoju debljinu, važi podrazumevana):</div>
   <div class="row" style="flex-wrap:wrap;gap:8px">${BOJE.map(b=>{const k=Object.keys(mb).find(x=>x.toLowerCase()===b.toLowerCase()),v=k?debNorm(mb[k]):"";return `<div style="min-width:150px"><label>${esc(b)}</label><select data-db="${esc(b)}"><option value="">podrazumevana</option>${dl.map(d=>`<option value="${d}" ${d===v?"selected":""}>${d.replace(".",",")} mm</option>`).join("")}</select></div>`}).join("")}</div>
   <div class="row sxsave"><button class="p" id="sxDebSave">Sačuvaj debljine</button><span class="msg sxst" id="sxDebSt"></span></div>`;
-  setNavBuild();sxMsgShow();sxPrev();
+  setNavBuild();lblLoadPrinters();sxMsgShow();sxPrev();
 }
 const SXMSG={};
 function sxMsgShow(){const n=Date.now();for(const id of Object.keys(SXMSG)){const s=$(id);if(!s)continue;if(n-SXMSG[id].t>6000){s.textContent="";s.classList.remove("ok");delete SXMSG[id]}else{s.textContent=SXMSG[id].m;s.classList.toggle("ok",!SXMSG[id].err)}}}
@@ -3639,7 +3644,7 @@ function sxLogoFit(file){return new Promise((res,rej)=>{if(file.type==="image/sv
       await saveSet({mgOpt:{...(SET.mgOpt||{}),otpr:t.checked}});magRecInfo=null;magRecSoon()}
     else if(id==="sxWarn")await saveSet({mgOpt:{...(SET.mgOpt||{}),warn:t.checked}});
     else if(id==="sxKad"){await saveSet({mgOpt:{...(SET.mgOpt||{}),kad:t.value}});magRecInfo=null;magRecSoon()}
-    else if(id==="sxLbSize"||id==="sxLbFont"||id==="sxLbRot"){await saveSet({lbl:{...(SET.lbl||{}),[id==="sxLbSize"?"size":id==="sxLbFont"?"font":"rot"]:t.value}})}
+    else if(id==="sxLbSize"||id==="sxLbFont"||id==="sxLbRot"||id==="sxLbPrn"){await saveSet({lbl:{...(SET.lbl||{}),[id==="sxLbSize"?"size":id==="sxLbFont"?"font":id==="sxLbPrn"?"printer":"rot"]:t.value}})}
     else if(id==="sxLbSame"||id==="sxLbBrand"||id==="sxLbTel"||id==="sxLbDate"||id==="sxLbPrev"){const k={sxLbSame:"same",sxLbBrand:"brand",sxLbTel:"tel",sxLbDate:"date",sxLbPrev:"prev"}[id];await saveSet({lbl:{...(SET.lbl||{}),[k]:t.checked}})}
     else if(id==="sxVred"){await saveSet({mgVred:t.checked});magVal=t.checked;if($("magVal"))$("magVal").checked=magVal;try{renderMag()}catch(x){}}});
 })();
@@ -3649,7 +3654,7 @@ const LBL_W=62; // mm
 const LBL_FONTS={bahn:'"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Arial,sans-serif',narrow:'"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif',arial:'Arial,"Liberation Sans",sans-serif'};
 const LBL_SIZE={m:.88,n:1,v:1.12};
 /* Podešavanja nalepnica (Podešavanja → Nalepnice) sa podrazumevanim vrednostima. */
-function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same,rot:c.rot==="90"||c.rot==="270"?c.rot:"0"}}
+function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same,rot:c.rot==="90"||c.rot==="270"?c.rot:"0",printer:typeof c.printer==="string"?c.printer:""}}
 function lblProd(v){let s=String(v||"").trim();if(!s)return"";const fc=/\bfilc\b/i.test(s);s=s.replace(/\s*\bfilc\b\s*/ig," ").replace(/\s*[+&\/,-]+\s*$/,"").replace(/^\s*[+&\/,-]+\s*/,"").replace(/\s+/g," ").trim();s=s.replace(/^TR\s*(\d+)/i,"TR$1");return s+(fc?" + filc":"")}
 function lblRowTxt(it){const u=rowUnit(it),k=num(it.kom);let len="";
   if(lenOf(it)&&num(it.duzina)){len=mLen(it)?mTxt(lenM(it))+" m":mTxt(num(it.duzina)/1000)+" m";if(kindOf(it.tip||"trapez")==="opsiv"&&num(it.sirina))len+=" · RŠ "+num(it.sirina)}
@@ -3704,8 +3709,22 @@ function lblOpen(o,S){
   root.addEventListener("input",ev=>{if(ev.target.id==="lblN"){opt.naziv=ev.target.value.trim();lblDraw()}else if(ev.target.id==="lblT"){opt.tel=ev.target.value.trim();lblDraw()}});
   document.body.appendChild(root);lblDraw();if(!lblCfg().prev)lblDoPrint(S);
 }
-function lblDoPrint(S){
+/* Direktna štampa: ako je u podešavanjima izabran štampač, svaka nalepnica ide kao zaseban posao tačno zadate veličine (bez prozora za štampu). */
+async function lblDirect(S,printer){
+  const root=document.getElementById("lblRoot"),say=t=>{const i=root&&root.querySelector("#lblInfo");if(i)i.innerHTML=t;if(S)S.textContent=t.replace(/<[^>]+>/g,"")};
+  let app=null;try{app=await claude.use("app")}catch(e){}
+  if(!app||!app.printLabels)return false;
+  const css=[...document.styleSheets].map(ss=>{try{return[...ss.cssRules]}catch(e){return[]}}).flat().filter(r=>r.cssText.includes("lblRoot")&&!/^@media/.test(r.cssText)).map(r=>r.cssText).join("\n");
+  const labels=[...root.querySelectorAll(".lpvbody .lbl")].map((l,i)=>({html:l.outerHTML,h:lblHs[i],w:LBL_W}));
+  say("Šaljem na štampač „"+esc(printer)+"“…");
+  try{const r=await app.printLabels({printer,css,labels});say("✓ Poslato na štampač: "+r.n+" "+(r.n===1?"nalepnica":"nalepnice"));if(typeof saveToast==="function")saveToast("✓ Poslato na štampač");
+    if(!root.classList.contains("pv"))root.remove()}
+  catch(e){say('<b style="color:#c0392b">Direktna štampa nije uspela: '+esc(e.message||e)+'.</b> Ako se ponavlja, u Podešavanja → Nalepnice izaberi „Otvori prozor za štampu“.');}
+  return true;
+}
+async function lblDoPrint(S){
   const root=document.getElementById("lblRoot");if(!root)return;
+  const pr=lblCfg().printer;if(pr&&await lblDirect(S,pr))return;
   document.getElementById("lblStyle")?.remove();
   const rot=lblCfg().rot,bd=root.querySelector(".lpvbody"),orig=bd.innerHTML;
   /* Okretanje: neki drajveri (npr. Brother QL) štampaju stranicu uspravno kao ležeću. Tada se stranica šalje ležeća, a nalepnica se okrene u njoj. */

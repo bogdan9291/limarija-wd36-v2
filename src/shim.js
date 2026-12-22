@@ -92,7 +92,7 @@
       update: (a) => invoke("users.update", a),
       remove: (a) => invoke("users.remove", a),
     };
-    const appObj = { info: () => invoke("info"), openBackups: () => invoke("app.openBackups"), update: () => invoke("app.update"), logout: () => invoke("app.logout"), backupNow: () => invoke("app.backupNow"), backupInfo: () => invoke("app.backupInfo"), pickMirror: () => invoke("app.pickMirror"), clearMirror: () => invoke("app.clearMirror") };
+    const appObj = { printers: () => invoke("app.printers"), printLabels: (a) => invoke("app.printLabels", a), info: () => invoke("info"), openBackups: () => invoke("app.openBackups"), update: () => invoke("app.update"), logout: () => invoke("app.logout"), backupNow: () => invoke("app.backupNow"), backupInfo: () => invoke("app.backupInfo"), pickMirror: () => invoke("app.pickMirror"), clearMirror: () => invoke("app.clearMirror") };
 
     return {
       async use(name) {
