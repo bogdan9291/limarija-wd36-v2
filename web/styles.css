@@ -194,13 +194,13 @@ button.klik{animation:klikBtn .38s ease-out}
 .sxprev{margin-top:8px;max-width:640px}
 .sxno{color:#c0392b;font-size:12px;font-style:normal}
 #lblRoot{display:none}
-#lblRoot .lbl{width:62mm;box-sizing:border-box;padding:2mm 2.5mm;background:#fff;color:#000;font-family:"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Arial,sans-serif;break-after:page;page-break-after:always;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#lblRoot .lbl{width:62mm;box-sizing:border-box;padding:10mm 2.5mm;background:#fff;color:#000;font-family:"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Arial,sans-serif;break-after:page;page-break-after:always;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 #lblRoot .lbl:last-child{break-after:auto;page-break-after:auto}
 #lblRoot .lh{text-align:center;border-bottom:.9mm solid #000;padding-bottom:1mm}
 #lblRoot .lh b{display:block;font-size:calc(20pt*var(--ls,1));font-weight:700;line-height:1.05;white-space:nowrap}
 #lblRoot .lh span{display:block;font-size:calc(10pt*var(--ls,1));line-height:1.25}
 #lblRoot .lk{font-size:calc(22pt*var(--ls,1));font-weight:700;line-height:1.05;text-align:center;margin-top:2mm;overflow-wrap:anywhere}
-#lblRoot .lp{font-size:calc(14pt*var(--ls,1));font-weight:700;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 1mm}
+#lblRoot .lp{font-size:calc(14pt*var(--ls,1));font-weight:700;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 2mm}
 #lblRoot .lr{display:flex;justify-content:space-between;gap:2mm;font-size:calc(19pt*var(--ls,1));font-weight:700;line-height:1.22;margin-top:.5mm}
 #lblRoot .lt{text-align:right;border-top:.9mm solid #000;margin-top:2mm;padding-top:.6mm}
 #lblRoot .lt span{font-size:calc(10pt*var(--ls,1))}#lblRoot .lt b{font-size:calc(24pt*var(--ls,1));font-weight:700;margin-left:1.5mm}
