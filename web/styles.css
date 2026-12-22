@@ -200,7 +200,7 @@ button.klik{animation:klikBtn .38s ease-out}
 #lblRoot .lh b{display:block;font-size:calc(20pt*var(--ls,1));font-weight:700;line-height:1.05;white-space:nowrap}
 #lblRoot .lh span{display:block;font-size:calc(10pt*var(--ls,1));line-height:1.25}
 #lblRoot .lk{font-size:calc(22pt*var(--ls,1));font-weight:700;line-height:1.05;text-align:center;margin-top:2mm;overflow-wrap:anywhere}
-#lblRoot .lp{font-size:calc(14pt*var(--ls,1));font-weight:700;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 2mm}
+#lblRoot .lp{font-size:calc(11pt*var(--ls,1));font-weight:800;line-height:1.2;text-align:center;margin-top:2mm;background:#000;color:#fff;padding:.6mm 2mm}
 #lblRoot .lr{display:flex;justify-content:space-between;gap:2mm;font-size:calc(19pt*var(--ls,1));font-weight:700;line-height:1.22;margin-top:.5mm}
 #lblRoot .lt{text-align:right;border-top:.9mm solid #000;margin-top:2mm;padding-top:.6mm}
 #lblRoot .lt span{font-size:calc(10pt*var(--ls,1))}#lblRoot .lt b{font-size:calc(24pt*var(--ls,1));font-weight:700;margin-left:1.5mm}
