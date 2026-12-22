@@ -27,7 +27,7 @@ let lblH=0,lblHs=[];
 /* Tekst koji ne sme da se lomi (firma, tip lima i boja, dimenzije, ukupno) se skuplja dok ne stane u jedan red. */
 function lblFit(root){
   const fit=(el,tgt)=>{tgt=tgt||el;el.style.whiteSpace="nowrap";let s=parseFloat(getComputedStyle(tgt).fontSize);const pr=parseFloat(getComputedStyle(el).paddingRight)||0;while(el.scrollWidth+pr>el.clientWidth+0.5&&s>9){s-=0.5;tgt.style.fontSize=s+"px"}};
-  root.querySelectorAll(".lh b,.lp,.lr").forEach(e=>fit(e));
+  root.querySelectorAll(".lh b,.lr").forEach(e=>fit(e));
   root.querySelectorAll(".lbl").forEach(l=>{const r=[...l.querySelectorAll(".lr")];if(r.length>1){const m=Math.min(...r.map(e=>parseFloat(getComputedStyle(e).fontSize)));r.forEach(e=>{e.style.fontSize=m+"px"})}});
   root.querySelectorAll(".lt").forEach(e=>fit(e,e.querySelector("b")));
 }
