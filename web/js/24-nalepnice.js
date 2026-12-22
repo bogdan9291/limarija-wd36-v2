@@ -4,7 +4,7 @@ const LBL_W=62; // mm
 const LBL_FONTS={bahn:'"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Arial,sans-serif',narrow:'"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif',arial:'Arial,"Liberation Sans",sans-serif'};
 const LBL_SIZE={m:.88,n:1,v:1.12};
 /* Podešavanja nalepnica (Podešavanja → Nalepnice) sa podrazumevanim vrednostima. */
-function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same}}
+function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same,rot:c.rot==="90"||c.rot==="270"?c.rot:"0"}}
 function lblProd(v){let s=String(v||"").trim();if(!s)return"";const fc=/\bfilc\b/i.test(s);s=s.replace(/\s*\bfilc\b\s*/ig," ").replace(/\s*[+&\/,-]+\s*$/,"").replace(/^\s*[+&\/,-]+\s*/,"").replace(/\s+/g," ").trim();s=s.replace(/^TR\s*(\d+)/i,"TR$1");return s+(fc?" + filc":"")}
 function lblRowTxt(it){const u=rowUnit(it),k=num(it.kom);let len="";
   if(lenOf(it)&&num(it.duzina)){len=mLen(it)?mTxt(lenM(it))+" m":mTxt(num(it.duzina)/1000)+" m";if(kindOf(it.tip||"trapez")==="opsiv"&&num(it.sirina))len+=" · RŠ "+num(it.sirina)}
@@ -62,11 +62,16 @@ function lblOpen(o,S){
 function lblDoPrint(S){
   const root=document.getElementById("lblRoot");if(!root)return;
   document.getElementById("lblStyle")?.remove();
+  const rot=lblCfg().rot,bd=root.querySelector(".lpvbody"),orig=bd.innerHTML;
+  /* Okretanje: neki drajveri (npr. Brother QL) štampaju stranicu uspravno kao ležeću. Tada se stranica šalje ležeća, a nalepnica se okrene u njoj. */
+  if(rot!=="0"){bd.innerHTML=[...bd.querySelectorAll(".lbl")].map((l,i)=>{const h=lblHs[i];
+    return `<div class="lrw" style="width:${h}mm;height:${LBL_W}mm"><div class="lrin" style="width:${LBL_W}mm;height:${h}mm;transform:${rot==="90"?`translateX(${h}mm) rotate(90deg)`:`translateY(${LBL_W}mm) rotate(-90deg)`}">${l.outerHTML}</div></div>`}).join("")}
   const st=document.createElement("style");st.id="lblStyle";
-  const pg=lblHs.map((h,i)=>`@page lp${i}{size:${LBL_W}mm ${h}mm;margin:0}#lblRoot .lbl:nth-child(${i+1}){page:lp${i};height:${h}mm}`).join("");
-  st.textContent=`@media print{@page{size:${LBL_W}mm ${lblHs[0]||lblH}mm;margin:0}${pg}body.prtL{background:#fff}body.prtL>*:not(#lblRoot){display:none!important}body.prtL #lblRoot{display:block!important;visibility:visible!important;position:static!important;background:none!important;padding:0!important}#lblRoot .lpvbody{display:block!important;zoom:1!important}.lpvbar{display:none!important}}`;
+  const pg=lblHs.map((h,i)=>rot==="0"?`@page lp${i}{size:${LBL_W}mm ${h}mm;margin:0}#lblRoot .lpvbody>:nth-child(${i+1}){page:lp${i};height:${h}mm}`:`@page lp${i}{size:${h}mm ${LBL_W}mm;margin:0}#lblRoot .lpvbody>:nth-child(${i+1}){page:lp${i}}`).join("");
+  const first=rot==="0"?`${LBL_W}mm ${lblHs[0]||lblH}mm`:`${lblHs[0]||lblH}mm ${LBL_W}mm`;
+  st.textContent=`@media print{@page{size:${first};margin:0}${pg}body.prtL{background:#fff}body.prtL>*:not(#lblRoot){display:none!important}body.prtL #lblRoot{display:block!important;visibility:visible!important;position:static!important;background:none!important;padding:0!important}#lblRoot .lpvbody{display:block!important;zoom:1!important}#lblRoot .lrw{position:relative;overflow:hidden;break-inside:avoid}#lblRoot .lrin{position:absolute;left:0;top:0;transform-origin:0 0}#lblRoot .lrin .lbl{height:100%!important}.lpvbar{display:none!important}}`;
   document.head.appendChild(st);document.body.classList.add("prtL");
-  const done=()=>{document.body.classList.remove("prtL");st.remove();window.removeEventListener("afterprint",done);if(!root.classList.contains("pv"))root.remove()};
+  const done=()=>{document.body.classList.remove("prtL");st.remove();window.removeEventListener("afterprint",done);if(!root.classList.contains("pv"))root.remove();else if(rot!=="0")bd.innerHTML=orig};
   window.addEventListener("afterprint",done);
   setTimeout(()=>{try{window.print()}catch(e){done();if(S)S.textContent="Štampa nije dostupna u ovom prikazu."}},80);
 }
