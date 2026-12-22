@@ -5,7 +5,7 @@ const LBL_FONTS={bahn:'"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Ar
 const LBL_SIZE={m:.88,n:1,v:1.12};
 /* Podešavanja nalepnica (Podešavanja → Nalepnice) sa podrazumevanim vrednostima. */
 function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same,rot:c.rot==="90"||c.rot==="270"?c.rot:"0",printer:typeof c.printer==="string"?c.printer:""}}
-function lblProd(v){let s=String(v||"").trim();if(!s)return"";const fc=/\bfilc\b/i.test(s);s=s.replace(/\s*\bfilc\b\s*/ig," ").replace(/\s*[+&\/,-]+\s*$/,"").replace(/^\s*[+&\/,-]+\s*/,"").replace(/\s+/g," ").trim();s=s.replace(/^TR\s*(\d+)/i,"TR$1");return s+(fc?" + filc":"")}
+function lblProd(v){let s=String(v||"").trim().replace(/^trapezni\s+lim\b[\s:\-–]*/i,"");if(!s)return"";const fc=/\bfilc\b/i.test(s);s=s.replace(/\s*\bfilc\b\s*/ig," ").replace(/\s*[+&\/,-]+\s*$/,"").replace(/^\s*[+&\/,-]+\s*/,"").replace(/\s+/g," ").trim();s=s.replace(/^TR\s*(\d+)/i,"TR$1");return s+(fc?" + filc":"")}
 function lblRowTxt(it){const u=rowUnit(it),k=num(it.kom);let len="";
   if(lenOf(it)&&num(it.duzina)){len=mLen(it)?mTxt(lenM(it))+" m":mTxt(num(it.duzina)/1000)+" m";if(kindOf(it.tip||"trapez")==="opsiv"&&num(it.sirina))len+=" · RŠ "+num(it.sirina)}
   const un=u==="komad"?"kom":u;const q=(u==="komad"||u==="set")||!len?(Number.isInteger(k)?String(k):fmt(k))+" "+un:(Number.isInteger(k)?String(k):fmt(k))+" kom";
@@ -26,7 +26,7 @@ ${opt.prep?"":`<div class="lk">${esc(o.customer||"")}</div>`}${body}
 let lblH=0,lblHs=[];
 /* Tekst koji ne sme da se lomi (firma, tip lima i boja, dimenzije, ukupno) se skuplja dok ne stane u jedan red. */
 function lblFit(root){
-  const fit=(el,tgt)=>{tgt=tgt||el;el.style.whiteSpace="nowrap";let s=parseFloat(getComputedStyle(tgt).fontSize);while(el.scrollWidth>el.clientWidth+0.5&&s>9){s-=0.5;tgt.style.fontSize=s+"px"}};
+  const fit=(el,tgt)=>{tgt=tgt||el;el.style.whiteSpace="nowrap";let s=parseFloat(getComputedStyle(tgt).fontSize);const pr=parseFloat(getComputedStyle(el).paddingRight)||0;while(el.scrollWidth+pr>el.clientWidth+0.5&&s>9){s-=0.5;tgt.style.fontSize=s+"px"}};
   root.querySelectorAll(".lh b,.lp,.lr").forEach(e=>fit(e));
   root.querySelectorAll(".lbl").forEach(l=>{const r=[...l.querySelectorAll(".lr")];if(r.length>1){const m=Math.min(...r.map(e=>parseFloat(getComputedStyle(e).fontSize)));r.forEach(e=>{e.style.fontSize=m+"px"})}});
   root.querySelectorAll(".lt").forEach(e=>fit(e,e.querySelector("b")));
@@ -40,7 +40,7 @@ function lblDraw(){
   const root=document.getElementById("lblRoot");if(!root||!lblSt)return;const opt=lblSt.opt,C=lblCfg();
   const tmp=document.createElement("div");tmp.style.cssText="position:absolute;left:-9999px;top:0;width:"+LBL_W+"mm";tmp.innerHTML=lblBuild(lblSt.o,opt);root.appendChild(tmp);
   lblFit(tmp);const h2=tmp.innerHTML,labels=[...tmp.querySelectorAll(".lbl")];
-  const hs=labels.map(e=>Math.ceil(e.getBoundingClientRect().height*25.4/96)+2),mx=Math.max(...hs);tmp.remove();
+  const hs=labels.map(e=>Math.ceil(e.getBoundingClientRect().height*25.4/96)),mx=Math.max(...hs);tmp.remove();
   lblHs=C.same?hs.map(()=>mx):hs;lblH=mx;
   const bd=root.querySelector(".lpvbody");bd.innerHTML=h2;bd.querySelectorAll(".lbl").forEach((e,i)=>{e.style.height=lblHs[i]+"mm"});
   const n=labels.length,w=opt.prep&&!opt.naziv?` <b style="color:#c0392b">Upiši naziv preprodavca.</b>`:"";
