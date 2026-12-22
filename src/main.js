@@ -28,6 +28,26 @@ async function saveFile({ filename, data }) {
   return { ok: true, path: r.filePath };
 }
 
+/* ---------- direktna štampa nalepnica (bez prozora za štampu) ----------
+   Svaka nalepnica se štampa kao poseban posao tačno zadate veličine (62 mm × visina), uspravno, bez margina. */
+async function printLabels({ printer, css, labels }) {
+  if (!printer || !Array.isArray(labels) || !labels.length) throw new Error("Nema šta da se štampa.");
+  let n = 0;
+  for (const L of labels) {
+    const h = Math.max(10, Math.min(1000, Number(L.h) || 60)), w = Number(L.w) || 62;
+    const pw = new BrowserWindow({ show: false, width: 700, height: 900, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    try {
+      const html = "<!doctype html><meta charset=utf-8><style>" + String(css || "") + "@page{margin:0}html,body{margin:0;padding:0;background:#fff}#lblRoot{display:block!important;position:static!important;visibility:visible!important;width:" + w + "mm}</style><body><div id=\"lblRoot\">" + String(L.html || "") + "</div>";
+      await pw.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(html));
+      await new Promise((res, rej) => pw.webContents.print(
+        { silent: true, deviceName: printer, printBackground: true, landscape: false, margins: { marginType: "none" }, pageSize: { width: Math.round(w * 1000), height: Math.round(h * 1000) } },
+        (ok, why) => (ok ? res() : rej(new Error(why || "štampač nije prihvatio posao")))));
+      n++;
+    } finally { try { pw.destroy(); } catch (e) { /* ignoriši */ } }
+  }
+  return { ok: true, n };
+}
+
 /* ---------- automatsko ažuriranje (GitHub Releases) ---------- */
 function setupUpdater() {
   if (!app.isPackaged) return;
@@ -75,6 +95,8 @@ else {
         return core.backupInfo();
       }
       if (op === "app.clearMirror") { core.owner(); core.setMirror(""); return core.backupInfo(); }
+      if (op === "app.printers") { core.need(); const l = await win.webContents.getPrintersAsync(); return l.map((p) => ({ name: p.name, isDefault: !!p.isDefault })); }
+      if (op === "app.printLabels") { core.need(); return printLabels(a); }
       if (op === "app.update") { core.owner(); return checkUpdate(); }
       if (op === "app.logout") { core.handle("auth.logout"); win.webContents.reload(); return true; }
       return core.handle(op, a);

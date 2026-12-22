@@ -4,7 +4,7 @@ const LBL_W=62; // mm
 const LBL_FONTS={bahn:'"Bahnschrift SemiCondensed",Bahnschrift,"Arial Narrow",Arial,sans-serif',narrow:'"Arial Narrow","Liberation Sans Narrow",Arial,sans-serif',arial:'Arial,"Liberation Sans",sans-serif'};
 const LBL_SIZE={m:.88,n:1,v:1.12};
 /* Podešavanja nalepnica (Podešavanja → Nalepnice) sa podrazumevanim vrednostima. */
-function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same,rot:c.rot==="90"||c.rot==="270"?c.rot:"0"}}
+function lblCfg(){const c=(typeof SET!=="undefined"&&SET&&SET.lbl)||{};return{size:LBL_SIZE[c.size]?c.size:"n",font:LBL_FONTS[c.font]?c.font:"bahn",brand:c.brand!==false,tel:c.tel!==false,date:c.date!==false,prev:c.prev!==false,same:!!c.same,rot:c.rot==="90"||c.rot==="270"?c.rot:"0",printer:typeof c.printer==="string"?c.printer:""}}
 function lblProd(v){let s=String(v||"").trim();if(!s)return"";const fc=/\bfilc\b/i.test(s);s=s.replace(/\s*\bfilc\b\s*/ig," ").replace(/\s*[+&\/,-]+\s*$/,"").replace(/^\s*[+&\/,-]+\s*/,"").replace(/\s+/g," ").trim();s=s.replace(/^TR\s*(\d+)/i,"TR$1");return s+(fc?" + filc":"")}
 function lblRowTxt(it){const u=rowUnit(it),k=num(it.kom);let len="";
   if(lenOf(it)&&num(it.duzina)){len=mLen(it)?mTxt(lenM(it))+" m":mTxt(num(it.duzina)/1000)+" m";if(kindOf(it.tip||"trapez")==="opsiv"&&num(it.sirina))len+=" · RŠ "+num(it.sirina)}
@@ -59,8 +59,22 @@ function lblOpen(o,S){
   root.addEventListener("input",ev=>{if(ev.target.id==="lblN"){opt.naziv=ev.target.value.trim();lblDraw()}else if(ev.target.id==="lblT"){opt.tel=ev.target.value.trim();lblDraw()}});
   document.body.appendChild(root);lblDraw();if(!lblCfg().prev)lblDoPrint(S);
 }
-function lblDoPrint(S){
+/* Direktna štampa: ako je u podešavanjima izabran štampač, svaka nalepnica ide kao zaseban posao tačno zadate veličine (bez prozora za štampu). */
+async function lblDirect(S,printer){
+  const root=document.getElementById("lblRoot"),say=t=>{const i=root&&root.querySelector("#lblInfo");if(i)i.innerHTML=t;if(S)S.textContent=t.replace(/<[^>]+>/g,"")};
+  let app=null;try{app=await claude.use("app")}catch(e){}
+  if(!app||!app.printLabels)return false;
+  const css=[...document.styleSheets].map(ss=>{try{return[...ss.cssRules]}catch(e){return[]}}).flat().filter(r=>r.cssText.includes("lblRoot")&&!/^@media/.test(r.cssText)).map(r=>r.cssText).join("\n");
+  const labels=[...root.querySelectorAll(".lpvbody .lbl")].map((l,i)=>({html:l.outerHTML,h:lblHs[i],w:LBL_W}));
+  say("Šaljem na štampač „"+esc(printer)+"“…");
+  try{const r=await app.printLabels({printer,css,labels});say("✓ Poslato na štampač: "+r.n+" "+(r.n===1?"nalepnica":"nalepnice"));if(typeof saveToast==="function")saveToast("✓ Poslato na štampač");
+    if(!root.classList.contains("pv"))root.remove()}
+  catch(e){say('<b style="color:#c0392b">Direktna štampa nije uspela: '+esc(e.message||e)+'.</b> Ako se ponavlja, u Podešavanja → Nalepnice izaberi „Otvori prozor za štampu“.');}
+  return true;
+}
+async function lblDoPrint(S){
   const root=document.getElementById("lblRoot");if(!root)return;
+  const pr=lblCfg().printer;if(pr&&await lblDirect(S,pr))return;
   document.getElementById("lblStyle")?.remove();
   const rot=lblCfg().rot,bd=root.querySelector(".lpvbody"),orig=bd.innerHTML;
   /* Okretanje: neki drajveri (npr. Brother QL) štampaju stranicu uspravno kao ležeću. Tada se stranica šalje ležeća, a nalepnica se okrene u njoj. */
