@@ -22,6 +22,7 @@ select.stl{width:auto;min-width:0;height:auto;padding:3px 8px;font-size:12px;fon
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}
 .sc{overflow-x:auto}
+td.wrapc{white-space:normal;overflow-wrap:anywhere;min-width:150px;max-width:340px}
 table{border-collapse:collapse;width:100%}
 th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
 th{font-size:12px;color:var(--mu);font-weight:600}
