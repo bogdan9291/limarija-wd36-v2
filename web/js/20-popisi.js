@@ -46,7 +46,7 @@ function qLine(l,i){
   const a=magArt.find(x=>x.id===l.art),ok=qLineOK(l),pre=ok?qPre(l,qcur.datum||today(),qTs(),qcur.id):null,has=String(l.kol??"").trim()!=="",raz=ok&&has?r3(magNum(l.kol)-pre):null;
   return `<tr data-i="${i}"><td><select data-f="art"><option value=""></option>${magGroupsAll().map(g=>{const L=magSorted().filter(x=>x.grupa===g.k&&(magTracked(x)||x.id===l.art));return L.length?`<optgroup label="${esc(g.t)}">${L.map(x=>`<option value="${esc(x.id)}"${x.id===l.art?" selected":""}>${esc(x.naziv)}</option>`).join("")}</optgroup>`:""}).join("")}</select></td>
   <td><select data-f="boja"${a&&a.poBoji?"":" disabled"}>${a&&a.poBoji?`<option value="">— boja —</option>`+magBoje([l.boja]).map(b=>`<option${b===l.boja?" selected":""}>${esc(b)}</option>`).join(""):`<option value="">—</option>`}</select></td>
-  <td style="white-space:nowrap">${magDebSelHtml(l.deb,!(a&&a.poDeb))} <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
+  <td style="white-space:nowrap">${magDebSelHtml(l.deb,!a)} <span style="font-size:12px;color:var(--mu)">${a&&a.poDeb?magVar(a).jed:""}</span></td>
   <td>${a?esc(a.jm):""}</td><td class="n" data-pre>${ok?magQty(pre):""}</td>
   <td><input data-f="kol" inputmode="decimal" value="${esc(l.kol??"")}" style="width:100px"></td>
   <td class="n" data-raz>${raz==null?"":(raz>0?"+":"")+magQty(raz)}</td><td><button data-del="${i}" title="Ukloni stavku">✕</button></td></tr>`;
@@ -188,8 +188,14 @@ function popisInit(){
   $("ppNote").oninput=()=>{qcur.note=$("ppNote").value;qdirty=true;popisSheet()};
   $("ppLines").addEventListener("input",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr||(f!=="kol"&&f!=="deb"))return;
     const l=qcur.lines[+tr.dataset.i];l[f]=f==="deb"?magDeb(e.target.value):e.target.value;if(f==="deb")l.debMan=1;qdirty=true;qUpdRow(tr);popisSheet()});
-  $("ppLines").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const l=qcur.lines[+tr.dataset.i];qdirty=true;
+  $("ppLines").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const l=qcur.lines[+tr.dataset.i],a0=magArt.find(x=>x.id===l.art);qdirty=true;
     if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?magDefDeb(""):"";renderPopisEd()}
+    else if(f==="deb"&&a0&&!a0.poDeb){
+      if(!l.deb){renderPopisEd();return}
+      (async()=>{const ok=await ask("Artikal „"+a0.naziv+"“ se do sada nije vodio po debljini. Uključiti vođenje po debljini (mm)? Postojeće stanje bez debljine ostaje pod „—“.");
+        if(!ok){l.deb="";renderPopisEd();return}
+        try{const {id:_i,...d}=a0;await db.collection("artikli").doc(a0.id).set({...d,poDeb:true,varJed:"mm"});a0.poDeb=true;a0.varJed="mm"}catch(x){l.deb=""}
+        renderPopisEd()})()}
     else if(f==="boja"){l.boja=e.target.value;const a=magArt.find(x=>x.id===l.art);if(a&&a.poDeb&&magVar(a).jed==="mm"&&!l.debMan)l.deb=magDefDeb(l.boja);renderPopisEd()}});
   $("ppLines").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;qcur.lines.splice(+b.dataset.del,1);if(!qcur.lines.length)qcur.lines=[qNewLine()];qdirty=true;renderPopisEd()});
   $("ppAdd").onclick=()=>{qcur.lines.push(qNewLine());qdirty=true;renderPopisEd()};
