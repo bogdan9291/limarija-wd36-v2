@@ -152,6 +152,10 @@ async function popisSave(){
     if(a.poDeb&&!(magNum(l.deb)>0)){S.textContent="Upiši "+magVar(a).naz.toLowerCase()+" za „"+a.naziv+"“.";return}
     const k=magKey(a.id,a.poBoji?l.boja:"",a.poDeb?magDeb(l.deb):"");if(seen.has(k)){S.textContent="„"+a.naziv+(l.boja?" · "+l.boja:"")+"“ je u popisu više puta.";return}seen.add(k);
     const t=String(l.kol??"").trim();if(t!==""&&(!isFinite(num(t))||magNum(t)<0)){S.textContent="Prebrojana količina za „"+a.naziv+"“ ne može biti negativna.";return}}
+  {const warn=[],ts0=Date.parse(qcur.createdAt||"")||Date.now();
+    for(const l of used){const t=String(l.kol??"").trim();if(t==="")continue;const a=magArt.find(x=>x.id===l.art),pre=qPre(l,qcur.datum,ts0,qcur.id),bro=magNum(t);
+      if(pre>0&&Math.abs(bro-pre)>0.5*pre&&Math.abs(bro-pre)>=1)warn.push("„"+a.naziv+(l.boja?" "+l.boja:"")+"“: prebrojano "+magQty(bro)+", knjižno "+magQty(pre)+" "+a.jm)}
+    if(warn.length&&!(await ask("Veliko odstupanje od knjižnog stanja (više od 50%): "+warn.slice(0,6).join("; ")+(warn.length>6?" i još "+(warn.length-6):"")+". Proveri brojanje. Sačuvati svejedno?")))return}
   const now=new Date().toISOString(),id=qcur.id||qId(),old=magPopisi.find(x=>x.id===id),createdAt=old?old.createdAt:now,ts=Date.parse(createdAt)||Date.now();
   qcur.createdAt=createdAt;
   const lines=used.map(l=>{const a=magArt.find(x=>x.id===l.art),has=String(l.kol??"").trim()!=="",bro=has?r3(magNum(l.kol)):null,
