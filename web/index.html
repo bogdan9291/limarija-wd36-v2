@@ -313,7 +313,7 @@
      <div><label>Napomena (opciono)</label><input id="mrNote"></div>
     </div></div>
    <div class="sc" style="margin-top:12px"><table><thead><tr><th>Artikal</th><th>Boja</th><th>Debljina</th><th>Jed.</th><th>Količina</th><th>Cena (bez PDV)</th><th class="n">Iznos</th><th></th></tr></thead><tbody id="mrLines"></tbody></table></div>
-   <div class="row" style="margin-top:8px"><button id="mrAdd">+ Dodaj stavku</button></div>
+   <div class="row" style="margin-top:8px;align-items:center"><button id="mrAdd">+ Dodaj stavku</button><span style="color:var(--mu);margin:0 4px 0 10px">ili</span><select id="mrGrp" style="width:auto;min-width:170px"></select><button id="mrAddGrp">+ Dodaj celu grupu</button></div>
    <div id="mrHint" style="font-size:12px;color:var(--mu);margin-top:8px">Jedinica mere dolazi iz artikla. Kad sačuvaš prijemnicu, količine i vrednost se upisuju u stanje magacina.</div></div>
   <div class="row bar"><button class="p" id="mrSave">Sačuvaj</button><button id="mrPdf">Preuzmi PDF za štampu</button><button id="mrPrint">Štampaj</button><button id="mrBack">Lista prijemnica</button><button class="d" id="mrDel">Obriši</button><span id="mrStatus" style="color:var(--mu);font-size:13px"></span></div>
  </div>
@@ -323,10 +323,9 @@
     <div><div class="stl">Popis</div>
      <div><label>Broj popisa *</label><input id="ppNo"></div>
      <div><label>Datum popisa *</label><input id="ppDate" type="date"></div></div>
-    <div><div class="stl">&nbsp;</div><div><label>Napomena (opciono)</label><input id="ppNote"></div>
-     <div class="row" style="align-items:flex-end;margin-top:8px"><div style="flex:1"><label>Dodaj artikle iz grupe</label><select id="ppGrp"></select></div><button id="ppAddAll">+ Dodaj sve artikle</button></div></div></div>
+    <div><div class="stl">&nbsp;</div><div><label>Napomena (opciono)</label><input id="ppNote"></div></div></div>
    <div class="sc" style="margin-top:12px"><table><thead><tr><th>Artikal</th><th>Boja</th><th>Debljina</th><th>Jed.</th><th class="n">Knjižno stanje</th><th>Prebrojano</th><th class="n">Razlika</th><th></th></tr></thead><tbody id="ppLines"></tbody></table></div>
-   <div class="row" style="margin-top:8px"><button id="ppAdd">+ Dodaj stavku</button></div>
+   <div class="row" style="margin-top:8px;align-items:center"><button id="ppAdd">+ Dodaj stavku</button><span style="color:var(--mu);margin:0 4px 0 10px">ili</span><select id="ppGrp" style="width:auto;min-width:170px"></select><button id="ppAddAll">+ Dodaj celu grupu</button></div>
    <div style="font-size:12px;color:var(--mu);margin-top:8px">Knjižno stanje je stanje na dan popisa. Kad sačuvaš popis, razlika između prebrojanog i knjižnog stanja se upisuje u magacin. Stavke bez upisane količine ostaju na listi (za štampu i kasniji unos), a stanje im se ne menja.</div></div>
   <div class="row bar"><button class="p" id="ppSave">Sačuvaj</button><button id="ppPdf">Preuzmi PDF</button><button id="ppXls">Preuzmi Excel</button><button id="ppPrint">Štampaj</button><button id="ppBack">Lista popisa</button><button class="d" id="ppDel">Obriši</button><span id="ppStatus" style="color:var(--mu);font-size:13px"></span></div>
  </div>

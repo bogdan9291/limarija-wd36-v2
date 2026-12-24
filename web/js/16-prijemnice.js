@@ -28,6 +28,8 @@ function openPrij(p){
   $("mrDob").innerHTML=`<option value="">${magDob.length?"— izaberi dobavljača —":"— nema dobavljača: dodaj ga u Magacin › Dobavljači —"}</option>`+magDob.slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),"sr-Latn")).map(d=>`<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
   $("mrDob").value=mcur.dobavljacId||"";if($("mrDob").value!==(mcur.dobavljacId||""))$("mrDob").value="";
   $("mrDel").classList.toggle("hide",!!mcur._new);$("mrStatus").textContent="";
+  {const gs=magGroupsAll().filter(g=>magArt.some(a=>a.grupa===g.k&&magTracked(a)));
+   $("mrGrp").innerHTML=`<option value="">— izaberi grupu —</option>`+gs.map(g=>`<option value="${esc(g.k)}">${esc(g.t)}</option>`).join("")}
   show("mv");renderPrijEd();mBase=mSnap();window.scrollTo(0,0);
 }
 function prLine(l,i){
@@ -82,6 +84,19 @@ function prInit(){
   $("mrLines").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const l=mcur.lines[+tr.dataset.i];mdirty=true;
     if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?magDefDeb(""):"";renderPrijEd()}else if(f==="boja"){l.boja=e.target.value;const a=magArt.find(x=>x.id===l.art);if(a&&a.poDeb&&magVar(a).jed==="mm"&&!l.debMan){l.deb=magDefDeb(l.boja);renderPrijEd()}else prSheet()}});
   $("mrLines").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;mcur.lines.splice(+b.dataset.del,1);if(!mcur.lines.length)mcur.lines=[{art:"",boja:"",deb:"",kol:"",cena:""}];mdirty=true;renderPrijEd()});
+  $("mrAddGrp").onclick=()=>{
+    const g=$("mrGrp").value,S=$("mrStatus");if(!g){S.textContent="Izaberi grupu artikala.";return}
+    const have=new Set(mcur.lines.filter(l=>l.art).map(l=>magKey(l.art,l.boja,magDeb(l.deb))));let n=0;
+    mcur.lines=mcur.lines.filter(l=>l.art||String(l.kol??"").trim()!==""||String(l.cena??"").trim()!=="");
+    magSorted().filter(a=>a.grupa===g&&magTracked(a)).forEach(a=>{
+      const add=(b,d)=>{const k=magKey(a.id,b,d);if(have.has(k))return;have.add(k);mcur.lines.push({art:a.id,boja:b,deb:d,debMan:d?1:0,kol:"",cena:"",grp:1});n++};
+      const vs=(a.poBoji||a.poDeb)?Object.values(magBy).filter(s=>s.a.id===a.id&&(s.boja||s.deb)):[];
+      if(vs.length)vs.sort((x,y)=>String(x.boja).localeCompare(String(y.boja),"sr-Latn")||(+x.deb||0)-(+y.deb||0)).forEach(s=>add(s.boja,s.deb));
+      else if(!(a.poBoji||a.poDeb))add("","");
+      else if(!mcur.lines.some(l=>l.art===a.id))mcur.lines.push({art:a.id,boja:"",deb:a.poDeb?magDefDeb(""):"",kol:"",cena:"",grp:1}),n++;
+    });
+    if(!mcur.lines.length)mcur.lines=[{art:"",boja:"",deb:"",kol:"",cena:""}];mdirty=true;renderPrijEd();
+    S.textContent=n?"Dodato "+n+" stavki – upiši količine i cene. Stavke bez količine se ne čuvaju.":"Nema novih artikala za dodavanje."};
   $("mrAdd").onclick=()=>{mcur.lines.push({art:"",boja:"",deb:"",kol:"",cena:""});mdirty=true;renderPrijEd()};
   $("mrSave").onclick=prSave;
   $("mrDel").onclick=async()=>{
@@ -106,7 +121,7 @@ async function prSave(){
   if(!mcur.datum){S.textContent="Unesi datum.";return}
   {const lm=magLockMsg(mcur.datum,(magPrij.find(x=>x.id===mcur.id)||{}).datum);if(lm){S.textContent=lm;return}}
   if(magPrij.some(x=>x.id!==mcur.id&&x.dobavljacId===dob.id&&nrm(x.broj)===nrm(broj))){S.textContent="Prijemnica sa brojem "+broj+" od dobavljača „"+dob.name+"“ već postoji.";return}
-  const used=mcur.lines.filter(l=>l.art||l.kol||l.cena);
+  const used=mcur.lines.filter(l=>(l.art||l.kol||l.cena)&&!(l.grp&&!String(l.kol??"").trim()&&!String(l.cena??"").trim()));
   if(!used.length){S.textContent="Dodaj bar jednu stavku.";return}
   for(const l of used){const a=magArt.find(x=>x.id===l.art);
     if(!a){S.textContent="Izaberi artikal u svakoj stavci.";return}
