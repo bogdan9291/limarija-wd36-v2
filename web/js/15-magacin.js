@@ -49,6 +49,12 @@ const magVar=a=>({naz:"Debljina",jed:"mm",opts:magDebList()}); // gramaža filca
 const magVTxt=(a,d)=>d?debTxt(d)+" "+magVar(a).jed:"";
 /* Lista za izbor = debljine iz podešavanja; samo već izabrana vrednost (ako je ispravna debljina do 10 mm) ostaje prikazana da se ne izgubi. */
 const magDebOpts=(extra,art)=>{const a=[...magVar(art).opts];(extra||[]).forEach(x=>{x=magDeb(x);if(x&&Number(x)<=10&&!a.includes(x))a.push(x)});return a.sort((x,y)=>x-y)};
+/* Provera neobično velikog ulaza: poredi se sa medijanom ranijih ulaza iste varijante (potrebna bar 3 ranija ulaza). */
+function magOddIn(a,boja,deb,q,exceptPrId){
+  const p=magKret.filter(k=>k.artikal===a.id&&k.tip==="ulaz"&&magNum(k.kol)>0&&!(exceptPrId&&k.prijemnicaId===exceptPrId)&&(!a.poBoji||(k.boja||"")===boja)&&(!a.poDeb||magDeb(k.deb)===magDeb(deb))).map(k=>magNum(k.kol)).sort((x,y)=>x-y);
+  if(p.length<3)return"";const med=p[Math.floor(p.length/2)];
+  return med>0&&q>10*med?"„"+a.naziv+(boja?" "+boja:"")+"“: količina "+magQty(q)+" "+a.jm+" je više od 10 puta veća od uobičajene (oko "+magQty(med)+")":"";
+}
 const magDebOn=a=>!!a&&!!a.poDeb; // debljina se bira samo kod artikala kojima je uključena u listi artikala
 const magDebSelHtml=(cur,dis,sty)=>{const v=magDeb(cur);return `<select data-f="deb" style="${sty||"width:84px;padding-left:4px;padding-right:4px"}"${dis?" disabled":""}><option value="">—</option>${magDebOpts([v]).map(d=>`<option value="${d}"${v===d?" selected":""}>${debTxt(d)}</option>`).join("")}</select>`};
 const magBoje=(extra)=>{const a=[...BOJE];(extra||[]).forEach(b=>{if(b&&!a.includes(b))a.push(b)});return a};
@@ -158,6 +164,7 @@ function magInit(){
     const s=magBy[magKey(id,boja,deb)]||{kol:0};let kol;
     if(tip==="popis")kol=r3(q-s.kol);else if(tip==="korekcija")kol=r3(q);else kol=-r3(q);
     if(tip==="popis"&&Math.abs(kol)<0.0005){magStatus("Stanje se već poklapa sa popisom – nema promene.");return}
+    {const ns0=r3(s.kol+kol);if(tip!=="popis"&&kol<0&&ns0<-0.0005&&!(await ask("Stanje „"+a.naziv+"“ će biti negativno ("+magQty(ns0)+" "+a.jm+"). Sačuvati svejedno?")))return}
     let aid=id;
     try{
       if(a.virtual){const ex=magArt.find(x=>x.grupa===a.grupa&&nrm(x.naziv)===nrm(a.naziv));

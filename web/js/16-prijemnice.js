@@ -130,6 +130,11 @@ async function prSave(){
     if(a.poDeb&&!(magNum(l.deb)>0)){S.textContent="Upiši "+magVar(a).naz.toLowerCase()+" za „"+a.naziv+"“.";return}
     if(!(magNum(l.kol)>0)){S.textContent="Količina mora biti veća od nule.";return}
     if(l.cena===""||l.cena==null||magNum(l.cena)<0){S.textContent="Upiši cenu za „"+a.naziv+"“ (bez PDV; može 0 ako je roba bez naplate).";return}}
+  const wid=mcur.id||"",warn=[],seenK=new Set();
+  for(const l of used){const a=magArt.find(x=>x.id===l.art),b=a.poBoji?l.boja:"",d=a.poDeb?magDeb(l.deb):"",k=magKey(a.id,b,d);
+    if(seenK.has(k))warn.push("„"+a.naziv+(b?" "+b:"")+(d?" "+debTxt(d):"")+"“ je na prijemnici više puta");seenK.add(k);
+    const o=magOddIn(a,b,d,magNum(l.kol),wid);if(o)warn.push(o)}
+  if(warn.length&&!(await ask("Proveri pre čuvanja: "+warn.join("; ")+". Sačuvati svejedno?")))return;
   const now=new Date().toISOString(),id=mcur.id||prId(),old=magPrij.find(x=>x.id===id);
   const lines=used.map(l=>{const a=magArt.find(x=>x.id===l.art),kol=r3(magNum(l.kol)),cena=Math.round(magNum(l.cena)*10000)/10000;
     return{artikal:a.id,naziv:a.naziv,grupa:a.grupa,boja:a.poBoji?l.boja:"",deb:a.poDeb?magDeb(l.deb):"",jm:a.jm,kolicina:kol,cena,iznos:Math.round(kol*cena*100)/100}});

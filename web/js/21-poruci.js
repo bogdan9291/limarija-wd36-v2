@@ -23,7 +23,7 @@ function renderPor(){
   $("porEmpty").textContent=n?"":"Nema artikala ispod minimuma. (Minimum se upisuje u tabu Artikli.)";
   $("porCnt").textContent=n?n+" stavki ispod minimuma":"";
   tb.innerHTML=G.map(g=>`<tr class="gh"><td colspan="5" style="font-weight:700;background:var(--bg2,#f1f3f6)">${esc(g.name)} <span style="font-weight:400;color:var(--mu)">(${g.rows.length})</span>
-    <span style="float:right"><button data-porpdf="${esc(g.id)}">Narudžbenica PDF</button> <button data-porprint="${esc(g.id)}">Štampaj</button></span></td></tr>`
+    <span style="float:right"><button data-porpdf="${esc(g.id)}">Narudžbenica PDF</button> <button data-porprint="${esc(g.id)}">Štampaj</button> <button data-pormail="${esc(g.id)}">Pošalji mejlom</button></span></td></tr>`
     +g.rows.map(r=>`<tr><td>${porNm(r.s)}</td><td>${esc(r.s.a.jm)}</td><td class="n" style="color:var(--rd,#c0392b)">${magQty(r.s.kol)}</td><td class="n">${magQty(magNum(r.s.a.min))}</td><td class="n"><input data-porq="${esc(r.key)}" inputmode="decimal" value="${esc(String(porQty(r)).replace(".",","))}" style="width:90px;text-align:right"></td></tr>`).join("")).join("");
 }
 function porSheet(gid){
@@ -44,5 +44,14 @@ function porSheet(gid){
     const b=e.target.closest("button");if(!b)return;
     if(b.dataset.porpdf!==undefined){if(porSheet(b.dataset.porpdf))pdfOf("Narudzbenica_"+String(porCur.name).replace(/[^A-Za-z0-9]+/g,"_")+"_"+today()+".pdf",$("porStatus"))}
     else if(b.dataset.porprint!==undefined){if(porSheet(b.dataset.porprint))printSheet(null,$("porStatus"))}
+    else if(b.dataset.pormail!==undefined){(async()=>{
+      if(!porSheet(b.dataset.pormail))return;const S=$("porStatus"),d=porCur.d||{};
+      await pdfOf("Narudzbenica_"+String(porCur.name).replace(/[^A-Za-z0-9]+/g,"_")+"_"+today()+".pdf",S);if(!/sačuvan/.test(S.textContent))return;
+      const to=d.email||"",subj="Narudžbenica "+fmtDate(today())+" – Limarija WD-36";
+      const body="Poštovani,\n\nu prilogu se nalazi narudžbenica od "+fmtDate(today())+".\n\nSrdačan pozdrav,\n"+(firma().brand||"")+"\n"+(firma().tel?"Tel: "+firma().tel:"");
+      const url="mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subj)+"&body="+encodeURIComponent(body);
+      S.innerHTML='PDF sačuvan ✓ – priloži ga u mejl. <a href="'+url.replace(/&/g,"&amp;")+'" target="_blank" rel="noopener" style="color:var(--tx);font-weight:600">Otvori mejl →</a>'+(to?"":" (dobavljač nema e-adresu u Magacin › Dobavljači)");
+      try{const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";document.body.appendChild(a);a.click();a.remove()}catch(e){}
+    })()}
   });
 })();
