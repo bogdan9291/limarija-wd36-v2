@@ -49,6 +49,7 @@ const magVar=a=>({naz:"Debljina",jed:"mm",opts:magDebList()}); // gramaža filca
 const magVTxt=(a,d)=>d?debTxt(d)+" "+magVar(a).jed:"";
 /* Lista za izbor = debljine iz podešavanja; samo već izabrana vrednost (ako je ispravna debljina do 10 mm) ostaje prikazana da se ne izgubi. */
 const magDebOpts=(extra,art)=>{const a=[...magVar(art).opts];(extra||[]).forEach(x=>{x=magDeb(x);if(x&&Number(x)<=10&&!a.includes(x))a.push(x)});return a.sort((x,y)=>x-y)};
+const magDebOn=a=>!!a&&(a.poDeb||a.jm==="m²"); // debljina se bira samo kod limova (m²), ne kod oluka i sl.
 const magDebSelHtml=(cur,dis,sty)=>{const v=magDeb(cur);return `<select data-f="deb" style="${sty||"width:84px;padding-left:4px;padding-right:4px"}"${dis?" disabled":""}><option value="">—</option>${magDebOpts([v]).map(d=>`<option value="${d}"${v===d?" selected":""}>${debTxt(d)}</option>`).join("")}</select>`};
 const magBoje=(extra)=>{const a=[...BOJE];(extra||[]).forEach(b=>{if(b&&!a.includes(b))a.push(b)});return a};
 
