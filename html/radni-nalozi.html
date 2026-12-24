@@ -30,6 +30,7 @@ select.stl{width:auto;min-width:0;height:auto;padding:3px 8px;font-size:12px;fon
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 label{font-size:12px;color:var(--mu);display:block;margin-bottom:3px}
 .sc{overflow-x:auto}
+td.wrapc{white-space:normal;overflow-wrap:anywhere;min-width:150px;max-width:340px}
 table{border-collapse:collapse;width:100%}
 th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
 th{font-size:12px;color:var(--mu);font-weight:600}
@@ -686,7 +687,7 @@ function renderList(){markSort();
   const fm=$("fm"),mk=fm.value;fm.innerHTML='<option value="">Svi meseci</option>'+ms.map(k=>`<option value="${k}">${MES[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join("");fm.value=ms.includes(mk)?mk:"";
   const rows=orders.filter(o=>(!sel.value||String(o.year)===sel.value)&&(!fm.value||String(o.date||"").slice(0,7)===fm.value)&&(!q||fold(o.no+"/"+o.year+" "+o.customer).includes(q)))
     .sort(orderCmp);
-  const rowHtml=o=>`<tr class="cl" data-id="${esc(oid(o))}"><td>${o.no}/${o.year}${isOrderLocked(o)?" 🔒":""}</td><td>${fmtDate(o.date)}</td><td>${esc(o.customer)}</td><td class="n">${o.totalKom}</td><td class="n">${fmt(o.totalM2)}</td><td><select class="tag stl ${o.status}" data-stl title="Promeni status naloga">${[["u_radu","U radu"],["zavrsen","Završen"],["isporucen","Isporučen"]].map(([v,l])=>`<option value="${v}"${o.status===v?" selected":""}>${l}</option>`).join("")}</select>${partTag(o)}</td><td><button data-copyo title="Kopiraj nalog">⧉</button> <button class="d" data-delo title="${isOrderLocked(o)?"Zaključano – izdata otpremnica":"Obriši nalog"}"${isOrderLocked(o)?" disabled":""}>✕</button></td></tr>`;
+  const rowHtml=o=>`<tr class="cl" data-id="${esc(oid(o))}"><td>${o.no}/${o.year}${isOrderLocked(o)?" 🔒":""}</td><td>${fmtDate(o.date)}</td><td class="wrapc">${esc(o.customer)}</td><td class="n">${o.totalKom}</td><td class="n">${fmt(o.totalM2)}</td><td><select class="tag stl ${o.status}" data-stl title="Promeni status naloga">${[["u_radu","U radu"],["zavrsen","Završen"],["isporucen","Isporučen"]].map(([v,l])=>`<option value="${v}"${o.status===v?" selected":""}>${l}</option>`).join("")}</select>${partTag(o)}</td><td><button data-copyo title="Kopiraj nalog">⧉</button> <button class="d" data-delo title="${isOrderLocked(o)?"Zaključano – izdata otpremnica":"Obriši nalog"}"${isOrderLocked(o)?" disabled":""}>✕</button></td></tr>`;
   if($("fv").value==="mes"){
     const g={};rows.forEach(o=>{const k=String(o.date||"").slice(0,7);(g[k]=g[k]||[]).push(o)});
     $("tb").innerHTML=Object.keys(g).sort().reverse().map(k=>{const a=g[k],lbl=/^\d{4}-\d{2}$/.test(k)?MES[+k.slice(5)-1]+" "+k.slice(0,4):"Bez datuma";
