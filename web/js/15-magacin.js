@@ -49,7 +49,7 @@ const magVar=a=>({naz:"Debljina",jed:"mm",opts:magDebList()}); // gramaža filca
 const magVTxt=(a,d)=>d?debTxt(d)+" "+magVar(a).jed:"";
 /* Lista za izbor = debljine iz podešavanja; samo već izabrana vrednost (ako je ispravna debljina do 10 mm) ostaje prikazana da se ne izgubi. */
 const magDebOpts=(extra,art)=>{const a=[...magVar(art).opts];(extra||[]).forEach(x=>{x=magDeb(x);if(x&&Number(x)<=10&&!a.includes(x))a.push(x)});return a.sort((x,y)=>x-y)};
-const magDebOn=a=>!!a&&(a.poDeb||a.jm==="m²"); // debljina se bira samo kod limova (m²), ne kod oluka i sl.
+const magDebOn=a=>!!a&&!!a.poDeb; // debljina se bira samo kod artikala kojima je uključena u listi artikala
 const magDebSelHtml=(cur,dis,sty)=>{const v=magDeb(cur);return `<select data-f="deb" style="${sty||"width:84px;padding-left:4px;padding-right:4px"}"${dis?" disabled":""}><option value="">—</option>${magDebOpts([v]).map(d=>`<option value="${d}"${v===d?" selected":""}>${debTxt(d)}</option>`).join("")}</select>`};
 const magBoje=(extra)=>{const a=[...BOJE];(extra||[]).forEach(b=>{if(b&&!a.includes(b))a.push(b)});return a};
 
@@ -119,7 +119,7 @@ function fillMpBoja(){
 
 /* ---- artikli ---- */
 function renderMagArt(){
-  const ROWX_FN=a=>`<tr data-id="${esc(a.id)}"><td><input data-f="naziv" value="${esc(a.naziv)}" style="min-width:200px"></td><td>${esc(a.jm)}</td><td><input type="checkbox" data-f="poBoji" style="width:auto"${a.poBoji?" checked":""}></td><td><select data-f="var"><option value="">—</option><option value="mm"${a.poDeb?" selected":""}>Debljina (mm)</option></select></td><td><input data-f="min" inputmode="decimal" value="${a.min?esc(String(a.min).replace(".",",")):""}" style="width:90px" placeholder="—"></td><td><input type="checkbox" data-f="prodaje" style="width:auto"${a.prodaje?" checked":""}></td><td><input type="checkbox" data-f="zaliha" style="width:auto"${magTracked(a)?" checked":""}></td><td style="white-space:nowrap"><button data-adup="${esc(a.id)}" title="Napravi kopiju artikla">⧉</button> <button data-adel="${esc(a.id)}" title="Obriši artikal">✕</button></td></tr>`;
+  const ROWX_FN=a=>`<tr data-id="${esc(a.id)}"><td><input data-f="naziv" value="${esc(a.naziv)}" style="min-width:200px"></td><td>${esc(a.jm)}</td><td><input type="checkbox" data-f="poBoji" style="width:auto"${a.poBoji?" checked":""}></td><td><input type="checkbox" data-f="var" style="width:auto" title="Debljina se bira na prijemnici i popisu (lim)"${a.poDeb?" checked":""}></td><td><input data-f="min" inputmode="decimal" value="${a.min?esc(String(a.min).replace(".",",")):""}" style="width:90px" placeholder="—"></td><td><input type="checkbox" data-f="prodaje" style="width:auto"${a.prodaje?" checked":""}></td><td><input type="checkbox" data-f="zaliha" style="width:auto"${magTracked(a)?" checked":""}></td><td style="white-space:nowrap"><button data-adup="${esc(a.id)}" title="Napravi kopiju artikla">⧉</button> <button data-adel="${esc(a.id)}" title="Obriši artikal">✕</button></td></tr>`;
   const NC=8,html=[];
   magGroupsAll().forEach(g=>{const L=magSorted().filter(a=>a.grupa===g.k);
     const op=!magClosedA.has(g.k);
@@ -269,7 +269,9 @@ function magInit(){
       if(!e.target.checked){const st=Object.values(magBy).filter(z=>z.a.id===a.id&&Math.abs(z.kol)>0.0005);
         if(st.length&&!(await ask("Artikal „"+a.naziv+"“ ima stanje u magacinu. Ako isključiš vođenje stanja, nestaje sa liste stanja i popisa (unosi ostaju u knjizi). Nastaviti?","Isključi"))){renderMag();return}}
       d.zaliha=e.target.checked}
-    else if(f==="var"){if(magKret.some(k=>k.artikal===a.id)){renderMag();magStatus("Artikal već ima unose pa se vođenje po debljini ne može menjati.",1);return}d.poDeb=!!e.target.value;d.varJed=e.target.value}
+    else if(f==="var"){const on=e.target.checked;
+      if(magKret.some(k=>k.artikal===a.id)&&!(await ask("Artikal „"+a.naziv+"“ već ima unose. Postojeće stanje ostaje bez debljine (pod „—“), a novi unosi se vode po debljini. Nastaviti?"))){renderMag();return}
+      d.poDeb=on;d.varJed=on?"mm":""}
     else if(f==="poBoji"){if(magKret.some(k=>k.artikal===a.id)){e.target.checked=!!a.poBoji;magStatus("Artikal već ima unose pa se način vođenja po bojama ne može menjati.",1);return}d.poBoji=e.target.checked}
     try{await db.collection("artikli").doc(a.id).set(d);
       if(f==="naziv"){const p=magPriceOf(a);if(p)await db.collection("prices").doc(p.id).set({grupa:p.grupa||"trapez",naziv:d.naziv,jm:p.jm,vele:p.vele,artikal:a.id})}

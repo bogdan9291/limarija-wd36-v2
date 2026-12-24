@@ -190,12 +190,6 @@ function popisInit(){
     const l=qcur.lines[+tr.dataset.i];l[f]=f==="deb"?magDeb(e.target.value):e.target.value;if(f==="deb")l.debMan=1;qdirty=true;qUpdRow(tr);popisSheet()});
   $("ppLines").addEventListener("change",e=>{const tr=e.target.closest("tr[data-i]"),f=e.target.dataset.f;if(!tr)return;const l=qcur.lines[+tr.dataset.i],a0=magArt.find(x=>x.id===l.art);qdirty=true;
     if(f==="art"){l.art=e.target.value;l.boja="";l.debMan=0;const a=magArt.find(x=>x.id===l.art);l.deb=a&&a.poDeb?magDefDeb(""):"";renderPopisEd()}
-    else if(f==="deb"&&a0&&!a0.poDeb){
-      if(!l.deb){renderPopisEd();return}
-      (async()=>{const ok=await ask("Artikal „"+a0.naziv+"“ se do sada nije vodio po debljini. Uključiti vođenje po debljini (mm)? Postojeće stanje bez debljine ostaje pod „—“.");
-        if(!ok){l.deb="";renderPopisEd();return}
-        try{const {id:_i,...d}=a0;await db.collection("artikli").doc(a0.id).set({...d,poDeb:true,varJed:"mm"});a0.poDeb=true;a0.varJed="mm"}catch(x){l.deb=""}
-        renderPopisEd()})()}
     else if(f==="boja"){l.boja=e.target.value;const a=magArt.find(x=>x.id===l.art);if(a&&a.poDeb&&magVar(a).jed==="mm"&&!l.debMan)l.deb=magDefDeb(l.boja);renderPopisEd()}});
   $("ppLines").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;qcur.lines.splice(+b.dataset.del,1);if(!qcur.lines.length)qcur.lines=[qNewLine()];qdirty=true;renderPopisEd()});
   $("ppAdd").onclick=()=>{qcur.lines.push(qNewLine());qdirty=true;renderPopisEd()};
