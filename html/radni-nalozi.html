@@ -304,7 +304,7 @@ button.lblbtn:hover{background:#000}
   <div class="stl ssub">Ručna kopija i izvoz podataka</div>
   <div class="setrow"><div style="color:var(--mu);font-size:13px">Rezervna kopija čuva sve naloge, predračune, otpremnice, cenovnik, kupce i ostale podatke u jedan fajl. Preporuka: jednom nedeljno. <span id="bkInfo"></span></div></div>
   <div class="setrow" style="margin-top:10px"><div><b>Podsetnik za rezervnu kopiju</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Pri otvaranju aplikacije dobijaš podsetnik ako je od poslednje kopije prošlo toliko dana. Upiši 0 da isključiš podsetnik.</div></div><div class="row" style="flex-wrap:nowrap"><input id="bkDays" inputmode="numeric" style="width:70px;text-align:right" aria-label="Podsetnik za kopiju u danima"><span style="color:var(--mu)">dana</span></div></div>
-  <div class="row" style="margin-top:6px"><button class="p" id="bkJson">Preuzmi sve podatke (JSON)</button><button id="bkDrive">Sačuvaj kopiju na Google Drive</button><button id="bkCsv">Preuzmi pregled dokumenata (CSV za Excel)</button><button id="bkRestore">Vrati podatke iz fajla…</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
+  <div class="row" style="margin-top:6px"><button class="p" id="bkJson">Preuzmi sve podatke (JSON)</button><button id="bkDrive">Sačuvaj kopiju na Google Drive</button><button id="bkCsv">Preuzmi pregled dokumenata (CSV za Excel)</button><button id="bkRestore">Vrati podatke iz fajla…</button><button id="bkDedupe" title="Spaja grupe sa istim nazivom (npr. posle vraćanja iz fajla)">Spoji duplirane grupe</button><input type="file" id="bkFile" accept=".json,application/json" class="hide"></div>
   <div class="setrow" style="margin-top:16px"><div><b>Izvoz pojedinačnih delova</b><div style="color:var(--mu);font-size:13px;margin-top:4px">Preuzmi samo jedan deo podataka (npr. cenovnik) da ga preneseš u drugi program. Uvoz radiš dugmetom „Vrati podatke iz fajla…“ – menja se samo taj deo, a nalozi, predračuni i ostalo što nije u fajlu ostaju netaknuti. Kod cenovnika uvoz ZAMENJUJE postojeći cenovnik.</div></div></div>
   <div class="row" id="bkParts" style="margin-top:6px"></div>
   <div class="msg" id="bkStatus"></div>
@@ -1483,13 +1483,38 @@ $("bkFile").onchange=async()=>{
     let n=0;for(const c of names)for(const [id,d] of j.data[c]){await db.collection(c).doc(safeDocId(id)).set(d);n++;S.textContent="Vraćam… "+n+"/"+cnt}
     if(replacePrices){const keep=new Set((j.data.prices||[]).map(x=>safeDocId(x[0])));for(const pr of prices.slice()){if(!keep.has(pr.id))await db.collection("prices").doc(pr.id).delete()}}
     if(j.data.settings&&j.data.settings[0]){const si={...j.data.settings[0][1]};if(part)delete si.lastBackup;if(si.gNames||si.gCustom){si.gNames={...(SET.gNames||{}),...(si.gNames||{})};si.gKind={...(SET.gKind||{}),...(si.gKind||{})};if(Array.isArray(si.gOrder))si.gOrder=[...si.gOrder,...(Array.isArray(SET.gOrder)?SET.gOrder:[]).filter(k=>!si.gOrder.includes(k))];si.gCustom=[...new Set([...(Array.isArray(SET.gCustom)?SET.gCustom:[]),...(Array.isArray(si.gCustom)?si.gCustom:[])])]}await saveSet(si);applyGrupe()}
-    S.textContent=n?("Vraćeno "+n+" dokumenata ✓"):"Podešavanja vraćena ✓";renderBkParts()}
+    S.textContent=n?("Vraćeno "+n+" dokumenata ✓"):"Podešavanja vraćena ✓";renderBkParts();setTimeout(()=>grpDedupe(true),900)}
   catch(e){S.textContent="Greška: "+(e.message||e.code||"nepoznata")}
 };
 $("btnCenPrint").onclick=()=>printSheet(priceSheet,$("cstatus"));
 $("btnCenPdf").onclick=()=>{priceSheet();pdfOf("Cenovnik_"+new Date().toISOString().slice(0,10)+".pdf",$("cstatus"))};
 $("pdv").onchange=async()=>{const v=parseFloat(String($("pdv").value).replace(",","."));try{await saveSet({pdv:isNaN(v)?20:v});$("setStatus").textContent="Sačuvano ✓"}catch(e){$("setStatus").textContent="Greška pri čuvanju"}};
 
+
+/* Spajanje dupliranih grupa (isti naziv, različit id – npr. posle vraćanja podataka iz fajla). */
+async function grpDedupe(silentIfNone){
+  const S=$("bkStatus"),say=t=>{if(S)S.textContent=t};
+  const ids=Object.keys(TIPOVI),canon={},map={};
+  ids.forEach(id=>{const k=nrm(TIPOVI[id]);if(!canon[k]||(BASE_T[id]&&!BASE_T[canon[k]]))canon[k]=id});
+  ids.forEach(id=>{const c=canon[nrm(TIPOVI[id])];if(c!==id)map[id]=c});
+  const mg=((SET&&Array.isArray(SET.mgCustom))?SET.mgCustom:[]).filter(n=>canon[nrm(n)]);
+  if(!Object.keys(map).length&&!mg.length){if(!silentIfNone)say("Nema dupliranih grupa.");return false}
+  const names=[...new Set([...Object.keys(map).map(i=>TIPOVI[i]),...mg])];
+  if(!(await ask("Pronađene su duplirane grupe: "+names.join(", ")+". Spojiti ih u po jednu? Nalozi, predračuni, otpremnice, cenovnik i artikli prelaze na preostalu grupu. Preporuka: prvo preuzmi kopiju podataka.")))return false;
+  const fix=v=>{if(typeof v!=="string")return v;if(map[v])return map[v];if(v.startsWith("t:")&&map[v.slice(2)])return"t:"+map[v.slice(2)];if(v.startsWith("m:")&&mg.some(n=>"m:"+n===v))return"t:"+canon[nrm(v.slice(2))];return v};
+  let changed=0;
+  const walk=o=>{let ch=false;if(Array.isArray(o)){o.forEach(x=>{if(walk(x))ch=true})}else if(o&&typeof o==="object"){for(const k of Object.keys(o)){const v=o[k];if((k==="tip"||k==="grupa")&&typeof v==="string"){const nv=fix(v);if(nv!==v){o[k]=nv;ch=true}}else if(v&&typeof v==="object"){if(walk(v))ch=true}}}return ch};
+  try{
+    say("Spajam…");
+    for(const c of BK_COLL){if(["nabavne","customers","zaliha","kretanja","dobavljaci"].includes(c.n))continue;
+      for(const [id,d] of c.get()){const cp=JSON.parse(JSON.stringify(d));if(walk(cp)){await db.collection(c.n).doc(safeDocId(id)).set(cp);changed++}}}
+    const gone=new Set(Object.keys(map)),omit=(o)=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>!gone.has(k)));
+    await saveSet({gCustom:(Array.isArray(SET.gCustom)?SET.gCustom:[]).filter(x=>!gone.has(x)),gNames:omit(SET.gNames),gKind:omit(SET.gKind),gOrder:(Array.isArray(SET.gOrder)?SET.gOrder:[]).filter(x=>!gone.has(x)),mgCustom:((SET&&SET.mgCustom)||[]).filter(n=>!canon[nrm(n)])});
+    applyGrupe();try{renderPrices()}catch(e){}try{renderMag()}catch(e){}
+    say("Duplirane grupe spojene ✓ (izmenjeno dokumenata: "+changed+").");return true;
+  }catch(e){say("Greška: "+(e.message||e.code||"nepoznata"));return false}
+}
+$("bkDedupe").onclick=()=>grpDedupe(false);
 // predračuni
 function nextPro(y){return nextBr("predracun",proformas.filter(p=>p.year===y).map(p=>p.no),y)}
 // stavke naloga sa oznakom grupe (sid) – da se grupe mogu prikazati odvojeno
